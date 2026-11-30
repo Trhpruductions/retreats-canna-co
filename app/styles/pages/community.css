@@ -1,0 +1,270 @@
+/* Community: the big Retreats Fam / Tree Fam composition and the sections under it. */
+
+/* ── Typographic composition ────────────────────────────────────────────── */
+
+.community-intro {
+  overflow: clip;
+}
+
+.community-mark {
+  display: grid;
+  justify-items: start;
+  margin-bottom: clamp(3rem, 2rem + 5vw, 6rem);
+  line-height: 0.82;
+}
+
+.community-mark__line {
+  display: block;
+  max-width: 100%;
+  font-size: clamp(3.25rem, 0.5rem + 15.5vw, 15rem);
+  line-height: 0.82;
+  white-space: nowrap;
+}
+
+.community-mark__line--a {
+  color: var(--text);
+}
+
+.community-mark__line--b {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--gold-400);
+  margin-left: clamp(2rem, 1rem + 14vw, 16rem);
+}
+
+@media (min-width: 560px) {
+  .community-mark__line--b {
+    -webkit-text-stroke-width: 2px;
+  }
+}
+
+.community-mark__amp {
+  display: block;
+  margin: clamp(-0.6rem, -1vw, -0.25rem) 0 clamp(-0.6rem, -1vw, -0.25rem) clamp(0.5rem, 0.2rem + 3vw, 3rem);
+  font-size: clamp(2.5rem, 1.5rem + 5vw, 6rem);
+  line-height: 1;
+  color: var(--gold-300);
+  transform: rotate(-6deg);
+  position: relative;
+  z-index: 1;
+}
+
+.community-intro__copy {
+  display: grid;
+  gap: 1.5rem;
+  justify-items: start;
+  max-width: 50rem;
+}
+
+.community-intro__copy .section-head {
+  margin-bottom: 0;
+}
+
+.community-intro__note {
+  max-width: 56ch;
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--gold-500);
+  color: var(--text-soft);
+}
+
+/* ── Announcements ──────────────────────────────────────────────────────── */
+
+.community-announce {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  border-top: 1px solid var(--line-gold);
+}
+
+.community-announce__item {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  padding-block: 1.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.community-announce__item p {
+  max-width: 62ch;
+}
+
+/* ── Updates ────────────────────────────────────────────────────────────── */
+
+.community-updates {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 2.5rem;
+}
+
+@media (min-width: 720px) {
+  .community-updates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .community-updates {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.community-updates__item {
+  display: grid;
+  gap: 0.85rem;
+  align-content: start;
+}
+
+.community-updates__cover {
+  display: block;
+  text-decoration: none;
+}
+
+.community-updates__item h3 a {
+  text-decoration: none;
+}
+
+.community-updates__item h3 a:hover {
+  color: var(--gold-200);
+}
+
+.community-updates__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.community-updates__meta span {
+  color: var(--gold-300);
+}
+
+.community-updates__all {
+  margin-top: 2.5rem;
+}
+
+/* ── Discord ────────────────────────────────────────────────────────────── */
+
+.community-discord {
+  align-items: center;
+}
+
+.community-discord .section-head {
+  margin-bottom: 0;
+}
+
+.community-discord__action {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+  padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  border: 1px solid var(--line-strong);
+  border-top-color: var(--gold-500);
+  border-radius: var(--radius-2);
+  background: rgba(6, 7, 7, 0.5);
+}
+
+.community-discord__brush {
+  font-size: clamp(1.6rem, 1.2rem + 1.5vw, 2.4rem);
+  line-height: 1;
+  color: var(--gold-300);
+  transform: rotate(-2deg);
+}
+
+@media (max-width: 560px) {
+  .community-discord__action .btn {
+    width: 100%;
+    white-space: normal;
+  }
+}
+
+/* ── Social links ───────────────────────────────────────────────────────── */
+
+.community-social__list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  border-top: 1px solid var(--line-gold);
+}
+
+@media (min-width: 720px) {
+  .community-social__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3rem;
+  }
+}
+
+.community-social__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.5rem;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-1);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color var(--dur-2) var(--ease-out);
+}
+
+.community-social__link svg {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--gold-300);
+  transition: transform var(--dur-2) var(--ease-out);
+}
+
+.community-social__link:hover {
+  color: var(--gold-200);
+}
+
+.community-social__link:hover svg {
+  transform: translate(3px, -3px);
+}
+
+/* ── Ways to take part ──────────────────────────────────────────────────── */
+
+.community-ways {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  border-top: 1px solid var(--line-gold);
+}
+
+@media (min-width: 720px) {
+  .community-ways {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(2rem, 5vw, 5rem);
+  }
+}
+
+.community-ways__item {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 1.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.community-ways__num {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 2.25rem;
+  line-height: 1;
+  color: var(--char-500);
+}
+
+.community-ways__item p {
+  max-width: 46ch;
+}
+
+.community-ways__cta {
+  margin-top: 2.5rem;
+}

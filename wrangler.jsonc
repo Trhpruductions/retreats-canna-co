@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "retreats-canna-co",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./workers/app.ts",
+  // The site's database (products, news, inquiries, admin accounts, uploads).
+  // Locally this is a file under .wrangler/; on Cloudflare, create the real one
+  // with `wrangler d1 create retreats-canna-co` and paste its id below.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "retreats-canna-co",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "vars": {
+    // The public address of the site (for example https://your-domain.com), used for
+    // share cards, canonical links and the sitemap. Leave empty until the domain is chosen:
+    // the site then uses whatever address it is visited on.
+    "SITE_URL": ""
+  },
+  "observability": { "enabled": true }
+}

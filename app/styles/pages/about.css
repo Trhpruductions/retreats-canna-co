@@ -1,0 +1,402 @@
+/* About page: who we are, why, mission, values, vision, the roadmap drawn as
+   a climb, and the connection to Retreats. */
+
+.about-heading {
+  margin-top: 1.25rem;
+}
+
+.about-prose {
+  margin-top: 1.75rem;
+  max-width: 60ch;
+}
+
+.section--ink .about-prose,
+.section--char .about-prose {
+  color: var(--text-soft);
+}
+
+/* ── 01 Who we are ──────────────────────────────────────────────────────── */
+
+.about-who {
+  display: grid;
+  gap: clamp(2.5rem, 1rem + 6vw, 6rem);
+  align-items: center;
+}
+
+.about-who__mark {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  isolation: isolate;
+}
+
+/* Sunset light on the wall behind the emblem. Light only. */
+.about-who__halo {
+  position: absolute;
+  inset: 4% 6% 14%;
+  z-index: -1;
+  background:
+    radial-gradient(closest-side, rgba(255, 46, 154, 0.2), transparent 72%),
+    radial-gradient(closest-side at 62% 58%, rgba(138, 63, 252, 0.2), transparent 70%);
+  filter: blur(36px);
+}
+
+.about-who__emblem {
+  width: min(100%, 35rem);
+  height: auto;
+}
+
+.about-who__caption {
+  text-align: center;
+}
+
+@media (min-width: 1000px) {
+  .about-who {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+
+/* ── 02 Why we were established ─────────────────────────────────────────── */
+
+.about-why {
+  display: grid;
+  gap: clamp(2rem, 1rem + 4vw, 4rem);
+}
+
+.about-why__head {
+  max-width: 56rem;
+}
+
+.about-why__body {
+  display: grid;
+  gap: clamp(2rem, 1rem + 4vw, 5rem);
+}
+
+.about-why__body .about-prose {
+  margin-top: 0;
+}
+
+.about-why__pull {
+  padding-left: clamp(1.25rem, 1rem + 1vw, 2rem);
+  border-left: 1px solid var(--gold-400);
+  max-width: 18ch;
+}
+
+@media (min-width: 900px) {
+  .about-why__body {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    align-items: end;
+    margin-left: clamp(0rem, -6rem + 12vw, 8.5rem);
+  }
+}
+
+/* ── 03 Our mission ─────────────────────────────────────────────────────── */
+
+.about-mission__inner {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.about-mission__rule {
+  width: min(100%, 22rem);
+  margin-top: 2rem;
+}
+
+.about-mission__statement {
+  margin-top: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+  max-width: 24em;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: var(--step-3);
+  font-variation-settings: "opsz" 72;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: var(--text);
+}
+
+.about-mission__body {
+  margin-top: 2rem;
+  max-width: 40rem;
+  color: var(--text-soft);
+}
+
+.about-mission__body p + p {
+  margin-top: 1em;
+}
+
+/* ── 05 Our vision ──────────────────────────────────────────────────────── */
+
+.about-vision {
+  display: grid;
+  gap: clamp(2.5rem, 1rem + 6vw, 6rem);
+  align-items: center;
+}
+
+.about-vision__line {
+  display: grid;
+  font-size: clamp(2.4rem, 1.2rem + 5.2vw, 5.25rem);
+  line-height: 0.95;
+}
+
+/* The one number the site is allowed: 42, in neon. */
+.about-vision__num {
+  font-size: 3.4em;
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+  color: var(--neon-400);
+  margin-bottom: 0.08em;
+}
+
+@media (min-width: 1000px) {
+  .about-vision {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+
+  .about-vision__line {
+    justify-self: end;
+  }
+}
+
+/* ── 06 Roadmap ─────────────────────────────────────────────────────────── */
+
+.about-trail__map {
+  display: none;
+}
+
+.about-trail__stages {
+  display: grid;
+}
+
+.about-trail__stage {
+  position: relative;
+  padding: 0 0 2.25rem 3.75rem;
+}
+
+/* On phones the trail runs down the left edge through each stage number. */
+.about-trail__stage::before {
+  content: "";
+  position: absolute;
+  left: calc(1.25rem - 0.5px);
+  top: 2.5rem;
+  bottom: 0;
+  width: 1px;
+  background: repeating-linear-gradient(180deg, var(--gold-400) 0 6px, transparent 6px 12px);
+}
+
+.about-trail__stage:last-child {
+  padding-bottom: 0;
+}
+
+.about-trail__stage:last-child::before {
+  display: none;
+}
+
+.about-trail__num,
+.about-trail__marker {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--gold-400);
+  border-radius: 50%;
+  background: var(--char-850);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-300);
+}
+
+.about-trail__num {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.about-trail__name {
+  margin-top: 0.4rem;
+}
+
+.about-trail__text {
+  margin-top: 0.6rem;
+  max-width: 34ch;
+  color: var(--text-soft);
+}
+
+@media (min-width: 900px) {
+  .about-trail__map {
+    position: relative;
+    display: block;
+    height: clamp(16rem, 8rem + 16vw, 24rem);
+    border-bottom: 1px solid var(--line-strong);
+    background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 25%;
+  }
+
+  .about-trail__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .about-trail__line {
+    stroke: var(--gold-400);
+    stroke-width: 1.5;
+    stroke-dasharray: 7 6;
+  }
+
+  .about-trail__marker {
+    position: absolute;
+    transform: translate(-50%, -50%);
+  }
+
+  .about-trail__today {
+    position: absolute;
+    left: 6%;
+    top: 86%;
+  }
+
+  .about-trail__today-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    background: var(--neon-400);
+    box-shadow: 0 0 0 5px rgba(141, 255, 63, 0.16);
+    transform: translate(-50%, -50%);
+  }
+
+  .about-trail__today-label {
+    position: absolute;
+    left: -0.6rem;
+    bottom: 0.9rem;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--neon-400);
+    transform: rotate(-5deg);
+    white-space: nowrap;
+  }
+
+  .about-trail__legend {
+    position: absolute;
+    right: 0;
+    bottom: 0.85rem;
+  }
+
+  .about-trail__stages {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(1.5rem, 0.5rem + 2.5vw, 3rem);
+    margin-top: 2.25rem;
+  }
+
+  .about-trail__stage {
+    padding: 0;
+  }
+
+  .about-trail__stage::before {
+    display: none;
+  }
+
+  .about-trail__num {
+    position: static;
+    margin-bottom: 1.1rem;
+  }
+}
+
+/* ── 07 Our connection to Retreats ──────────────────────────────────────── */
+
+.about-family {
+  display: grid;
+  gap: clamp(2.5rem, 1rem + 6vw, 6rem);
+}
+
+.about-family__link {
+  margin-top: 2rem;
+}
+
+.about-family__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-2);
+}
+
+.about-family__brand {
+  padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+}
+
+.about-family__brand--here {
+  background: var(--surface-raised);
+}
+
+.about-family__name {
+  margin-top: 0.6rem;
+  font-size: var(--step-2);
+}
+
+.about-family__brand--here .about-family__name {
+  color: var(--gold-300);
+}
+
+.about-family__focus {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.about-family__focus li {
+  padding-block: 0.7rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-soft);
+  line-height: 1.4;
+}
+
+/* The gold thread that joins the two brands. */
+.about-family__join {
+  height: 1px;
+  background: var(--gold-line);
+}
+
+.about-family__line {
+  grid-column: 1 / -1;
+  padding: 1.1rem clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  border-top: 1px solid var(--line-strong);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-1);
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.about-family__line .brush {
+  margin-left: 0.3em;
+  font-size: 1.15em;
+  letter-spacing: 0.01em;
+  color: var(--gold-300);
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .about-family__pair {
+    grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  }
+
+  .about-family__join {
+    height: auto;
+    background: linear-gradient(180deg, transparent, var(--gold-400) 20%, var(--gold-300) 50%, var(--gold-400) 80%, transparent);
+  }
+}
+
+@media (min-width: 1000px) {
+  .about-family {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: center;
+  }
+}

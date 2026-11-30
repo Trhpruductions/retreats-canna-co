@@ -1,0 +1,14 @@
+{
+  "name": "Retreats Canna Co.",
+  "short_name": "Retreats Canna",
+  "description": "Find Your Retreat. 42 planned products. One vision. One growing family.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#060707",
+  "theme_color": "#060707",
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

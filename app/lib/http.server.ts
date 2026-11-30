@@ -1,0 +1,145 @@
+// Small HTTP helpers shared by the server code: cookies, safe redirects,
+// same-site checks and the security headers every response carries.
+
+import { isHttps } from "~/lib/env.server";
+
+// ── Cookies ──────────────────────────────────────────────────────────────────
+
+export function readCookie(request: Request, name: string): string | null {
+  const header = request.headers.get("Cookie");
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq === -1) continue;
+    if (part.slice(0, eq).trim() === name) {
+      try {
+        return decodeURIComponent(part.slice(eq + 1).trim());
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+type CookieOptions = {
+  maxAgeSeconds?: number;
+  httpOnly?: boolean;
+  sameSite?: "Lax" | "Strict";
+  path?: string;
+};
+
+/** A Set-Cookie value. `Secure` is added whenever the site is served over HTTPS. */
+export function writeCookie(request: Request, name: string, value: string, options: CookieOptions = {}): string {
+  const parts = [
+    `${name}=${encodeURIComponent(value)}`,
+    `Path=${options.path ?? "/"}`,
+    `SameSite=${options.sameSite ?? "Lax"}`,
+  ];
+  if (options.maxAgeSeconds !== undefined) parts.push(`Max-Age=${Math.floor(options.maxAgeSeconds)}`);
+  if (options.httpOnly !== false) parts.push("HttpOnly");
+  if (isHttps(request)) parts.push("Secure");
+  return parts.join("; ");
+}
+
+export function clearCookie(request: Request, name: string, path = "/"): string {
+  return writeCookie(request, name, "", { maxAgeSeconds: 0, path });
+}
+
+// ── Age check cookie ─────────────────────────────────────────────────────────
+
+export const AGE_COOKIE = "rcc_age";
+const AGE_COOKIE_DAYS = 30;
+
+export function isAgeVerified(request: Request): boolean {
+  return readCookie(request, AGE_COOKIE) === "yes";
+}
+
+export function ageCookie(request: Request): string {
+  return writeCookie(request, AGE_COOKIE, "yes", { maxAgeSeconds: AGE_COOKIE_DAYS * 24 * 60 * 60 });
+}
+
+// ── Redirect safety ──────────────────────────────────────────────────────────
+
+/**
+ * A "return to" value from a form is only followed when it is a plain path on
+ * this site. Anything else (another site, "//host", a scheme) becomes "/".
+ */
+export function safeReturnPath(value: unknown, fallback = "/"): string {
+  if (typeof value !== "string") return fallback;
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return fallback;
+  if (/[\u0000-\u001f]/.test(value)) return fallback;
+  return value;
+}
+
+// ── Cross-site request check ─────────────────────────────────────────────────
+
+const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+/**
+ * Every request that changes something must come from a page on this site.
+ * Browsers send an Origin header with such requests; when it names another
+ * site (or is missing), the request is refused. This is the main protection
+ * against forged form posts, alongside SameSite cookies.
+ */
+export function crossSiteWriteRefusal(request: Request): Response | null {
+  if (!WRITE_METHODS.has(request.method.toUpperCase())) return null;
+  const origin = request.headers.get("Origin");
+  const host = request.headers.get("Host") ?? new URL(request.url).host;
+  let sameSite = false;
+  if (origin) {
+    try {
+      sameSite = new URL(origin).host === host;
+    } catch {
+      sameSite = false;
+    }
+  }
+  if (sameSite) return null;
+  return new Response("This request did not come from this website, so it was not accepted.", {
+    status: 403,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
+// ── Security headers ─────────────────────────────────────────────────────────
+
+/**
+ * Adds the standard protective headers to a response. Scripts, styles, fonts
+ * and images are only ever loaded from this site.
+ */
+export function withSecurityHeaders(request: Request, response: Response): Response {
+  const headers = new Headers(response.headers);
+  const set = (name: string, value: string) => {
+    if (!headers.has(name)) headers.set(name, value);
+  };
+
+  set("X-Content-Type-Options", "nosniff");
+  set("X-Frame-Options", "DENY");
+  set("Referrer-Policy", "strict-origin-when-cross-origin");
+  set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()");
+  set("Cross-Origin-Opener-Policy", "same-origin");
+  if (isHttps(request)) set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+
+  const type = headers.get("Content-Type") ?? "";
+  if (type.includes("text/html")) {
+    // In development the tooling injects inline scripts and opens a websocket for live reload.
+    const dev = import.meta.env.DEV;
+    set(
+      "Content-Security-Policy",
+      [
+        "default-src 'self'",
+        `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob:",
+        "font-src 'self' data:",
+        `connect-src 'self'${dev ? " ws: wss:" : ""}`,
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+      ].join("; "),
+    );
+  }
+
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}

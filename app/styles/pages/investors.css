@@ -1,0 +1,241 @@
+/* Investor & Business Inquiries page: who it is for, an honest account of the
+   company's stage, what a first conversation covers, the plain legal notice
+   and the inquiry form. An invitation to talk, never an offer. */
+
+.invest-hero__note {
+  margin-top: 1.25rem;
+  max-width: 40rem;
+  font-size: var(--step--1);
+  color: var(--text-soft);
+}
+
+/* ── 01 Who this is for ─────────────────────────────────────────────────── */
+
+.invest-for {
+  display: grid;
+  gap: clamp(2rem, 1rem + 4vw, 4.5rem);
+}
+
+.invest-for__intro .section-head {
+  margin-bottom: 0;
+}
+
+@media (min-width: 1024px) {
+  .invest-for {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    align-items: start;
+  }
+
+  .invest-for__intro {
+    position: sticky;
+    top: calc(var(--hdr-h) + 2rem);
+  }
+}
+
+/* ── 02 Where the company stands ────────────────────────────────────────── */
+
+/* The page's statement: three short lines, set as large as they will go. */
+.invest-plain {
+  display: grid;
+  font-size: clamp(2.6rem, 1rem + 7.4vw, 8rem);
+  line-height: 0.92;
+}
+
+.invest-plain__dim {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--text-soft);
+}
+
+.invest-stage {
+  display: grid;
+  gap: clamp(2rem, 1rem + 4vw, 4.5rem);
+  margin-top: clamp(3rem, 2rem + 4vw, 5.5rem);
+}
+
+.invest-stage__body {
+  max-width: 56ch;
+  color: var(--text-soft);
+}
+
+.invest-stage__body p + p {
+  margin-top: 1em;
+}
+
+.invest-stage__lists {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.invest-stage__legend {
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 700px) {
+  .invest-stage__lists {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(2rem, 1rem + 3vw, 4rem);
+  }
+}
+
+/* Inside the two narrow columns the label sits above its value. */
+.invest-stage__lists .co-status__row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ── 03 A first conversation ────────────────────────────────────────────── */
+
+.invest-talk {
+  display: grid;
+  gap: clamp(2.5rem, 1rem + 5vw, 5.5rem);
+}
+
+.invest-talk__not {
+  padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+}
+
+.invest-talk__not-list {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.invest-talk__not-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.85rem;
+  padding-block: 0.8rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-soft);
+  line-height: 1.45;
+}
+
+.invest-talk__not-list svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--text-dim);
+  transform: translateY(0.15em);
+}
+
+.invest-talk__not-foot {
+  margin-top: 1.25rem;
+  color: var(--text-soft);
+  font-size: var(--step--1);
+  line-height: 1.6;
+}
+
+@media (min-width: 1000px) {
+  .invest-talk {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+  }
+}
+
+/* ── 04 The notice and the form ─────────────────────────────────────────── */
+
+.invest-inquiry {
+  scroll-margin-top: calc(var(--section-y) * -0.55);
+}
+
+.invest-inquiry__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2rem, 1rem + 4vw, 4.5rem);
+}
+
+.invest-inquiry__intro .section-head {
+  margin-bottom: 2rem;
+}
+
+.invest-notice {
+  padding: clamp(1.25rem, 1rem + 1.4vw, 2rem);
+  border: 1px solid var(--line-gold);
+  border-left: 3px solid var(--gold-400);
+  border-radius: var(--radius-2);
+  background: rgba(224, 185, 85, 0.05);
+}
+
+.invest-notice__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-1);
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-300);
+}
+
+.invest-notice__title svg {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.invest-notice__list {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.75rem;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+.invest-notice__list li {
+  position: relative;
+  padding-left: 1.25rem;
+}
+
+.invest-notice__list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.75em;
+  width: 0.6rem;
+  height: 1px;
+  background: var(--gold-400);
+}
+
+.invest-notice__list strong {
+  font-weight: 600;
+  color: var(--white);
+}
+
+.invest-inquiry__other {
+  margin-top: 1.75rem;
+  color: var(--text-soft);
+}
+
+.invest-inquiry__other .link-arrow {
+  margin-top: 0.5rem;
+}
+
+.invest-form__reminder {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-1);
+  color: var(--text);
+  font-size: var(--step--1);
+  line-height: 1.55;
+}
+
+.invest-form__reminder svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+  color: var(--gold-300);
+}
+
+@media (min-width: 1024px) {
+  .invest-inquiry__grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+  }
+}

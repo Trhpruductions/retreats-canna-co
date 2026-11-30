@@ -1,119 +1,138 @@
-# Retreats Canna Co. Website
+# Retreats Canna Co. — official website
 
-Responsive company website and an experimental local admin dashboard built with React, Vite, and React Router.
+**Find Your Retreat.** 42 planned products. One vision. One growing family.
 
-## Requirements
+The official website of Retreats Canna Co.: a multi-page brand site with a
+product catalog built for the 42 planned products, working business inquiry
+forms, and a secure admin dashboard for managing everything.
 
-- Node.js LTS (includes npm)
-- Git
-- Visual Studio Code (recommended)
+The company is in development. The site is built to say so everywhere it
+matters: products are shown as planned or in development, no purchasing exists,
+and nothing claims a facility, license or approval the company does not hold.
 
-## Run Locally
+## What is in it
 
-1. Open the project folder in VS Code.
-2. Open **Terminal → New Terminal**.
-3. Run `npm install`.
-4. Run `npm run dev`.
-5. Open the local URL Vite prints, normally <http://localhost:5173>.
+**Public pages:** Home, About Us, Our Products (catalog and a page per
+product), Cultivation & Production, Partnerships, Investor & Business
+Inquiries, Community, News & Updates, Careers & Opportunities, Contact, FAQ,
+and Legal (Privacy Policy, Terms and Conditions, Website Disclaimer, Age
+Verification, Regulatory Disclosures). Visitors confirm they are 21 or older
+on their first visit.
 
-## Website Pages
+**Inquiry forms:** manufacturer, supplier, investor and general. Every
+submission is checked on the server, screened for automated spam, limited per
+visitor, and stored privately for the admin inbox.
 
-- `/` — Home
-- `/about` — About
-- `/philosophy` — Philosophy
-- `/company` — Company
-- `/journal` — Journal and company updates
-- `/sustainability` — Sustainability
-- `/faq` — Frequently asked questions
-- `/contact` — Contact form
-- `/legal` — Legal notices
+**Admin dashboard** at `/admin`:
 
-## Admin Dashboard
-
-Open `/admin` on the local site, for example <http://localhost:5173/admin>.
-
-Features in this demo dashboard:
-
-- Overview and content totals
-- Create, edit, and delete journal posts and company updates
-- Create, edit, and delete announcements
-- Create, edit, and delete FAQs
-- Draft, published, and active status toggles
-- Content search
-- Inbox display, mark as read, and delete (empty until a backend is connected)
-- JSON export and import backup
-- Persistent browser storage via `localStorage`
-
-## Security Limitations
-
-The admin dashboard is **not** a production CMS or secured administrator portal.
-
-- There is no authentication or server-side authorization.
-- There is no backend or database.
-- Content is stored only in the current browser's `localStorage`.
-- Dashboard changes are not synchronized with the public website.
-- Do not enter confidential or customer information.
-
-Before production use, connect a backend and database, add secure authentication and authorization, validate inputs server-side, and wire publishing and contact form submissions to the backend.
-
-## Build for Production
-
-```bash
-npm run build
-```
-
-Vite writes the production output to `dist/`. Preview the build locally with:
-
-```bash
-npm run preview
-```
-
-## Project Structure
-
-```text
-retreats-canna-vscode/
-├── public/
-│   └── favicon.svg
-├── src/
-│   ├── admin/
-│   │   └── AdminDashboard.jsx
-│   ├── components/
-│   │   ├── Layout.jsx
-│   │   └── Sections.jsx
-│   ├── pages/
-│   │   └── Pages.jsx
-│   ├── App.jsx
-│   ├── main.jsx
-│   └── styles.css
-├── index.html
-├── package.json
-├── vite.config.js
-└── README.md
-```
-
-## Deployment
-
-The site is hosted on Cloudflare Pages and connected to the GitHub repository [Trhpruductions/retreats-canna-co](https://github.com/Trhpruductions/retreats-canna-co).
-
-| Setting | Value |
+| Area | What you can do |
 | --- | --- |
-| Production branch | `main` |
-| Framework preset | Vite |
-| Build command | `npm run build` |
-| Build output directory | `dist` |
+| Products | Add, edit, delete, hide or publish; development status; availability; images; categories |
+| Website content | Edit homepage, About and company text; news articles; announcements; FAQs |
+| Inquiries | Read, mark status, keep internal notes, reply by email, delete, download as a spreadsheet |
+| Media | Upload and manage logo copies, product images, backgrounds and graphics |
+| Administration | Users with roles, settings, dashboard layout, activity log, content backups |
 
-Every push to `main` triggers an automatic build and deployment:
+**Roles:**
+
+| Role | Can do |
+| --- | --- |
+| Owner | Everything, including other owners and the compliance switches |
+| Administrator | Everything except managing owners and the compliance switches |
+| Editor | Products, news, announcements, FAQs, page text and media |
+| Business relations | Reads and manages inquiries; can view content |
+| Viewer | Can look, cannot change anything |
+
+**Two compliance switches (owners only, in Settings):**
+- *Legal pages reviewed* removes the "working draft" notice from the legal pages.
+  Turn it on only after a qualified attorney has reviewed them.
+- *Sales authorized* allows a product to be marked "Available". It adds no
+  checkout. Turn it on only when the business holds every license and approval
+  it needs.
+
+## The official logo
+
+The original artwork is kept untouched at
+`brand/retreats-canna-co-emblem-original.png`. Every copy the site uses
+(header, footer, favicon, share image, age check) is the whole emblem resized,
+made by `python scripts/brand-assets.py`. Never edit the copies by hand:
+rebuild them from the original.
+
+## Run it on your computer
+
+Requires Node.js 22 or newer.
 
 ```bash
-git add .
-git commit -m "Update Retreats Canna Co website"
-git push
+npm install
+cp .dev.vars.example .dev.vars    # then fill in the two values (see below)
+npm run dev                       # http://localhost:5173
 ```
+
+The first time you open `/admin`, it asks you to create the owner account.
+You need the `ADMIN_SETUP_TOKEN` from `.dev.vars` for that.
+
+Other commands:
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Unit tests for the validation, permission and wording rules |
+| `npm run typecheck` | Type checks the whole project |
+| `npm run build` | Production build |
+| `node scripts/capture.mjs --paths /,/about --sizes 1440x900,390x844` | Opens pages in a hidden browser, checks them and saves screenshots |
 
 ## Secrets
 
-Never commit `.env` files, passwords, or API keys. The `.gitignore` file excludes `node_modules/`, `dist/`, `.env`, and `.env.*`.
+Two values, never committed (`.dev.vars` is ignored by git):
 
-## Copyright
+- `SESSION_SECRET`: at least 32 random characters. Protects sign-in sessions and form tokens.
+- `ADMIN_SETUP_TOKEN`: a code you choose, needed once to create the first owner account.
 
-© 2025 Retreats Canna Co. All rights reserved.
+Generate a strong value with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+## Put it online (Cloudflare)
+
+The site runs on Cloudflare Workers with a Cloudflare D1 database. The
+database tables are created automatically on the first visit.
+
+1. `npx wrangler login`
+2. `npx wrangler d1 create retreats-canna-co` and paste the `database_id` it prints into `wrangler.jsonc`.
+3. Set the secrets: `npx wrangler secret put SESSION_SECRET` and `npx wrangler secret put ADMIN_SETUP_TOKEN`.
+4. Set `SITE_URL` in `wrangler.jsonc` to the real address once the domain is chosen.
+5. `npm run deploy`, then open `/admin` on the live site and create the owner account.
+
+This replaces the earlier Cloudflare Pages setup (a static Vite build). The new
+site needs a server for the forms, database and admin area, so it deploys as a
+Worker instead.
+
+## Before going public
+
+The admin dashboard keeps this checklist; the short version:
+
+- Add the finalized product list (the catalog is ready for all 42).
+- Set the public contact email and social links in Settings.
+- Fill in the company facts in `app/content/legal-facts.ts` (legal name, address, governing law and more).
+- Have a qualified attorney review the legal pages, then record it in Settings.
+- Give a second trusted person an account.
+
+## Project layout
+
+```text
+app/
+  routes/          one file per page; routes.ts lists every address
+  routes/admin/    the admin dashboard
+  components/      shared pieces (header, footer, forms, emblem, scene)
+  content/         editable page text and its built-in wording
+  lib/             data, security, validation, permissions (*.server.ts never reach the browser)
+  styles/          design tokens, base styles, one stylesheet per page
+brand/             the original emblem and the share-card source
+public/            the emblem copies, icons and share card
+scripts/           asset builders and the page checker
+tests/             unit tests
+workers/app.ts     the server entry point (security headers, cross-site protection)
+```
+
+© Retreats Canna Co. All rights reserved.

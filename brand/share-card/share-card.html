@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Source of public/brand/share-card.png (1200x630), the image shown when a
+     page is shared. Rebuild with: node scripts/build-share-card.mjs
+     The emblem is placed whole and unaltered. -->
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:"BC";src:url("../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2") format("woff2");font-weight:800}
+@font-face{font-family:"FR";font-style:italic;src:url("../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-opsz-italic.woff2") format("woff2-variations");font-weight:100 900}
+@font-face{font-family:"IS";src:url("../../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2") format("woff2-variations");font-weight:400 700}
+*{box-sizing:border-box;margin:0}
+html,body{width:1200px;height:630px;overflow:hidden;background:#060707}
+.card{position:relative;width:1200px;height:630px;display:grid;grid-template-columns:600px 1fr;align-items:center;
+ background:radial-gradient(520px 380px at 300px 330px,rgba(255,210,63,.20),rgba(255,46,154,.12) 45%,rgba(138,63,252,.06) 70%,transparent),
+ linear-gradient(180deg,#040405,#0a0710 70%,#120914)}
+.card:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#8a3ffc,#ff2e9a 30%,#ff7a1a 58%,#ffd23f 78%,#8dff3f)}
+.mark{display:grid;place-items:center;height:100%}
+.mark img{width:560px;height:auto;filter:drop-shadow(0 24px 40px rgba(0,0,0,.7))}
+.copy{padding-right:64px}
+.eyebrow{font:600 18px/1 "IS";letter-spacing:.26em;text-transform:uppercase;color:#f1d681;display:flex;gap:14px;align-items:center}
+.eyebrow:before{content:"";width:44px;height:1px;background:#e0b955}
+h1{margin-top:22px;font:800 92px/.9 "BC";text-transform:uppercase;color:#fff}
+h1 span{display:block;background:linear-gradient(118deg,#a37c25,#f1d681 26%,#c79a36 46%,#fbeeb8 64%,#d2a640 80%,#8a6a1f);-webkit-background-clip:text;color:transparent}
+.line{margin-top:28px;font:italic 400 31px/1.25 "FR";color:#e7e9e4}
+.line b{font-style:normal;font:800 34px/1 "BC";color:#8dff3f;letter-spacing:.02em}
+.fam{margin-top:26px;font:600 17px/1 "IS";letter-spacing:.22em;text-transform:uppercase;color:#c6ccc7}
+</style></head><body><div class="card">
+<div class="mark"><img src="../../public/brand/emblem-1536.webp" alt=""></div>
+<div class="copy">
+<p class="eyebrow">Retreats Canna Co.</p>
+<h1>Find your retreat.<span>Discover your vision.</span></h1>
+<p class="line"><b>42</b> planned products. One vision. One growing family.</p>
+<p class="fam">Retreats Fam · Tree Fam</p>
+</div></div></body></html>

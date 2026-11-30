@@ -1,7 +1,23 @@
-node_modules
-dist
-.env
 .DS_Store
-
-.env.*
+node_modules/
 *.log
+*.tsbuildinfo
+
+# Secrets: never commit these
+.env
+.env.*
+.dev.vars*
+!.dev.vars.example
+
+# React Router
+/.react-router/
+/build/
+/dist/
+
+# Cloudflare (local database, uploads and generated types live here)
+.mf
+.wrangler
+worker-configuration.d.ts
+
+# Test output
+/test-results/

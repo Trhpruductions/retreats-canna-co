@@ -1,0 +1,114 @@
+// Names, labels and permission rules the admin screens need in the browser
+// as well as on the server. Nothing secret lives here: the server still checks
+// every permission itself (see lib/auth.server.ts).
+
+// ── Roles and what each may do ───────────────────────────────────────────────
+
+export const ROLES = ["owner", "admin", "editor", "relations", "viewer"] as const;
+export type Role = (typeof ROLES)[number];
+
+export const ROLE_LABELS: Record<Role, string> = {
+  owner: "Owner",
+  admin: "Administrator",
+  editor: "Editor",
+  relations: "Business relations",
+  viewer: "Viewer",
+};
+
+export const ROLE_NOTES: Record<Role, string> = {
+  owner: "Everything, including other owners and the compliance switches.",
+  admin: "Everything except managing owners and the compliance switches.",
+  editor: "Products, news, announcements, FAQs, page text and media. No inquiries, no users.",
+  relations: "Reads and manages business inquiries. Can view content but not change it.",
+  viewer: "Can look at products, news and page text. Cannot change anything or see inquiries.",
+};
+
+export type Capability =
+  | "content.read" // see products, news, FAQs, page text, media
+  | "content.write" // change them
+  | "inquiries.read" // read what people sent through the forms (private)
+  | "inquiries.write" // change an inquiry's status, notes; delete
+  | "users.manage" // add, change and disable accounts (never owners, unless an owner)
+  | "settings.manage" // contact details, social links, dashboard layout
+  | "compliance.manage" // the "legal pages reviewed" and "sales authorized" switches
+  | "activity.read" // the activity log
+  | "export"; // download backups
+
+export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
+  owner: [
+    "content.read",
+    "content.write",
+    "inquiries.read",
+    "inquiries.write",
+    "users.manage",
+    "settings.manage",
+    "compliance.manage",
+    "activity.read",
+    "export",
+  ],
+  admin: [
+    "content.read",
+    "content.write",
+    "inquiries.read",
+    "inquiries.write",
+    "users.manage",
+    "settings.manage",
+    "activity.read",
+    "export",
+  ],
+  editor: ["content.read", "content.write"],
+  relations: ["content.read", "inquiries.read", "inquiries.write"],
+  viewer: ["content.read"],
+};
+
+export function can(user: { role: Role; disabled: boolean }, capability: Capability): boolean {
+  return !user.disabled && ROLE_CAPABILITIES[user.role].includes(capability);
+}
+
+// ── Inbox ────────────────────────────────────────────────────────────────────
+
+export const INQUIRY_STATUSES = ["new", "read", "in_progress", "closed", "spam"] as const;
+export type InquiryStatus = (typeof INQUIRY_STATUSES)[number];
+
+export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
+  new: "New",
+  read: "Read",
+  in_progress: "In progress",
+  closed: "Closed",
+  spam: "Spam",
+};
+
+// ── Media ────────────────────────────────────────────────────────────────────
+
+export const MEDIA_KINDS = ["logo", "product", "background", "graphic", "news", "other"] as const;
+export type MediaKind = (typeof MEDIA_KINDS)[number];
+
+export const MEDIA_KIND_LABELS: Record<MediaKind, string> = {
+  logo: "Logo assets",
+  product: "Product images",
+  background: "Background images",
+  graphic: "Website graphics",
+  news: "News images",
+  other: "Other",
+};
+
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+// ── Dashboard ────────────────────────────────────────────────────────────────
+
+export const DASHBOARD_PANELS = [
+  { key: "inquiries", label: "New inquiries", needs: "inquiries.read" },
+  { key: "catalog", label: "Catalog progress toward 42", needs: "content.read" },
+  { key: "news", label: "Recent news", needs: "content.read" },
+  { key: "checklist", label: "Launch checklist", needs: "content.read" },
+  { key: "activity", label: "Recent activity", needs: "activity.read" },
+] as const satisfies readonly { key: string; label: string; needs: Capability }[];
+
+export type DashboardPanel = (typeof DASHBOARD_PANELS)[number]["key"];
+
+export function enabledPanels(settings: Record<string, string>): DashboardPanel[] {
+  const keys = DASHBOARD_PANELS.map((p) => p.key);
+  if (!("dashboard_panels" in settings)) return keys;
+  const chosen = settings.dashboard_panels.split(",").map((v) => v.trim());
+  return keys.filter((key) => chosen.includes(key));
+}

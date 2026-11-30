@@ -1,0 +1,174 @@
+/* Contact: the five routes, the form with its side facts, the FAQ nudge. */
+
+.contact-routes {
+  list-style: none;
+  padding: 0;
+  border-top: 1px solid var(--line-gold);
+}
+
+.contact-routes > li {
+  border-bottom: 1px solid var(--line);
+}
+
+.contact-route {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 1.25rem;
+  align-items: start;
+  padding-block: 1.75rem;
+  text-decoration: none;
+  transition: background-color var(--dur-2) var(--ease-out);
+}
+
+.contact-route__num {
+  grid-row: span 2;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.5rem, 2rem + 2vw, 4rem);
+  line-height: 0.9;
+  color: var(--char-500);
+  font-variant-numeric: tabular-nums;
+  transition: color var(--dur-2) var(--ease-out);
+}
+
+.contact-route__body {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.contact-route__text {
+  max-width: 52ch;
+  color: var(--text-soft);
+}
+
+.contact-route__cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 2.75rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-300);
+}
+
+.contact-route__cue svg {
+  width: 1.1em;
+  height: 1.1em;
+  transition: transform var(--dur-2) var(--ease-out);
+}
+
+.contact-route:hover .contact-route__num {
+  color: var(--gold-400);
+}
+
+.contact-route:hover .contact-route__title {
+  color: var(--gold-200);
+}
+
+.contact-route:hover .contact-route__cue svg {
+  transform: translate(3px, -3px);
+}
+
+@media (min-width: 900px) {
+  .contact-route {
+    grid-template-columns: 6rem minmax(0, 1fr) 15rem;
+    align-items: center;
+    gap: 2rem;
+    padding-block: 2.25rem;
+  }
+
+  .contact-route__num {
+    grid-row: auto;
+  }
+
+  .contact-route__cue {
+    justify-content: flex-end;
+    text-align: right;
+  }
+}
+
+/* ── Form and side facts ────────────────────────────────────────────────── */
+
+.contact-grid {
+  display: grid;
+  gap: clamp(2rem, 1rem + 4vw, 4.5rem);
+}
+
+@media (min-width: 960px) {
+  .contact-grid {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    align-items: start;
+  }
+}
+
+.contact-grid .section-head {
+  margin-bottom: 2rem;
+}
+
+.contact-facts {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--line-gold);
+}
+
+.contact-facts > div {
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 1.1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.contact-facts dt {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold-300);
+}
+
+.contact-facts dd {
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+
+.contact-facts a {
+  display: inline-block;
+  padding-block: 0.4rem;
+  color: var(--text);
+}
+
+.contact-social {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+
+.contact-faq {
+  padding-block: clamp(2.5rem, 2rem + 3vw, 4.5rem);
+}
+
+.contact-faq__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+/* The honeypot field is clipped out of sight; sizing its input keeps tap-target checks honest. */
+.field--trap input {
+  min-height: 2.75rem;
+}
+
+.contact-social a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
