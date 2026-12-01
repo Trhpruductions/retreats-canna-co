@@ -23,7 +23,7 @@ import {
   type Role,
 } from "~/lib/auth.server";
 import { all, first, nowIso, run } from "~/lib/db.server";
-import { rateLimit, waitText } from "~/lib/ratelimit.server";
+import { clearRateLimit, rateLimit, waitText } from "~/lib/ratelimit.server";
 import { clearTwoStep } from "~/lib/twofactor.server";
 import { hashPassword, passwordProblem, verifyPassword } from "~/lib/security.server";
 
@@ -249,5 +249,7 @@ export async function confirmOwnPassword(actor: AdminUser, password: string): Pr
   if (!limit.allowed) return { ok: false, message: `Too many attempts. Try again ${waitText(limit.retryAfterSeconds)}.` };
   const row = await first<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", actor.id);
   if (!row || !(await verifyPassword(password, row.password_hash))) return { ok: false, message: "That is not your password." };
+  // Only wrong guesses count against the limit: the right password resets it.
+  await clearRateLimit("password-confirm", String(actor.id));
   return { ok: true };
 }

@@ -456,6 +456,51 @@ async function teamFlow(app) {
   cw("Draft article saved", draftPost.status === 302, draftPost.location);
   cw("Draft article is hidden from visitors", (await visitor.get("/news/e2e-draft-article")).status === 404);
   cw("…but the editor can preview it", (await b.get("/news/e2e-draft-article?preview=draft")).text.includes("E2E draft article"));
+
+  // Backups & recovery (Phase 7): prove restore, not just export.
+  const bk = S("Backups & recovery");
+  const backupsPage = await b.get("/admin/backups");
+  bk("Backups page opens", backupsPage.status === 200);
+  const madeBackup = await b.post("/admin/backups", { intent: "create", label: "E2E before damage", includeFiles: "on" });
+  const backupId = madeBackup.location.match(/made=(\d+)/)?.[1];
+  bk("Backup made", madeBackup.status === 302 && Boolean(backupId), madeBackup.location);
+  const verifyRes = await b.post("/admin/backups", { intent: "verify", id: backupId });
+  bk("Backup verifies as intact", verifyRes.text.includes("is intact"));
+  const wrongPw = await b.post("/admin/backups/download", { intent: "download", id: backupId, password: "not-my-password" });
+  bk("Download refused with a wrong password", wrongPw.status === 302 && wrongPw.location.includes("error="), wrongPw.location);
+  const dlRes = await fetch(`${E2E_BASE}/admin/backups/download`, {
+    method: "POST",
+    headers: { Cookie: [...b.jar].map(([k, v]) => `${k}=${v}`).join("; "), Origin: E2E_BASE, "Content-Type": "application/x-www-form-urlencoded", "CF-Connecting-IP": b.ip },
+    body: new URLSearchParams({ intent: "download", id: backupId, password: pass2 }),
+  });
+  const backupFile = new Uint8Array(await dlRes.arrayBuffer());
+  bk(
+    "Download with the password gives a gzip backup file",
+    dlRes.status === 200 && backupFile[0] === 0x1f && backupFile[1] === 0x8b && (dlRes.headers.get("Content-Disposition") ?? "").includes(".json.gz"),
+    `HTTP ${dlRes.status}, ${backupFile.length} bytes, starts ${backupFile[0]?.toString(16)} ${backupFile[1]?.toString(16)}, type ${dlRes.headers.get("Content-Type")}, disposition ${dlRes.headers.get("Content-Disposition")}`,
+  );
+  // Damage: delete the E2E expense and the published About text.
+  app.sql("DELETE FROM expenses");
+  app.sql("DELETE FROM content_overrides WHERE page = 'about'");
+  bk("Damage done (expense gone)", !(await b.get("/admin/expenses")).text.includes("E2E test purchase"));
+  const noType = await b.post("/admin/backups", { intent: "restore", id: backupId, confirm: "restore", password: pass2 });
+  bk("Restore refused without typing RESTORE exactly", noType.status === 400 && noType.text.includes("Type RESTORE"));
+  const restoredRes = await b.post("/admin/backups", { intent: "restore", id: backupId, confirm: "RESTORE", password: pass2 });
+  bk("Restore runs and signs everyone out", restoredRes.status === 302 && restoredRes.location.includes("/admin/login?restored="), restoredRes.location);
+  bk("…including this browser", (await b.get("/admin")).status === 302);
+  const relogin = await b.post("/admin/login", { email, password: pass2, next: "" });
+  bk("Sign in again after the restore", relogin.status === 302 && relogin.location.endsWith("/admin/login/code"));
+  bk("…with the Authy code", (await b.post("/admin/login/code", { code: await code(key) })).status === 302);
+  bk("The deleted expense is back", (await b.get("/admin/expenses")).text.includes("E2E test purchase"));
+  bk("The published About text is back", (await new Browser().get("/about")).text.includes(marker));
+  const backupHist = await b.get("/admin/backups");
+  bk("A recovery checkpoint was saved before the restore", backupHist.text.includes("Recovery checkpoint") && backupHist.text.includes(`Before restoring backup #${backupId}`));
+  bk("The restore is in the audit log", (await b.get("/admin/activity")).text.includes(`restored backup #${backupId}`));
+  // The daily schedule.
+  const cronRes = await fetch(`${E2E_BASE}/cdn-cgi/handler/scheduled?cron=0+9+*+*+*`).catch(() => null);
+  await pause(1500);
+  const afterCron = await b.get("/admin/backups");
+  bk("The daily schedule makes an automatic backup", Boolean(cronRes) && afterCron.text.includes("Automatic (daily)"), cronRes ? `HTTP ${cronRes.status}` : "no response");
   const staleSession = new Browser();
   staleSession.jar = new Map(b.jar);
   app.sql("UPDATE sessions SET last_seen_at = '2000-01-01T00:00:00.000Z'");

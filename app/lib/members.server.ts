@@ -498,5 +498,6 @@ export async function confirmMemberPassword(memberId: number, password: string):
   if (!limit.allowed) return { ok: false, message: `Too many attempts. Try again ${waitText(limit.retryAfterSeconds)}.` };
   const row = await first<{ password_hash: string }>("SELECT password_hash FROM members WHERE id = ?", memberId);
   if (!row || !(await verifyPassword(password, row.password_hash))) return { ok: false, message: "That is not your password." };
+  await clearRateLimit("member-password-confirm", String(memberId));
   return { ok: true };
 }

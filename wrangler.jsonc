@@ -36,5 +36,8 @@
   // On the Workers Free plan it only reaches verified destination addresses;
   // emailing any member needs Workers Paid.
   "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["no-reply@retreatscannaco.com"] }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Daily automatic backup of the company records at 09:00 UTC (03:00 in
+  // Texas). The last 7 are kept; see Admin → Backups.
+  "triggers": { "crons": ["0 9 * * *"] }
 }

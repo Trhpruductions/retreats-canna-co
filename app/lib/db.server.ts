@@ -1155,6 +1155,35 @@ const MIGRATIONS: Migration[] = [
       )`),
     ],
   },
+  {
+    id: 15,
+    name: "backups: stored, compressed, fingerprinted",
+    statements: [
+      s(`CREATE TABLE backups (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('manual','automatic','checkpoint','uploaded')),
+        label TEXT NOT NULL DEFAULT '',
+        includes_files INTEGER NOT NULL DEFAULT 0,
+        size_bytes INTEGER NOT NULL,
+        compressed_bytes INTEGER NOT NULL,
+        content_sha256 TEXT NOT NULL,
+        file_sha256 TEXT NOT NULL,
+        row_counts TEXT NOT NULL DEFAULT '{}',
+        schema_version INTEGER NOT NULL,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        user_name TEXT NOT NULL DEFAULT '',
+        verified_at TEXT,
+        verify_ok INTEGER
+      )`),
+      s(`CREATE TABLE backup_chunks (
+        backup_id INTEGER NOT NULL REFERENCES backups(id) ON DELETE CASCADE,
+        seq INTEGER NOT NULL,
+        data BLOB NOT NULL,
+        PRIMARY KEY (backup_id, seq)
+      )`),
+    ],
+  },
 ];
 
 // ── Access ───────────────────────────────────────────────────────────────────

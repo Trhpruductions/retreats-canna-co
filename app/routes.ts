@@ -123,6 +123,8 @@ export default [
     route("system", "routes/admin/system.tsx"),
     route("activity", "routes/admin/activity.tsx"),
     route("export", "routes/admin/export.ts"),
+    route("backups", "routes/admin/backups.tsx"),
+    route("backups/download", "routes/admin/backup-download.ts"),
   ]),
 
   // ── Health checks and error reports ──────────────────────────────────────

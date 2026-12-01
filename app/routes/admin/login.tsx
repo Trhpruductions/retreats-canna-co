@@ -16,7 +16,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const next = new URL(request.url).searchParams.get("next");
   if (await getUser(request)) throw redirect(afterSignIn(next));
   const search = new URL(request.url).searchParams;
-  return { next: next ?? "", expired: search.get("expired") === "1", reset: search.get("reset") === "1", changed: search.get("changed") === "1" };
+  return { next: next ?? "", expired: search.get("expired") === "1", reset: search.get("reset") === "1", changed: search.get("changed") === "1", restored: search.get("restored"), checkpoint: search.get("checkpoint") };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -51,6 +51,12 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
         {!actionData && loaderData.expired ? <Flash kind="info">For your security, sign in again.</Flash> : null}
         {!actionData && loaderData.reset ? <Flash kind="ok">Password changed. Sign in with your new password.</Flash> : null}
         {!actionData && loaderData.changed ? <Flash kind="ok">Password changed. Sign in again on this device.</Flash> : null}
+        {!actionData && loaderData.restored && /^\d+$/.test(loaderData.restored) ? (
+          <Flash kind="ok">
+            Backup #{loaderData.restored} was restored and everyone was signed out. Sign in again.
+            {loaderData.checkpoint && /^\d+$/.test(loaderData.checkpoint) ? ` To undo it, restore recovery checkpoint #${loaderData.checkpoint} on the Backups page.` : ""}
+          </Flash>
+        ) : null}
         <Form method="post" className="adm-form">
           <input type="hidden" name="next" value={loaderData.next} />
           <TextField name="email" label="Email" type="email" autoComplete="username" defaultValue={actionData?.email} required />
