@@ -1,71 +1,50 @@
-/* Shared catalog pieces: the 42-plot planting grid, the development-stage
-   colours, the stage legend, status chips and the empty image slot. Used by
-   the homepage, the product catalog and the product page. */
+/* Shared catalog pieces: the 42-plot grid, the development-stage colours,
+   the stage legend, status chips and the empty image slot. Used by the
+   homepage, the product catalog and the product page. */
 
 /* ── Stage colours ──────────────────────────────────────────────────────────
    A product's stage is always written out in words. The colour only repeats
-   it: grey, then two golds, then white, then neon at the summit. */
+   it, climbing the emblem's palette: grey, violet, cyan, sun, then neon green. */
 
 [data-status="planned"] {
-  --status: var(--char-500);
+  --status: var(--text-3);
   --status-step: 1;
 }
 
 [data-status="research"] {
-  --status: var(--gold-600);
+  --status: #b07cff;
   --status-step: 2;
 }
 
 [data-status="development"] {
-  --status: var(--gold-300);
+  --status: var(--cyan);
   --status-step: 3;
 }
 
 [data-status="awaiting_regulatory_approval"] {
-  --status: var(--white);
+  --status: var(--sun);
   --status-step: 4;
 }
 
 [data-status="approved_for_publication"] {
-  --status: var(--neon-400);
+  --status: var(--green);
   --status-step: 5;
 }
 
-/* ── The planting grid ──────────────────────────────────────────────────── */
+/* ── The 42-slot grid ───────────────────────────────────────────────────── */
 
 .plots-frame {
   position: relative;
   container-type: inline-size;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
+  padding: clamp(0.5rem, 0.2rem + 1.6vw, 1.5rem);
+  border-radius: var(--r-l);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0)),
-    var(--ink-900);
-}
-
-/* Gold survey corners. */
-.plots-frame::before,
-.plots-frame::after {
-  content: "";
-  position: absolute;
-  width: 1.1rem;
-  height: 1.1rem;
-  border: 1px solid var(--gold-400);
-  pointer-events: none;
-}
-
-.plots-frame::before {
-  top: -1px;
-  left: -1px;
-  border-right: 0;
-  border-bottom: 0;
-}
-
-.plots-frame::after {
-  right: -1px;
-  bottom: -1px;
-  border-left: 0;
-  border-top: 0;
+    linear-gradient(rgba(10, 10, 13, 0.92), rgba(10, 10, 13, 0.92)) padding-box,
+    var(--spray) border-box;
+  border: 1px solid transparent;
+  box-shadow:
+    0 40px 120px -50px rgba(138, 63, 252, 0.7),
+    0 30px 90px -60px rgba(39, 214, 245, 0.6);
 }
 
 .plots-frame__bar {
@@ -74,30 +53,22 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0.35rem 1.5rem;
-  padding: 0.8rem clamp(0.75rem, 2.4cqi, 1.25rem);
-  border-bottom: 1px solid var(--line);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--step--1);
-  line-height: 1.3;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--text-soft);
+  padding: 0.1rem 0.25rem clamp(0.7rem, 2cqi, 1.1rem);
+  color: var(--text-2);
 }
 
 .plots-frame__bar strong {
   font-weight: 700;
-  color: var(--gold-300);
+  color: var(--green);
 }
 
 .plots {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: clamp(3px, 0.6cqi, 6px);
-  padding: clamp(0.6rem, 2.4cqi, 1.25rem);
+  gap: clamp(4px, 1.2cqi, 10px);
 }
 
-@container (min-width: 560px) {
+@container (min-width: 520px) {
   .plots {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
@@ -110,12 +81,15 @@
 }
 
 .plot {
+  --plot-c: oklch(0.8 0.2 var(--h, 140));
   position: relative;
   aspect-ratio: 1;
   min-width: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: rgba(255, 255, 255, 0.02);
+  border-radius: clamp(8px, 1.8cqi, 14px);
+  background:
+    radial-gradient(120% 120% at 0% 0%, color-mix(in oklab, var(--plot-c) 30%, transparent), transparent 70%),
+    color-mix(in oklab, var(--plot-c) 9%, #0b0b0e);
+  border: 1px solid color-mix(in oklab, var(--plot-c) 45%, transparent);
 }
 
 .plot__body {
@@ -125,110 +99,95 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 0.25rem;
-  padding: clamp(0.3rem, 0.9cqi, 0.55rem);
+  padding: clamp(0.35rem, 1.1cqi, 0.65rem);
   overflow: hidden;
+  border-radius: inherit;
   color: var(--text);
   text-decoration: none;
 }
 
 .plot__num {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(0.8125rem, 2.1cqi, 1.125rem);
+  font-weight: 750;
+  font-size: clamp(0.8125rem, 2.6cqi, 1.25rem);
   line-height: 1;
-  letter-spacing: 0.08em;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--text-soft);
+  color: var(--plot-c);
+  text-shadow: 0 0 14px color-mix(in oklab, var(--plot-c) 70%, transparent);
 }
 
-/* A planned plot carries a small survey cross where the product will go. */
-.plot--planned::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 56%;
-  width: 0.6rem;
-  height: 0.6rem;
-  transform: translate(-50%, -50%);
-  background:
-    linear-gradient(var(--char-500), var(--char-500)) center / 1px 100% no-repeat,
-    linear-gradient(var(--char-500), var(--char-500)) center / 100% 1px no-repeat;
-}
-
-/* The light that passes over each plot in turn. */
+/* The light that rolls over the grid: a coloured bloom per plot, timed by position. */
 .plot::after {
   content: "";
   position: absolute;
   inset: -1px;
-  border: 1px solid var(--neon-400);
   border-radius: inherit;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--plot-c) 55%, transparent), transparent);
   box-shadow:
-    inset 0 0 1.1rem rgba(141, 255, 63, 0.2),
-    0 0 0.9rem rgba(141, 255, 63, 0.22);
+    0 0 0 1px var(--plot-c),
+    0 0 22px color-mix(in oklab, var(--plot-c) 60%, transparent);
   opacity: 0;
   pointer-events: none;
 }
 
-.js .plots .plot__num,
-.js .plots .plot--planned::before {
-  opacity: 0.28;
-  transition: opacity 700ms var(--ease-out);
-  transition-delay: calc(var(--i) * 38ms);
+.js .plots .plot {
+  opacity: 0.25;
+  transform: scale(0.86);
+  transition:
+    opacity 600ms var(--ease-out),
+    transform 600ms var(--ease-out);
+  transition-delay: calc(var(--i) * 28ms);
 }
 
-.js .plots.is-visible .plot__num,
-.js .plots.is-visible .plot--planned::before {
+.js .plots.is-visible .plot {
   opacity: 1;
+  transform: none;
 }
 
 .js .plots.is-visible .plot::after {
-  animation: plot-light 1150ms var(--ease-out) both;
-  animation-delay: calc(var(--i) * 38ms);
+  animation: plot-wave 6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 110ms + 900ms);
 }
 
-@keyframes plot-light {
-  0% {
-    opacity: 0;
-  }
-
-  16% {
-    opacity: 1;
-  }
-
+@keyframes plot-wave {
+  0%,
   100% {
     opacity: 0;
   }
+
+  12% {
+    opacity: 0.9;
+  }
+
+  30% {
+    opacity: 0;
+  }
 }
 
-/* A plot with a published product. */
+/* A plot with a published product: filled with its colour. */
 .plot--published {
-  border-color: var(--status);
-  background: var(--surface-raised);
+  background: linear-gradient(150deg, color-mix(in oklab, var(--plot-c) 80%, white), var(--plot-c) 55%, color-mix(in oklab, var(--plot-c) 70%, black));
+  border-color: transparent;
+  box-shadow: 0 10px 30px -12px color-mix(in oklab, var(--plot-c) 80%, transparent);
 }
 
 .plot--published .plot__num {
-  color: var(--white);
+  color: #050506;
+  text-shadow: none;
 }
 
-.plot--published .plot__body::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background: var(--status);
+.plot--published .plot__body {
+  color: #050506;
 }
 
 .plot__name {
   display: none;
-  padding-bottom: 0.3rem;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 0.8125rem;
-  line-height: 1.12;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -237,13 +196,13 @@
 }
 
 /* The name is printed in the plot once a plot is wide enough to hold it. */
-@container (min-width: 620px) and (max-width: 1159.98px) {
+@container (min-width: 640px) and (max-width: 1159.98px) {
   .plot__name {
     display: -webkit-box;
   }
 }
 
-@container (min-width: 1240px) {
+@container (min-width: 1260px) {
   .plot__name {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -252,109 +211,97 @@
 }
 
 a.plot__body {
-  transition: background-color var(--dur-2) var(--ease-out);
+  transition: transform var(--dur-2) var(--ease-out);
 }
 
-a.plot__body:hover {
-  background: rgba(255, 255, 255, 0.07);
+.plot--published:hover {
+  transform: translateY(-2px) scale(1.04);
 }
 
 a.plot__body:focus-visible {
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 /* ── Stage meter: five ticks, filled up to the stage ────────────────────── */
 
 .stage-meter {
   display: inline-grid;
-  grid-template-columns: repeat(5, 0.5rem);
+  grid-template-columns: repeat(5, 0.55rem);
   gap: 3px;
   flex: none;
 }
 
 .stage-meter > span {
-  height: 0.5rem;
-  border: 1px solid var(--char-500);
-  border-radius: 1px;
+  height: 0.55rem;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .stage-meter > span.is-on {
-  border-color: var(--status);
   background: var(--status);
-}
-
-[data-status="planned"] .stage-meter > span.is-on,
-.stage-meter[data-status="planned"] > span.is-on {
-  border-color: var(--text-dim);
-  background: var(--text-dim);
+  box-shadow: 0 0 8px color-mix(in oklab, var(--status) 60%, transparent);
 }
 
 /* ── Stage legend ───────────────────────────────────────────────────────── */
 
 .stage-legend {
   display: grid;
-  gap: 0;
-  border-top: 1px solid var(--line);
+  gap: 0.4rem;
 }
 
 .stage-legend__item {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.35rem 0.9rem;
-  padding: 0.85rem 0;
-  border-bottom: 1px solid var(--line);
+  gap: 0.35rem 0.85rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--r-s);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
 }
 
 .stage-legend__label {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.0625rem;
-  line-height: 1.15;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.25;
   color: var(--text);
 }
 
 .stage-legend__count {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.25rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.9375rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--text-soft);
+  color: var(--status);
 }
 
 .stage-legend__item[data-status="planned"] .stage-legend__count {
-  color: var(--neon-400);
+  color: var(--text);
 }
 
 .stage-legend__note {
   grid-column: 2 / -1;
-  font-size: var(--step--1);
+  font-size: 0.9375rem;
   line-height: 1.5;
-  color: var(--text-soft);
+  color: var(--text-2);
 }
 
-/* Full legend on the catalog page: five columns once there is room. */
+/* Full legend on the catalog page: five lit columns once there is room. */
 @media (min-width: 1000px) {
   .stage-legend--full {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    border-top: 0;
+    gap: 0.75rem;
   }
 
   .stage-legend--full .stage-legend__item {
     grid-template-columns: minmax(0, 1fr) auto;
     align-content: start;
     align-items: start;
-    gap: 0.75rem 0.75rem;
-    padding: 1.25rem 1.25rem 0.5rem 0;
-    border-bottom: 0;
-    border-top: 1px solid var(--status);
-  }
-
-  .stage-legend--full .stage-legend__item[data-status="planned"] {
-    border-top-color: var(--text-dim);
+    gap: 0.75rem;
+    padding: 1.1rem 1.1rem 1.25rem;
+    border-radius: var(--r-m);
+    border-top: 2px solid var(--status);
   }
 
   .stage-legend--full .stage-meter {
@@ -374,17 +321,14 @@ a.plot__body:focus-visible {
 
 .status-chip {
   color: var(--text);
-  border-color: var(--line-strong);
+  border-color: color-mix(in oklab, var(--status) 45%, transparent);
   white-space: normal;
 }
 
 .status-chip::before {
   flex: none;
   background: var(--status);
-}
-
-.status-chip[data-status="planned"]::before {
-  background: var(--text-dim);
+  box-shadow: 0 0 8px var(--status);
 }
 
 /* ── Product image, and the slot that stands in when there is none ──────── */
@@ -393,9 +337,8 @@ a.plot__body:focus-visible {
   position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-1);
-  background: var(--char-800);
+  border-radius: var(--r-m);
+  background: var(--surface-2);
 }
 
 .product-image img {
@@ -404,60 +347,54 @@ a.plot__body:focus-visible {
   object-fit: cover;
 }
 
+/* No picture yet: a glowing tile in the plot's own colour, with its number. */
 .product-image--empty {
+  --plot-c: oklch(0.8 0.2 var(--h, 190));
   display: grid;
   place-items: center;
-  background-color: var(--char-850);
-  background-image:
-    radial-gradient(60% 70% at 70% 20%, rgba(138, 63, 252, 0.1), transparent 70%),
-    linear-gradient(var(--line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line) 1px, transparent 1px);
-  background-size:
-    auto,
-    2.5rem 2.5rem,
-    2.5rem 2.5rem;
-  background-position:
-    0 0,
-    -1px -1px,
-    -1px -1px;
+  isolation: isolate;
+  background:
+    radial-gradient(60% 70% at 50% 45%, color-mix(in oklab, var(--plot-c) 85%, transparent), transparent 70%),
+    radial-gradient(70% 90% at 0% 0%, rgba(39, 214, 245, 0.55), transparent 65%),
+    radial-gradient(70% 90% at 100% 100%, rgba(141, 255, 63, 0.5), transparent 65%),
+    #0c0c10;
 }
 
 .product-image__contours {
   position: absolute;
   inset: 0;
+  z-index: -1;
   width: 100%;
   height: 100%;
-  color: var(--gold-400);
-  opacity: 0.5;
+  color: #fff;
+  opacity: 0.18;
 }
 
 .product-image__label {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 0.4rem;
-  padding: 0.9rem 1.2rem;
-  border: 1px dashed var(--line-gold);
-  background: rgba(6, 7, 7, 0.82);
+  gap: 0.35rem;
   text-align: center;
 }
 
 .product-image__plot {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: var(--step-3);
+  font-size: var(--step-4);
   line-height: 0.9;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--text);
+  letter-spacing: -0.04em;
+  color: #fff;
+  text-shadow: 0 4px 30px rgba(5, 5, 6, 0.55);
 }
 
 .product-image__caption {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--step--1);
-  line-height: 1.2;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--text-soft);
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--r-pill);
+  background: rgba(5, 5, 6, 0.6);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: var(--text);
 }

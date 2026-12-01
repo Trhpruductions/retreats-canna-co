@@ -1,9 +1,12 @@
-// Careers & Opportunities: states plainly that nothing is open, lists the
-// kinds of experience that may matter later, and takes introductions.
+// Careers & Opportunities: states plainly that nothing is open (a status tile
+// in the hero), groups the kinds of experience that may matter later as colour
+// tiles, and takes introductions.
+
+import { ArrowDown } from "lucide-react";
 
 import { InquiryForm } from "~/components/InquiryForm";
 import type { Route } from "./+types/careers";
-import { ClosingCta, PageHero, SectionHeading, StageNotice } from "~/components/blocks";
+import { PageHero, StageNotice } from "~/components/blocks";
 import { pageMeta } from "~/lib/meta";
 
 import "~/styles/pages/careers.css";
@@ -18,90 +21,116 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
-const AREAS = [
-  { title: "Cultivation", text: "Experience growing plants at scale, and how that work is planned and run." },
-  { title: "Manufacturing", text: "Making and packaging finished goods, from process design to the production floor." },
-  { title: "Compliance", text: "Understanding the rules a regulated business works within, and keeping to them." },
-  { title: "Quality", text: "Testing, standards and the habits that make a product consistent." },
-  { title: "Operations", text: "Logistics, planning and the day-to-day work that keeps a company moving." },
-  { title: "Brand", text: "Design, writing and storytelling that carry a brand across many places." },
-  { title: "Community", text: "Building and looking after a group of people who care about the same things." },
+const GROUPS = [
+  {
+    label: "Growing and making",
+    tone: "neon",
+    areas: [
+      { title: "Cultivation", text: "Growing plants at scale and planning how that work runs." },
+      { title: "Manufacturing", text: "Making and packaging finished goods, from process design to the floor." },
+      { title: "Quality", text: "Testing, standards and the habits behind consistency." },
+    ],
+  },
+  {
+    label: "Running the business",
+    tone: "magenta",
+    areas: [
+      { title: "Compliance", text: "Understanding the rules a regulated business works within." },
+      { title: "Operations", text: "Logistics, planning and the daily work that keeps a company moving." },
+    ],
+  },
+  {
+    label: "Telling the story",
+    tone: "violet",
+    areas: [
+      { title: "Brand", text: "Design, writing and storytelling that carry a brand." },
+      { title: "Community", text: "Building and looking after people who care about the same things." },
+    ],
+  },
 ] as const;
 
 export default function Careers() {
   return (
-    <>
+    <div className="careers-page">
       <PageHero
-        eyebrow="Careers & opportunities"
+        eyebrow="Careers"
         title="Help build *what comes next.*"
-        lede="Retreats Canna Co. is early. If you have experience that could matter as the plans develop, we would like to hear from you."
-      />
-
-      <section className="section section--ink" aria-labelledby="status-title">
-        <div className="container grid-2">
-          <div className="careers-status" data-reveal>
-            <p className="careers-status__big h-display">No open positions</p>
-            <p className="careers-status__brush brush">Open introductions.</p>
+        lede="We are early. If your experience could matter as the plans develop, we would like to hear from you."
+        aside={
+          <div className="careers-status">
+            <p className="careers-status__big">No open positions.</p>
+            <p className="careers-status__text">We are not hiring yet. We can meet people, and we cannot promise a role or a reply.</p>
           </div>
-          <div className="stack">
-            <SectionHeading num="01" eyebrow="Where things stand" title="Not hiring *yet*" id="status-title" />
-            <p className="lede">
-              There are no open positions, and the company is not hiring. We would rather say that plainly than leave you
-              guessing.
-            </p>
-            <p className="muted">
-              What we can do is meet people. As plans take shape, relevant experience will matter, and we would like to
-              know who is out there. We cannot promise a role or a reply.
-            </p>
+        }
+      >
+        <div className="btn-row btn-row--stack">
+          <a href="#introduce" className="btn btn--neon">
+            Introduce yourself
+            <ArrowDown aria-hidden="true" />
+          </a>
+        </div>
+      </PageHero>
+
+      <section className="section section--tight section--ink" aria-labelledby="areas-title">
+        <div className="container">
+          <h2 id="areas-title" className="display-m careers-title" data-reveal>
+            Where you might fit.
+          </h2>
+          <p className="careers-sub" data-reveal>
+            Areas of experience, not job titles. None is a vacancy.
+          </p>
+          <div className="careers-groups" role="region" aria-label="Where you might fit" tabIndex={0}>
+            {GROUPS.map((group, g) => (
+              <section
+                key={group.label}
+                className={`careers-group careers-group--${group.tone}`}
+                aria-label={group.label}
+                data-reveal
+                style={{ "--reveal-i": g } as React.CSSProperties}
+              >
+                <h3 className="careers-group__label">{group.label}</h3>
+                <dl className="careers-group__list">
+                  {group.areas.map((area) => (
+                    <div key={area.title} className="careers-area">
+                      <dt>{area.title}</dt>
+                      <dd>{area.text}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section section--tight section--char" aria-label="Where things stand">
+        <div className="container careers-now">
+          <p className="display-m" data-reveal>
+            Early on, we would rather <span className="spray">meet people.</span>
+          </p>
+          <div className="careers-now__text" data-reveal style={{ "--reveal-i": 1 } as React.CSSProperties}>
+            <p className="lead">As plans take shape, relevant experience will matter. We want to know who is out there.</p>
             <StageNotice />
           </div>
         </div>
       </section>
 
-      <section className="section section--char" aria-labelledby="areas-title">
-        <div className="container">
-          <SectionHeading
-            num="02"
-            eyebrow="Experience that may matter"
-            title="Where *you might fit*"
-            id="areas-title"
-            lede="These are areas of experience, not job titles. They describe where contributions may matter as plans develop. None is a vacancy."
-          />
-          <ol className="careers-areas">
-            {AREAS.map((area, i) => (
-              <li key={area.title} className="careers-areas__item" data-reveal style={{ "--reveal-i": Math.min(i, 3) } as React.CSSProperties}>
-                <span className="careers-areas__num" aria-hidden="true">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <h3 className="h-card">{area.title}</h3>
-                <p className="muted">{area.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
       <section id="introduce" className="section section--ink" aria-labelledby="intro-title">
         <div className="container container--narrow">
-          <SectionHeading
-            num="03"
-            eyebrow="Introduce yourself"
-            title="Tell us *a little about you*"
-            id="intro-title"
-            lede="Say who you are, what you have worked on and why it might be relevant. Please do not send sensitive personal information or documents. A short message is enough."
-          />
+          <div className="careers-form__head">
+            <h2 id="intro-title" className="display-m" data-reveal>
+              Tell us a little about you.
+            </h2>
+            <p className="lead" data-reveal>
+              Who you are, what you have worked on, why it might matter. A short message is enough. Please do not send
+              sensitive personal information or documents.
+            </p>
+          </div>
           <div className="form-panel">
             <InquiryForm kind="general" defaultInquiryType="careers" />
           </div>
         </div>
       </section>
-
-      <ClosingCta
-        title="Not ready *to write?*"
-        text="Follow the news and the community, and come back when the time suits you."
-        primary={{ label: "Read the latest news", to: "/news" }}
-        secondary={{ label: "Visit the community", to: "/community" }}
-      />
-    </>
+    </div>
   );
 }

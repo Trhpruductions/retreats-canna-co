@@ -1,11 +1,12 @@
-// Contact: five routes for five kinds of inquiry, then the general form with
-// the right inquiry type preselected, then plain facts about how to reach us.
+// Contact: five route tiles (three answered by the form on this page, two with
+// forms of their own), then the general form with the right inquiry type
+// preselected and plain facts about how to reach us.
 
 import { Link } from "react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 
 import type { Route } from "./+types/contact";
-import { ClosingCta, PageHero, RichLine, SectionHeading } from "~/components/blocks";
+import { PageHero } from "~/components/blocks";
 import { InquiryForm } from "~/components/InquiryForm";
 import { getPublicSettings } from "~/lib/data.server";
 import { pageMeta } from "~/lib/meta";
@@ -31,90 +32,103 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
-const ROUTES = [
+type ContactRoute = { id: string; title: string; text: string; to: string; cue: string; tone: "neon" | "magenta" | "lit" | "glass" };
+
+const ROUTES: readonly ContactRoute[] = [
   {
-    num: "01",
+    id: "general",
     title: "General inquiries",
-    text: "A question about the company, the website or anything not covered below.",
+    text: "A question about the company or the website.",
     to: "/contact?type=general#form",
-    cue: "Use the form on this page",
+    cue: "Use the form below",
+    tone: "neon",
   },
   {
-    num: "02",
+    id: "media",
+    title: "Media inquiries",
+    text: "Journalists, podcasters and writers covering the industry.",
+    to: "/contact?type=media#form",
+    cue: "Use the form below",
+    tone: "magenta",
+  },
+  {
+    id: "collaboration",
+    title: "Collaboration",
+    text: "Creators, brands and communities with an idea to build alongside us.",
+    to: "/contact?type=collaboration#form",
+    cue: "Use the form below",
+    tone: "lit",
+  },
+  {
+    id: "partnerships",
     title: "Business partnerships",
-    text: "Manufacturers, laboratories and other industry businesses that want to talk about working together.",
+    text: "Manufacturers, laboratories and other industry businesses.",
     to: "/partnerships#inquiry",
     cue: "Go to the partnerships form",
+    tone: "glass",
   },
   {
-    num: "03",
+    id: "supplier",
     title: "Supplier inquiries",
-    text: "Tell us what you supply and how you work, so we can understand where you might fit.",
+    text: "Tell us what you supply and how you work.",
     to: "/inquiry/supplier",
     cue: "Go to the supplier form",
+    tone: "glass",
   },
-  {
-    num: "04",
-    title: "Media inquiries",
-    text: "Questions from journalists, podcasters, writers and anyone covering the industry.",
-    to: "/contact?type=media#form",
-    cue: "Use the form on this page",
-  },
-  {
-    num: "05",
-    title: "Collaboration requests",
-    text: "Creators, brands and communities with an idea they would like to build alongside us.",
-    to: "/contact?type=collaboration#form",
-    cue: "Use the form on this page",
-  },
-] as const;
+];
+
+const TONE_CLASS: Record<ContactRoute["tone"], string> = {
+  neon: "contact-card--neon",
+  magenta: "contact-card--magenta",
+  lit: "tile--lit contact-card--glass",
+  glass: "contact-card--glass",
+};
 
 export default function Contact({ loaderData }: Route.ComponentProps) {
   const { defaultInquiryType, contactEmail, social } = loaderData;
 
   return (
-    <>
+    <div className="contact-page">
       <PageHero
         eyebrow="Contact"
-        title="Tell us who you are *and what you have in mind.*"
-        lede="Pick the route that fits, or use the form below. Every message reaches the people building the company."
-      />
-
-      <section className="section section--ink" aria-labelledby="routes-title">
-        <div className="container">
-          <SectionHeading num="01" eyebrow="Choose a route" title="Five ways *in*" id="routes-title" />
-          <ol className="contact-routes">
+        title="Tell us *what you have in mind.*"
+        lede="Pick a route, or write to us below. Every message reaches the people building the company."
+        aside={
+          <ul className="contact-routes" aria-label="Choose a route">
             {ROUTES.map((route, i) => (
-              <li key={route.num} data-reveal style={{ "--reveal-i": Math.min(i, 3) } as React.CSSProperties}>
-                <Link to={route.to} className="contact-route">
-                  <span className="contact-route__num" aria-hidden="true">
-                    {route.num}
-                  </span>
-                  <span className="contact-route__body">
-                    <span className="h-card contact-route__title">{route.title}</span>
-                    <span className="contact-route__text">{route.text}</span>
-                  </span>
-                  <span className="contact-route__cue">
-                    {route.cue}
+              <li key={route.id} className="contact-routes__item" data-reveal style={{ "--reveal-i": Math.min(i, 3) } as React.CSSProperties}>
+                <Link to={route.to} className={`tile contact-card ${TONE_CLASS[route.tone]}`}>
+                  <span className="contact-card__title">{route.title}</span>
+                  <span className="contact-card__cue">
+                    <span className="visually-hidden">{route.text} {route.cue}</span>
                     <ArrowUpRight aria-hidden="true" />
                   </span>
                 </Link>
               </li>
             ))}
-          </ol>
+          </ul>
+        }
+      >
+        <div className="btn-row btn-row--stack">
+          <a href="#form" className="btn btn--neon">
+            Write to us
+            <ArrowDown aria-hidden="true" />
+          </a>
+          {contactEmail ? (
+            <a href={`mailto:${contactEmail}`} className="contact-hero__email">
+              {contactEmail}
+            </a>
+          ) : null}
         </div>
-      </section>
+      </PageHero>
 
-      <section id="form" className="section section--char" aria-labelledby="form-title">
+      <section id="form" className="section section--tight section--char" aria-labelledby="form-title">
         <div className="container contact-grid">
           <div className="contact-grid__intro">
-            <SectionHeading
-              num="02"
-              eyebrow="Write to us"
-              title="The *general* form"
-              id="form-title"
-              lede="Choose the inquiry type that fits best. Please do not include sensitive personal details."
-            />
+            <h2 id="form-title" className="display-m" data-reveal>
+              Write to us.
+            </h2>
+            <p className="lead">Choose the inquiry type that fits. Please do not include sensitive personal details.</p>
             <dl className="contact-facts">
               {contactEmail ? (
                 <div>
@@ -149,6 +163,14 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
                 <dt>Products</dt>
                 <dd>We do not sell products. Nothing here is an offer to sell.</dd>
               </div>
+              <div>
+                <dt>Quick answer?</dt>
+                <dd>
+                  <Link to="/faq" viewTransition>
+                    Read the FAQ
+                  </Link>
+                </dd>
+              </div>
             </dl>
           </div>
 
@@ -157,25 +179,6 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
           </div>
         </div>
       </section>
-
-      <section className="section section--ink contact-faq" aria-labelledby="faq-nudge">
-        <div className="container contact-faq__inner">
-          <h2 id="faq-nudge" className="h-serif h-serif--sm">
-            <RichLine text="Looking for a *quick answer?*" />
-          </h2>
-          <Link to="/faq" className="link-arrow" viewTransition>
-            Read the FAQ
-            <ArrowUpRight aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
-
-      <ClosingCta
-        title="One vision. *One growing family.*"
-        text="We are early, and we would rather start the right conversations now."
-        primary={{ label: "Business partnerships", to: "/partnerships" }}
-        secondary={{ label: "Join the community", to: "/community" }}
-      />
-    </>
+    </div>
   );
 }

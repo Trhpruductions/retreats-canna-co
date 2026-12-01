@@ -66,7 +66,7 @@ const MEDIA_COLUMNS = "id, public_id, filename, content_type, size, width, heigh
 export async function listMedia(actor: AdminUser, kind?: string): Promise<MediaItem[]> {
   assertCan(actor, "content.read");
   const filtered = kind && (MEDIA_KINDS as readonly string[]).includes(kind);
-  const [rows, products, posts] = await Promise.all([
+  const [rows, products, posts, reports] = await Promise.all([
     all<MediaRow>(
       `SELECT ${MEDIA_COLUMNS} FROM media ${filtered ? "WHERE kind = ?" : ""} ORDER BY created_at DESC, id DESC`,
       ...(filtered ? [kind] : []),
@@ -77,10 +77,14 @@ export async function listMedia(actor: AdminUser, kind?: string): Promise<MediaI
     all<{ media_id: number; title: string }>(
       "SELECT cover_media_id AS media_id, title FROM news_posts WHERE cover_media_id IS NOT NULL",
     ),
+    all<{ media_id: number; name: string }>(
+      "SELECT coa_media_id AS media_id, name FROM products WHERE coa_media_id IS NOT NULL",
+    ),
   ]);
   const usage = new Map<number, string[]>();
   for (const p of products) usage.set(p.media_id, [...(usage.get(p.media_id) ?? []), `Product: ${p.name}`]);
   for (const n of posts) usage.set(n.media_id, [...(usage.get(n.media_id) ?? []), `Article: ${n.title}`]);
+  for (const r of reports) usage.set(r.media_id, [...(usage.get(r.media_id) ?? []), `Lab report: ${r.name}`]);
   return rows.map((row) => toMedia(row, usage.get(row.id) ?? []));
 }
 
@@ -148,6 +152,11 @@ export function sniffImage(bytes: Uint8Array): Sniffed | null {
   return null;
 }
 
+/** True when the bytes are a PDF document (used for lab reports). */
+export function isPdf(bytes: Uint8Array): boolean {
+  return bytes.length > 8 && ascii(bytes, 0, 5) === "%PDF-";
+}
+
 function safeFilename(name: string, extension: string): string {
   const base = name
     .replace(/\.[a-z0-9]{1,5}$/i, "")
@@ -165,8 +174,9 @@ export async function uploadMedia(
   request: Request,
   actor: AdminUser,
   file: unknown,
-  input: { kind: string; alt: string },
+  inputArg: { kind: string; alt: string },
 ): Promise<SaveResult<{ id: number; item: MediaItem }>> {
+  let input = inputArg;
   assertCan(actor, "content.write");
   const errors: FormErrors = {};
   if (!(file instanceof File) || file.size === 0) return { ok: false, errors: { file: "Choose an image file to upload." } };
@@ -177,8 +187,13 @@ export async function uploadMedia(
   tooLong(errors, "alt", "Description", input.alt, 200);
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const sniffed = sniffImage(bytes);
-  if (!sniffed) errors.file = "That file is not a PNG, JPEG, WebP, GIF or AVIF image.";
+  // PDFs are accepted for lab reports (certificates of analysis) and filed under "other".
+  const pdf = isPdf(bytes);
+  if (pdf) input = { ...input, kind: "other" };
+  const sniffed: Sniffed | null = pdf
+    ? { contentType: "application/pdf", extension: "pdf", width: null, height: null }
+    : sniffImage(bytes);
+  if (!sniffed) errors.file = "That file is not a PNG, JPEG, WebP, GIF or AVIF image, or a PDF.";
   else if ((sniffed.width ?? 1) > 8000 || (sniffed.height ?? 1) > 8000) errors.file = "That image is larger than 8000 pixels on a side.";
   if (Object.keys(errors).length || !sniffed) return { ok: false, errors };
 
@@ -252,7 +267,7 @@ export type StoredFile = { contentType: string; filename: string; bytes: Uint8Ar
 
 /** The stored file behind /media/<publicId>, or null. Public: anyone with the address may read it. */
 export async function readMediaFile(publicId: string): Promise<StoredFile | null> {
-  if (!/^[A-Za-z0-9_-]{8,40}\.(png|jpg|webp|gif|avif)$/.test(publicId)) return null;
+  if (!/^[A-Za-z0-9_-]{8,40}\.(png|jpg|webp|gif|avif|pdf)$/.test(publicId)) return null;
   const row = await first<{ id: number; content_type: string; filename: string; size: number; sha256: string }>(
     "SELECT id, content_type, filename, size, sha256 FROM media WHERE public_id = ?",
     publicId,

@@ -87,7 +87,7 @@ const posts: SeedPost[] = [
       "We have 42 products planned. Before we make a full decision on where we would be making, producing and manufacturing all 42, we are waiting to see what happens with pending Texas legislation. The outcome will shape where and how we set up operations, so we are not going to guess ahead of it.",
       "## What happens in the meantime",
       "- We keep developing the brand and the planned lineup.",
-      "- We talk with manufacturers, suppliers, laboratories and other industry professionals who may want to work with us.",
+      "- We invite manufacturers, suppliers, laboratories and other industry professionals who may want to work with us to get in touch.",
       "- We share real updates here as decisions are made.",
       "Patience now. Purpose always. Find your retreat.",
     ].join("\n\n"),

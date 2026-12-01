@@ -1,48 +1,43 @@
-// Homepage section 01: who Retreats Canna Co. is, in a heading, two
-// paragraphs and a short fact sheet.
+// Homepage "Who we are": one big statement, a short introduction and three
+// colour tiles with the plain facts (family, stage, age).
 
-import { Paragraphs, SectionHeading } from "~/components/blocks";
+import { Paragraphs, RichLine } from "~/components/blocks";
 import type { HomeContent } from "~/content/home";
 import { SITE } from "~/lib/site";
 
 export function Welcome({ c }: { c: HomeContent }) {
+  const facts = [
+    { tone: "violet", big: SITE.sister.name, small: "Part of the family" },
+    { tone: "neon", big: "Early days", small: "In development" },
+    { tone: "magenta", big: `${SITE.minimumAge}+`, small: "Adults only" },
+  ] as const;
+
   return (
-    <section id="welcome" className="section section--ink home-welcome" aria-labelledby="welcome-title">
-      <div className="container home-welcome__grid">
-        <div>
-          <SectionHeading num="01" eyebrow={`Welcome to ${SITE.name}`} title={c.welcomeTitle} id="welcome-title" />
-          <div className="home-welcome__lede" data-reveal>
-            <Paragraphs text={c.welcomeLede} className="lede" />
-          </div>
-        </div>
+    <section id="welcome" className="section home-who" aria-labelledby="welcome-title">
+      <div className="container">
+        <h2 id="welcome-title" className="display-l home-who__title" data-reveal>
+          <RichLine text={c.welcomeTitle} />
+        </h2>
 
-        <div className="home-welcome__side">
-          <div className="prose" data-reveal>
-            <Paragraphs text={c.welcomeBody} />
+        <div className="home-who__grid">
+          <div className="home-who__text" data-reveal>
+            <Paragraphs text={c.welcomeLede} className="lead" />
+            <Paragraphs text={c.welcomeBody} className="home-who__body" />
           </div>
 
-          <dl className="home-sheet" data-reveal style={{ "--reveal-i": 1 } as React.CSSProperties}>
-            <div className="home-sheet__row">
-              <dt>Company</dt>
-              <dd>{SITE.name}</dd>
-            </div>
-            <div className="home-sheet__row">
-              <dt>Part of</dt>
-              <dd>The {SITE.sister.name} family</dd>
-            </div>
-            <div className="home-sheet__row">
-              <dt>Stage</dt>
-              <dd>In development</dd>
-            </div>
-            <div className="home-sheet__row">
-              <dt>On the plan</dt>
-              <dd>{SITE.plannedProducts} planned products</dd>
-            </div>
-            <div className="home-sheet__row">
-              <dt>For</dt>
-              <dd>Adults {SITE.minimumAge}+</dd>
-            </div>
-          </dl>
+          <ul className="home-who__facts" aria-label={`${SITE.name} at a glance`}>
+            {facts.map((fact, i) => (
+              <li
+                key={fact.small}
+                className={`tile tile--${fact.tone} home-who__fact`}
+                data-reveal
+                style={{ "--reveal-i": i } as React.CSSProperties}
+              >
+                <span className="home-who__fact-big">{fact.big}</span>
+                <span className="home-who__fact-small">{fact.small}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>

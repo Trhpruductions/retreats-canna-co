@@ -1,11 +1,11 @@
 // Frequently asked questions as a native details/summary accordion (works
-// without JavaScript), with matching FAQPage structured data.
+// without JavaScript), with matching FAQPage structured data. Calm, one accent.
 
+import { useEffect } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight } from "lucide-react";
 
 import type { Route } from "./+types/faq";
-import { ClosingCta, PageHero, Paragraphs, RichLine, StageNotice } from "~/components/blocks";
+import { PageHero, Paragraphs, StageNotice } from "~/components/blocks";
 import { listPublishedFaqs } from "~/lib/data.server";
 import { pageMeta } from "~/lib/meta";
 
@@ -38,40 +38,38 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
   });
 }
 
+/** Opens the question a link points at, since a closed details element hides its target. */
+function openQuestion(id: string) {
+  const el = document.getElementById(id);
+  if (el instanceof HTMLDetailsElement) el.open = true;
+}
+
 export default function Faq({ loaderData }: Route.ComponentProps) {
   const { faqs } = loaderData;
 
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) openQuestion(id);
+  }, []);
+
   return (
-    <>
+    <div className="faq-page">
       <PageHero
         eyebrow="FAQ"
-        title="Straight answers, *early as we are.*"
-        lede="What Retreats Canna Co. is, what is planned and what has not been decided yet."
+        title="Straight *answers.*"
+        lede="What we are, what is planned, and what has not been decided yet."
       />
 
-      <section className="section section--ink" aria-labelledby="faq-title">
-        <div className="container faq-layout">
-          <aside className="faq-aside">
-            <h2 id="faq-title" className="visually-hidden">
-              Questions and answers
-            </h2>
-            <span className="faq-aside__mark h-display" aria-hidden="true">
-              ?
-            </span>
-            <p className="faq-aside__text">
-              Something missing? <Link to="/contact">Ask us directly</Link> and we will answer plainly.
-            </p>
-            <StageNotice />
-          </aside>
-
+      <section className="section section--tight section--ink" aria-labelledby="faq-title">
+        <div className="container faq-wrap">
+          <h2 id="faq-title" className="visually-hidden">
+            Questions and answers
+          </h2>
           {faqs.length ? (
-            <div className="faq-list" data-reveal>
-              {faqs.map((faq, i) => (
-                <details key={faq.id} className="faq-item">
+            <div id="faq-questions" className="faq-list" data-reveal>
+              {faqs.map((faq) => (
+                <details key={faq.id} id={`faq-${faq.id}`} className="faq-item">
                   <summary className="faq-item__q">
-                    <span className="faq-item__num" aria-hidden="true">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
                     <span className="faq-item__text">{faq.question}</span>
                     <span className="faq-item__icon" aria-hidden="true" />
                   </summary>
@@ -82,28 +80,19 @@ export default function Faq({ loaderData }: Route.ComponentProps) {
               ))}
             </div>
           ) : (
-            <p className="lede">No questions have been published yet. You can always write to us.</p>
+            <p className="lead">No questions have been published yet. You can always write to us.</p>
           )}
+          <div className="faq-note">
+            <StageNotice />
+          </div>
+          <div className="faq-more" data-reveal>
+            <h2 className="title">Not covered here? Write to us.</h2>
+            <Link to="/contact" className="btn btn--neon" viewTransition>
+              Ask us directly
+            </Link>
+          </div>
         </div>
       </section>
-
-      <section className="section section--char faq-more" aria-labelledby="faq-more-title">
-        <div className="container faq-more__inner">
-          <h2 id="faq-more-title" className="h-serif h-serif--sm">
-            <RichLine text="Not covered *here?*" />
-          </h2>
-          <Link to="/contact" className="link-arrow" viewTransition>
-            Contact us
-            <ArrowUpRight aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
-
-      <ClosingCta
-        title="Find your retreat, *one step at a time.*"
-        primary={{ label: "Join the community", to: "/community" }}
-        secondary={{ label: "Read the news", to: "/news" }}
-      />
-    </>
+    </div>
   );
 }

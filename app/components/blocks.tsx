@@ -44,26 +44,28 @@ export function Paragraphs({ text, className }: { text: string; className?: stri
 }
 
 type PageHeroProps = {
-  /** Small label above the title, e.g. "About us". */
-  eyebrow: string;
+  /** Kept for compatibility; page headers no longer show a kicker label. */
+  eyebrow?: string;
   /** The page's main heading. Use *asterisks* around words to emphasise. */
   title: string;
   lede?: string;
   /** Anything to show under the lede: buttons, a notice, chips. */
   children?: ReactNode;
+  /**
+   * Something that belongs to this page alone, shown beside the title on wide
+   * screens and under it on phones: a status ledger, an index, a drawn figure.
+   */
+  aside?: ReactNode;
 };
 
 /** The header band at the top of every inner page, with the mountain scene behind it. */
-export function PageHero({ eyebrow, title, lede, children }: PageHeroProps) {
+export function PageHero({ title, lede, children, aside }: PageHeroProps) {
   return (
-    <section className="page-hero">
+    <section className={`page-hero${aside ? " page-hero--split" : ""}`}>
       <MountainScene variant="band" />
-      <div className="container">
+      <div className="container page-hero__grid">
         <div className="page-hero__inner">
-          <p className="eyebrow" data-reveal="fade">
-            {eyebrow}
-          </p>
-          <h1 className="h-serif h-serif--xl page-hero__title" data-reveal>
+          <h1 className="display-l page-hero__title" data-reveal>
             <RichLine text={title} />
           </h1>
           {lede ? (
@@ -77,6 +79,11 @@ export function PageHero({ eyebrow, title, lede, children }: PageHeroProps) {
             </div>
           ) : null}
         </div>
+        {aside ? (
+          <div className="page-hero__aside" data-reveal="right" style={{ "--reveal-i": 2 } as React.CSSProperties}>
+            {aside}
+          </div>
+        ) : null}
       </div>
     </section>
   );
@@ -126,37 +133,66 @@ type ClosingCtaProps = {
 };
 
 /** The band that closes a page and points to the next step. */
-export function ClosingCta({ eyebrow = SITE.slogan, title, text, primary, secondary }: ClosingCtaProps) {
+export function ClosingCta({ eyebrow, title, text, primary, secondary }: ClosingCtaProps) {
   return (
     <section className="closing">
-      <MountainScene variant="band" />
-      <div className="container closing__inner">
-        <p className="closing__eyebrow brush" data-reveal="fade">
-          {eyebrow}
-        </p>
-        <h2 className="h-serif h-serif--xl closing__title" data-reveal>
-          <RichLine text={title} />
-        </h2>
-        {text ? (
-          <p className="lede closing__text" data-reveal style={{ "--reveal-i": 1 } as React.CSSProperties}>
-            {text}
-          </p>
-        ) : null}
-        <div className="btn-row btn-row--stack closing__actions" data-reveal style={{ "--reveal-i": 2 } as React.CSSProperties}>
-          <Link to={primary.to} className="btn btn--neon" viewTransition>
-            {primary.label}
-            <ArrowUpRight aria-hidden="true" />
-          </Link>
-          {secondary ? (
-            <Link to={secondary.to} className="btn btn--ghost" viewTransition>
-              {secondary.label}
+      <div className="container">
+        <div className="closing__panel" data-reveal>
+          <span className="closing__smoke" aria-hidden="true" />
+          {eyebrow ? <p className="closing__eyebrow">{eyebrow}</p> : null}
+          <h2 className="display-l closing__title">
+            <RichLine text={title} />
+          </h2>
+          {text ? <p className="closing__text">{text}</p> : null}
+          <div className="btn-row btn-row--stack closing__actions">
+            <Link to={primary.to} className="btn closing__primary" viewTransition>
+              {primary.label}
+              <ArrowUpRight aria-hidden="true" />
             </Link>
-          ) : null}
+            {secondary ? (
+              <Link to={secondary.to} className="btn closing__secondary" viewTransition>
+                {secondary.label}
+              </Link>
+            ) : null}
+          </div>
         </div>
       </div>
     </section>
   );
 }
+
+/**
+ * A moving line of the brand's mottos. Pauses on hover; with reduced motion
+ * it simply sits still. Decorative repeats are hidden from screen readers.
+ */
+export function Marquee({ items, className }: { items: readonly string[]; className?: string }) {
+  return (
+    <div className={`marquee${className ? ` ${className}` : ""}`}>
+      <p className="visually-hidden">{items.join(" ")}</p>
+      <div className="marquee__track" aria-hidden="true">
+        {[0, 1].map((copy) => (
+          <div key={copy} className="marquee__group">
+            {items.map((item, i) => (
+              <span key={`${copy}-${i}`} className="marquee__item">
+                {item}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The brand's mottos, as the owner states them. */
+export const MOTTOS = [
+  "Find your retreat.",
+  "42 planned products.",
+  "One vision.",
+  "One growing family.",
+  "Retreats Fam. Tree Fam.",
+  "Patience now. Purpose always.",
+] as const;
 
 /**
  * The standard note that the company is still in development. Use it wherever

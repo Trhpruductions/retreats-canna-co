@@ -6,6 +6,24 @@
   margin-top: 2rem;
 }
 
+/* A page header with something of its own on the right (PageHero aside). */
+.page-hero__grid {
+  display: grid;
+  gap: clamp(2.5rem, 1.5rem + 3vw, 4rem);
+}
+
+.page-hero__aside {
+  position: relative;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .page-hero--split .page-hero__grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: end;
+  }
+}
+
 /* ── Section heading ────────────────────────────────────────────────────── */
 
 .section-head {
@@ -19,51 +37,101 @@
 }
 
 .section-head__title {
-  margin-top: 1.25rem;
+  margin-top: 0.9rem;
 }
 
 .section-head__lede {
   margin-top: 1.25rem;
 }
 
-/* ── Closing call to action ─────────────────────────────────────────────── */
+/* ── Closing call to action: a panel filled with the emblem's colours ─── */
 
 .closing {
   position: relative;
-  isolation: isolate;
-  overflow: clip;
-  padding-block: clamp(5rem, 3rem + 9vw, 11rem);
-  text-align: center;
-  border-top: 1px solid var(--line);
+  padding-block: clamp(3rem, 2rem + 4vw, 6rem);
 }
 
-.closing__inner {
+.closing__panel {
   position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: grid;
-  justify-items: center;
+  justify-items: start;
+  gap: 1.1rem;
+  padding: clamp(2rem, 1.2rem + 4vw, 5rem);
+  border-radius: var(--r-l);
+  background: var(--aurora);
+  color: #fff;
+}
+
+/* Drifting smoke light over the aurora. */
+.closing__smoke {
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  background:
+    radial-gradient(30% 30% at 30% 40%, rgba(255, 255, 255, 0.18), transparent 70%),
+    radial-gradient(25% 25% at 70% 60%, rgba(141, 255, 63, 0.28), transparent 70%);
+  animation: closing-drift 22s ease-in-out infinite alternate;
+}
+
+@keyframes closing-drift {
+  to {
+    transform: translate(8%, -6%) rotate(8deg);
+  }
 }
 
 .closing__eyebrow {
-  font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem);
+  font-family: var(--font-brush);
+  font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.75rem);
   line-height: 1.1;
-  color: var(--gold-300);
-  transform: rotate(-3deg);
+  color: #fff;
 }
 
 .closing__title {
-  margin-top: 1rem;
-  max-width: 18ch;
+  max-width: 16ch;
+  color: #fff;
+}
+
+/* On the aurora, emphasis goes solid white-to-lime so it still reads. */
+.closing__title em {
+  background: linear-gradient(100deg, #ffffff, #d6ffb0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .closing__text {
-  margin-top: 1.5rem;
-  max-width: 40rem;
-  color: var(--text);
+  max-width: 36rem;
+  font-size: var(--step-1);
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .closing__actions {
-  margin-top: 2.25rem;
-  justify-content: center;
+  margin-top: 0.75rem;
+}
+
+.closing__primary {
+  --btn-bg: #050506;
+  --btn-fg: #fff;
+  --btn-border: #050506;
+}
+
+.closing__primary:hover {
+  --btn-bg: #000;
+  box-shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.8);
+  transform: translateY(-1px);
+}
+
+.closing__secondary {
+  --btn-bg: rgba(255, 255, 255, 0.16);
+  --btn-fg: #fff;
+  --btn-border: rgba(255, 255, 255, 0.45);
+}
+
+.closing__secondary:hover {
+  --btn-bg: rgba(255, 255, 255, 0.26);
 }
 
 @media (max-width: 560px) {
@@ -100,30 +168,27 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-  font-family: var(--font-display);
   font-weight: 600;
   font-size: 0.9375rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: -0.005em;
+  text-transform: none;
   color: var(--text);
 }
 
 .field__optional {
-  font-family: var(--font-body);
+  font-family: var(--font-mono);
   font-weight: 400;
-  font-size: 0.8125rem;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--text-dim);
+  font-size: 0.75rem;
+  color: var(--text-3);
 }
 
 .field__input {
   width: 100%;
   min-height: 3.25rem;
   padding: 0.8rem 1rem;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-s);
+  background: rgba(255, 255, 255, 0.04);
   color: var(--text);
   font-size: 1rem; /* 16px keeps phones from zooming in on focus */
   line-height: 1.4;
@@ -224,11 +289,8 @@ select.field__input option {
 
 .form-status strong {
   display: block;
-  font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.125rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 1.0625rem;
 }
 
 .form-status--ok {
@@ -257,11 +319,12 @@ select.field__input option {
 .form-panel {
   position: relative;
   padding: clamp(1.5rem, 1rem + 2.4vw, 3rem);
-  background: linear-gradient(180deg, rgba(24, 29, 27, 0.9), rgba(14, 17, 16, 0.92));
-  border: 1px solid var(--line-strong);
-  border-top: 1px solid var(--gold-500);
-  border-radius: var(--radius-2);
-  box-shadow: 0 40px 100px -50px rgba(0, 0, 0, 0.9);
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(160deg, rgba(255, 46, 154, 0.55), rgba(138, 63, 252, 0.35) 35%, var(--line) 60%) border-box;
+  border: 1px solid transparent;
+  border-radius: var(--r-l);
+  box-shadow: 0 40px 100px -50px rgba(0, 0, 0, 0.95);
 }
 
 .form-panel__title {
@@ -284,30 +347,25 @@ select.field__input option {
 .tab {
   min-height: 2.75rem;
   padding: 0.5rem 1.1rem;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  background: none;
-  font-family: var(--font-display);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.03);
   font-weight: 600;
-  font-size: 1rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.9375rem;
+  text-transform: none;
   text-decoration: none;
-  color: var(--text-soft);
-  transition:
-    color var(--dur-2) var(--ease-out),
-    border-color var(--dur-2) var(--ease-out),
-    background-color var(--dur-2) var(--ease-out);
+  color: var(--text-2);
+  transition: color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out);
 }
 
 .tab:hover {
-  color: var(--white);
-  border-color: var(--gold-400);
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.32);
 }
 
 .tab[aria-selected="true"],
 .tab[aria-current="true"] {
-  color: var(--ink-1000);
-  border-color: var(--gold-300);
-  background: var(--gold-metal);
+  color: #050506;
+  border-color: var(--green);
+  background: var(--green);
 }

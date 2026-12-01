@@ -1,394 +1,561 @@
-/* Partnerships page: who we want to meet, the planned route a product would
-   take, how an inquiry is handled, what we look for, and the inquiry forms. */
+/* /partnerships: who we want to meet, the planned route, how an inquiry
+   works, what we look for, and the inquiry forms.
+   Lead colours: cyan and green. Mobile first. */
 
-/* ── Header extras ──────────────────────────────────────────────────────── */
+.partners-page {
+  --partners-grad: linear-gradient(100deg, #27d6f5 0%, #5ee8c8 45%, #8dff3f 100%);
+}
+
+.partners-page :is(.page-hero__title, .display-m, .display-l):not(.closing__title) em {
+  background-image: var(--partners-grad);
+}
+
+/* ── Hero ──────────────────────────────────────────────────────────────── */
+
+.partners-page .scene--band .scene__sky {
+  background:
+    radial-gradient(45% 55% at 85% 30%, rgba(39, 214, 245, 0.5), transparent 70%),
+    radial-gradient(40% 50% at 15% 25%, rgba(141, 255, 63, 0.28), transparent 70%),
+    radial-gradient(40% 50% at 55% 10%, rgba(138, 63, 252, 0.35), transparent 70%),
+    linear-gradient(180deg, #030508 0%, #071624 55%, #0b2a3a 100%);
+}
+
+.partners-page .scene--band::after {
+  background: linear-gradient(180deg, rgba(5, 5, 6, 0.85) 0%, rgba(5, 5, 6, 0.35) 40%, rgba(5, 5, 6, 0.1) 100%);
+}
+
+.partners-hero__extra {
+  display: grid;
+  gap: 1rem;
+}
 
 .partners-hero__note {
-  margin-top: 1.25rem;
-  max-width: 40rem;
-  font-size: var(--step--1);
-  color: var(--text-soft);
+  font-size: 0.9375rem;
+  color: var(--text-2);
 }
 
-/* ── 01 Who we want to meet ─────────────────────────────────────────────── */
+/* The hero's own element: "which form fits" as outline pill links. All four
+   look the same, so none reads as a selected filter. */
+.partners-picker {
+  max-width: 30rem;
+}
 
-.partners-who__grid {
+.partners-picker__title {
+  margin-bottom: 0.9rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-1);
+  letter-spacing: -0.015em;
+}
+
+.partners-picker__options {
   display: grid;
-  gap: clamp(2rem, 1rem + 4vw, 4.5rem);
+  gap: 0.6rem;
 }
 
-.partners-who__intro .section-head {
-  margin-bottom: 1.75rem;
-}
-
-.partners-who__aside {
+.partners-option {
   display: grid;
-  gap: 1.25rem;
-  justify-items: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.05rem 1rem;
+  min-height: 4rem;
+  padding: 0.7rem 1.1rem 0.7rem 1.4rem;
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(39, 214, 245, 0.45);
+  background: rgba(5, 5, 6, 0.45);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  text-decoration: none;
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
 }
 
-.partners-form-link {
+.partners-option:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1px var(--cyan), 0 12px 40px -16px rgba(39, 214, 245, 0.7);
+  transform: translateX(3px);
+}
+
+.partners-option__name {
+  grid-column: 1;
+  font-weight: 650;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.partners-option__who {
+  grid-column: 1;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.partners-option > svg {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--cyan);
+}
+
+.partners-option--away {
+  border-color: rgba(141, 255, 63, 0.4);
+}
+
+.partners-option--away:hover {
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px var(--green), 0 12px 40px -16px rgba(141, 255, 63, 0.6);
+}
+
+.partners-option--away > svg {
+  color: var(--green);
+}
+
+/* ── Who we want to meet: a two-column list ────────────────────────────── */
+
+.partners-types {
+  display: grid;
+  border-top: 1px solid var(--line-2);
+}
+
+.partners-type {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1.25rem 0 1.1rem;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.partners-type__name {
+  font-family: var(--font-display);
+  font-weight: 750;
+  font-size: var(--step-2);
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.partners-type__text {
+  max-width: 32rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.partners-type__link {
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
+  justify-self: start;
+  gap: 0.4rem;
   min-height: 2.75rem;
-  font-family: var(--font-display);
   font-weight: 600;
   font-size: 0.9375rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   text-decoration: none;
-  color: var(--gold-300);
-  transition: color var(--dur-2) var(--ease-out);
+  color: var(--cyan);
 }
 
-.partners-form-link svg {
-  width: 1em;
-  height: 1em;
+.partners-type__link svg {
+  width: 1rem;
+  height: 1rem;
   transition: transform var(--dur-2) var(--ease-out);
 }
 
-.partners-form-link:hover {
-  color: var(--neon-400);
+.partners-type__link:hover {
+  color: #7eeaff;
 }
 
-.partners-form-link:hover svg {
-  transform: translateY(3px);
+.partners-type__link:hover svg {
+  transform: translateY(2px);
 }
 
-@media (min-width: 1024px) {
-  .partners-who__grid {
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-    align-items: start;
+@media (min-width: 900px) {
+  .partners-types {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(2rem, 1rem + 3vw, 4rem);
   }
 
-  .partners-who__intro {
-    position: sticky;
-    top: calc(var(--hdr-h) + 2rem);
+  .partners-type {
+    padding-block: 1.6rem 1.3rem;
   }
 }
 
-/* ── The planned route: a trail with six waypoints ──────────────────────── */
+/* ── The planned route: field to finished product ──────────────────────── */
 
 .partners-route {
-  position: relative;
-  margin-top: clamp(3.5rem, 2rem + 6vw, 7rem);
-  padding: clamp(1.5rem, 1rem + 2.5vw, 3rem);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-2);
-  background:
-    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 3rem,
-    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 3rem 100%,
-    var(--ink-900);
-  overflow: hidden;
-}
-
-/* Sunset light along the top edge. */
-.partners-route::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: var(--sunset-line);
-  opacity: 0.7;
+  margin-top: clamp(2.5rem, 2rem + 3vw, 4.5rem);
+  padding: clamp(1.25rem, 1rem + 2vw, 2.5rem);
+  border-radius: var(--r-l);
 }
 
 .partners-route__head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 2rem;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.75rem;
 }
 
 .partners-route__title {
-  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 750;
+  font-size: var(--step-2);
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.partners-route__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
 
 .partners-route__stops {
   position: relative;
   display: grid;
-  gap: 0;
-  margin-top: 2rem;
+  gap: 0.5rem;
 }
 
-.partners-route__stop {
-  position: relative;
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  gap: 0 1rem;
-  padding-bottom: 1.6rem;
-}
-
-/* The trail itself: a dashed gold line through every marker. */
-.partners-route__stop::before {
+/* The line that joins the stops: down on phones, across on desktop. */
+.partners-route__stops::before {
   content: "";
   position: absolute;
-  left: calc(1.25rem - 0.5px);
-  top: 2.5rem;
-  bottom: 0;
-  width: 1px;
-  background: repeating-linear-gradient(180deg, var(--gold-400) 0 6px, transparent 6px 12px);
+  left: 1.35rem;
+  top: 1.5rem;
+  bottom: 1.5rem;
+  width: 2px;
+  background: linear-gradient(180deg, var(--cyan), var(--green));
 }
 
-.partners-route__stop:last-child {
-  padding-bottom: 0;
+.partners-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.15rem 1rem;
 }
 
-.partners-route__stop:last-child::before {
-  display: none;
-}
-
-.partners-route__marker {
+.partners-stop__dot {
+  grid-row: span 2;
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 1px solid var(--gold-400);
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 50%;
-  background: var(--ink-950);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
-  color: var(--gold-300);
+  background: var(--bg);
+  border: 2px solid var(--stop-c, var(--cyan));
+  color: var(--stop-c, var(--cyan));
+  box-shadow: 0 0 22px -4px var(--stop-c, var(--cyan));
 }
 
-.partners-route__stage {
-  padding-top: 0.45rem;
+.partners-stop__dot svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.partners-stop:nth-child(2) {
+  --stop-c: #3ce0e6;
+}
+
+.partners-stop:nth-child(3) {
+  --stop-c: #52e9c8;
+}
+
+.partners-stop:nth-child(4) {
+  --stop-c: #66f1a0;
+}
+
+.partners-stop:nth-child(5) {
+  --stop-c: #7bf877;
+}
+
+.partners-stop:nth-child(6) {
+  --stop-c: var(--green);
+}
+
+.partners-stop__stage {
+  align-self: end;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--step-1);
-  line-height: 1.1;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
 }
 
-.partners-route__who {
-  grid-column: 2;
-  margin-top: 0.3rem;
-  color: var(--text-soft);
+.partners-stop__who {
+  align-self: start;
+  font-size: 0.875rem;
   line-height: 1.4;
+  color: var(--text-2);
 }
 
 .partners-route__foot {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 2rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--line);
-  color: var(--text-soft);
-  font-size: var(--step--1);
-  line-height: 1.6;
+  margin-top: 1.5rem;
+  max-width: 48rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--text-2);
 }
 
 .partners-route__foot strong {
   color: var(--text);
-  font-weight: 600;
 }
 
 @media (min-width: 900px) {
   .partners-route__stops {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    margin-top: 3rem;
+    gap: 1rem;
   }
 
-  .partners-route__stop {
-    display: block;
-    padding: 0 1rem 0 0;
-  }
-
-  .partners-route__stop::before {
-    left: 2.5rem;
-    right: 0;
-    top: calc(1.25rem - 0.5px);
+  .partners-route__stops::before {
+    left: 1.5rem;
+    right: 1.5rem;
+    top: 1.35rem;
     bottom: auto;
     width: auto;
-    height: 1px;
-    background: repeating-linear-gradient(90deg, var(--gold-400) 0 6px, transparent 6px 12px);
+    height: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--green));
   }
 
-  /* After the last waypoint the trail thins out: the rest is not mapped yet. */
-  .partners-route__stop:last-child::before {
-    display: block;
-    right: 35%;
-    background: repeating-linear-gradient(90deg, var(--gold-400) 0 2px, transparent 2px 10px);
+  .partners-stop {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 0.35rem;
   }
 
-  .partners-route__stage {
-    padding-top: 1.1rem;
-  }
-
-  .partners-route__foot {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2rem;
+  .partners-stop__dot {
+    grid-row: auto;
+    margin-bottom: 0.6rem;
   }
 }
 
-/* ── 02 How it works ────────────────────────────────────────────────────── */
+/* ── How it works: three big steps ─────────────────────────────────────── */
 
 .partners-steps {
   display: grid;
-  gap: 2.5rem;
+  gap: clamp(1.5rem, 1rem + 2vw, 2.5rem);
 }
 
 .partners-step {
-  position: relative;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--line-gold);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 1.25rem;
+  align-items: start;
 }
 
 .partners-step__num {
-  display: block;
+  grid-row: span 2;
+  min-width: 3.5rem;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(4rem, 3rem + 5vw, 7rem);
-  line-height: 0.85;
-  letter-spacing: -0.01em;
-  color: transparent;
-  -webkit-text-stroke: 1px var(--gold-400);
+  font-size: clamp(4rem, 3rem + 4vw, 7rem);
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  color: var(--cyan);
 }
 
 .partners-step__title {
-  margin-top: 1.25rem;
+  font-family: var(--font-display);
+  font-weight: 750;
+  font-size: var(--step-2);
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 
 .partners-step__text {
-  margin-top: 0.75rem;
-  max-width: 34ch;
-  color: var(--text-soft);
+  max-width: 26rem;
+  color: var(--text-2);
+  font-size: 1rem;
+  line-height: 1.55;
 }
 
 .partners-steps__note {
-  margin-top: clamp(2.5rem, 1.5rem + 3vw, 4rem);
-  max-width: 46rem;
+  margin-top: clamp(2rem, 1.5rem + 2vw, 3rem);
+  padding: 1rem 1.25rem;
+  border-radius: var(--r-m);
+  border: 1px solid rgba(39, 214, 245, 0.35);
+  background: rgba(39, 214, 245, 0.06);
+  max-width: 48rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--text-2);
 }
 
-@media (min-width: 800px) {
+.partners-steps__note strong {
+  color: var(--text);
+}
+
+@media (min-width: 900px) {
   .partners-steps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(2rem, 1rem + 3vw, 4rem);
   }
 
-  /* An arrowhead where one step hands over to the next. */
-  .partners-step:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    top: -0.3rem;
-    right: 0;
-    width: 0.55rem;
-    height: 0.55rem;
-    border-top: 1px solid var(--gold-300);
-    border-right: 1px solid var(--gold-300);
-    transform: rotate(45deg);
+  .partners-step {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .partners-step__num {
+    grid-row: auto;
   }
 }
 
-/* ── 03 What we look for ────────────────────────────────────────────────── */
+/* ── What we look for: a cyan tile beside a checklist ──────────────────── */
+
+.partners-fit {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.partners-fit__promise {
+  display: grid;
+  align-content: space-between;
+  gap: 2rem;
+  min-height: 18rem;
+  padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+}
+
+.partners-fit__promise h2 {
+  color: #050506;
+  max-width: 12ch;
+}
+
+.partners-fit__promise-label {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.8125rem;
+}
+
+.partners-fit__promise-text {
+  max-width: 30rem;
+  font-size: var(--step-1);
+  font-weight: 500;
+  line-height: 1.45;
+}
 
 .partners-fit__list {
   display: grid;
-  border-top: 1px solid var(--line-strong);
+  gap: 0.6rem;
 }
 
 .partners-fit__item {
   display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
-  gap: 0 1rem;
-  padding-block: 1.5rem;
-  border-bottom: 1px solid var(--line);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.2rem 1rem;
+  padding: 1.1rem 1.25rem;
 }
 
-.partners-fit__item svg {
-  width: 1.35rem;
-  height: 1.35rem;
-  margin-top: 0.3rem;
-  color: var(--neon-400);
+.partners-fit__item > svg {
+  grid-row: span 2;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0.25rem;
+  border-radius: 50%;
+  background: var(--green);
+  color: #050506;
 }
 
 .partners-fit__name {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--step-1);
-  line-height: 1.15;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
 }
 
 .partners-fit__text {
-  grid-column: 2;
-  margin-top: 0.45rem;
-  color: var(--text-soft);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--text-2);
 }
 
-.partners-fit__return {
-  margin-top: 2rem;
-  padding-left: 1.25rem;
-  border-left: 1px solid var(--gold-400);
-  color: var(--text-soft);
+@media (min-width: 900px) {
+  .partners-fit {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 1.25rem;
+  }
 }
 
-.partners-fit__return strong {
-  display: block;
-  margin-bottom: 0.35rem;
-  color: var(--text);
-  font-weight: 600;
-}
+/* ── Inquiry forms ─────────────────────────────────────────────────────── */
 
-/* ── 04 The inquiry forms ───────────────────────────────────────────────── */
-
-/* Arrive with the heading near the top, not a screen of empty padding. */
 .partners-inquiry {
-  scroll-margin-top: calc(var(--section-y) * -0.55);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+
+.partners-inquiry::before {
+  content: "";
+  position: absolute;
+  right: -10%;
+  top: 10%;
+  z-index: -1;
+  width: 60%;
+  height: 70%;
+  background:
+    radial-gradient(closest-side, rgba(39, 214, 245, 0.2), transparent),
+    radial-gradient(closest-side at 30% 80%, rgba(141, 255, 63, 0.14), transparent);
+  filter: blur(40px);
 }
 
 .partners-inquiry__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(2rem, 1rem + 4vw, 4.5rem);
+  gap: clamp(2rem, 1.5rem + 3vw, 4rem);
+  align-items: start;
 }
 
-.partners-inquiry__intro .section-head {
-  margin-bottom: 2rem;
+.partners-inquiry__intro {
+  display: grid;
+  gap: 1.25rem;
 }
 
-.partners-inquiry__which {
-  border-top: 1px solid var(--line-strong);
-}
-
-.partners-inquiry__which div {
-  padding-block: 1rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.partners-inquiry__which dt {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--gold-300);
-}
-
-.partners-inquiry__which dd {
-  margin-top: 0.25rem;
-  color: var(--text-soft);
-}
-
-.partners-inquiry__investors {
-  margin-top: 1.75rem;
-  color: var(--text-soft);
-}
-
-.partners-inquiry__investors .link-arrow {
+.partners-which {
+  display: none;
+  gap: 0.5rem;
   margin-top: 0.5rem;
 }
 
+.partners-which div {
+  padding: 0.85rem 1rem;
+  border-radius: var(--r-s);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.partners-which dt {
+  font-weight: 650;
+  font-size: 1rem;
+  color: var(--cyan);
+}
+
+.partners-which dd {
+  margin-top: 0.15rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.partners-inquiry__investors {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
 @media (min-width: 1024px) {
+  /* Phones skip this list: the tabs and the hero picker already say it. */
+  .partners-which {
+    display: grid;
+  }
+
   .partners-inquiry__grid {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    align-items: start;
+  }
+
+  .partners-inquiry__intro {
+    position: sticky;
+    top: calc(var(--hdr-h) + 2rem);
   }
 }

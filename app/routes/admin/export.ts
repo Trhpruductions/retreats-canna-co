@@ -3,6 +3,7 @@
 import type { Route } from "./+types/export";
 import { inquiriesCsv } from "~/lib/admin/inbox.server";
 import { exportContent } from "~/lib/admin/settings.server";
+import { launchSignupsCsv } from "~/lib/launch.server";
 import { actorFrom } from "~/lib/auth.server";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -17,6 +18,15 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         ...headers,
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="retreats-canna-inquiries-${day}.csv"`,
+      },
+    });
+  }
+  if (type === "launch") {
+    return new Response(await launchSignupsCsv(request, user), {
+      headers: {
+        ...headers,
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="retreats-canna-launch-list-${day}.csv"`,
       },
     });
   }

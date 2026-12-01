@@ -19,6 +19,8 @@ export default [
     route("contact", "routes/contact.tsx"),
     route("faq", "routes/faq.tsx"),
     route("inquiry/:kind", "routes/inquiry.tsx"),
+    route("press", "routes/press.tsx"),
+    route("launch-list", "routes/launch-list.tsx"),
     ...prefix("legal", [
       index("routes/legal/index.tsx"),
       route("privacy", "routes/legal/privacy.tsx"),
@@ -37,6 +39,7 @@ export default [
   route("admin", "routes/admin/layout.tsx", [
     index("routes/admin/dashboard.tsx"),
     route("products", "routes/admin/products.tsx"),
+    route("products/import", "routes/admin/product-import.tsx"),
     route("products/new", "routes/admin/product-edit.tsx", { id: "admin-product-new" }),
     route("products/:id", "routes/admin/product-edit.tsx", { id: "admin-product-edit" }),
     route("categories", "routes/admin/categories.tsx"),
@@ -49,6 +52,7 @@ export default [
     route("content/:page", "routes/admin/content.tsx", { id: "admin-content-page" }),
     route("inbox", "routes/admin/inbox.tsx"),
     route("inbox/:id", "routes/admin/inbox-item.tsx"),
+    route("launch-list", "routes/admin/launch.tsx"),
     route("media", "routes/admin/media.tsx"),
     route("users", "routes/admin/users.tsx", { id: "admin-users" }),
     route("users/:id", "routes/admin/users.tsx", { id: "admin-user" }),

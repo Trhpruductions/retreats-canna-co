@@ -1,27 +1,61 @@
-// /products: the catalog of planned products. It shows the 42-plot planting
-// grid, explains the five development stages, and lists each product that has
-// been published. It is a record of plans, never a shop: no prices and no way
-// to buy anything. Add ?category=<slug> to see one category.
+// /products: the catalog of planned products. Lead colours green and cyan.
+// A hero with the live tally, the living 42-slot grid, the five development
+// stages, then the lineup of each product that has been published. It is a
+// record of plans, never a shop: no prices and no way to buy anything. Add
+// ?category=<slug> to see one category; ?q= searches the published entries
+// and ?sort= orders them (both handled in the loader).
 
 import { Link } from "react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 
 import type { Route } from "./+types/products";
-import { ClosingCta, PageHero, SectionHeading, StageNotice } from "~/components/blocks";
+import { StageNotice } from "~/components/blocks";
+import { LatestUpdate, pickRelatedPost, type LatestPost } from "~/components/company/LatestUpdate";
+import { ConceptFigure, ConceptNote } from "~/components/ConceptArt";
+import { LaunchSignup } from "~/components/LaunchSignup";
+import { CatalogSearch, isCatalogSort, lineupHref } from "~/components/catalog/CatalogSearch";
 import { FortyTwoGrid } from "~/components/catalog/FortyTwoGrid";
 import { ProductCard } from "~/components/catalog/ProductCard";
 import { plotCounts, StageLegend } from "~/components/catalog/StageLegend";
-import { getCatalogSummary, listPublishedProducts } from "~/lib/data.server";
+import { getCatalogSummary, listPublishedNews, listPublishedProducts } from "~/lib/data.server";
 import { breadcrumbJsonLd, pageMeta, siteUrlFrom } from "~/lib/meta";
-import { SITE } from "~/lib/site";
+import { DEV_STATUSES, formatDate, type CatalogSummary, type Product } from "~/lib/types";
 
+import "~/components/company/company.css";
 import "~/styles/pages/products.css";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const [summary, products] = await Promise.all([getCatalogSummary(), listPublishedProducts()]);
-  const wanted = new URL(request.url).searchParams.get("category");
+  const [summary, products, news] = await Promise.all([getCatalogSummary(), listPublishedProducts(), listPublishedNews(20)]);
+  const params = new URL(request.url).searchParams;
+  const wanted = params.get("category");
   const category = summary.categories.find((c) => c.slug === wanted) ?? null;
-  return { summary, products, categorySlug: category?.slug ?? null };
+  const q = (params.get("q") ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
+  const sortParam = params.get("sort");
+  const sort = isCatalogSort(sortParam) ? sortParam : "catalog";
+
+  // The published list is small, so it is filtered and ordered here.
+  const inCategory = category ? products.filter((p) => p.categorySlug === category.slug) : products;
+  const needle = q.toLowerCase();
+  const matches = (p: Product) => [p.name, p.summary, p.format].some((field) => field.toLowerCase().includes(needle));
+  const lineup = (needle ? inCategory.filter(matches) : inCategory).slice();
+  if (sort === "name") lineup.sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+  // Furthest along first; the catalog order settles ties (the sort is stable).
+  if (sort === "stage") lineup.sort((a, b) => DEV_STATUSES.indexOf(b.devStatus) - DEV_STATUSES.indexOf(a.devStatus));
+
+  // The newest change to any published entry: the catalog's own "last updated".
+  const lastChange = products.reduce<string | null>((latest, p) => (!latest || p.updatedAt > latest ? p.updatedAt : latest), null);
+  return {
+    summary,
+    products,
+    categorySlug: category?.slug ?? null,
+    lineup,
+    lineupBefore: inCategory.length,
+    q,
+    sort,
+    lastChange,
+    // Only product-development news is linked here; with none, nothing shows.
+    related: pickRelatedPost(news, ["product"]),
+  };
 }
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -40,80 +74,149 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
+type CatalogTallyProps = {
+  summary: Pick<CatalogSummary, "planned" | "published">;
+  lastChange: string | null;
+  related: LatestPost | null;
+};
+
+/** The hero's live tile: the real catalog numbers, read on every visit. */
+function CatalogTally({ summary, lastChange, related }: CatalogTallyProps) {
+  const share = summary.planned > 0 ? summary.published / summary.planned : 0;
+  return (
+    <div className="catalog-live">
+      <p className="mono catalog-live__title">
+        Live from the catalog
+      </p>
+      <dl className="catalog-tally">
+        <div className="catalog-tally__item">
+          <dt>Planned</dt>
+          <dd>{summary.planned}</dd>
+        </div>
+        <div className="catalog-tally__item">
+          <dt>Shown in full</dt>
+          <dd>{summary.published}</dd>
+        </div>
+      </dl>
+      <div
+        className="catalog-live__meter"
+        role="img"
+        aria-label={`${summary.published} of ${summary.planned} plots filled`}
+        style={{ "--fill": share } as React.CSSProperties}
+      >
+        <span className="catalog-live__meter-fill" />
+      </div>
+      <dl className="catalog-live__facts">
+        <div className="catalog-live__fact">
+          <dt>Last entry change</dt>
+          <dd>{lastChange ? <time dateTime={lastChange}>{formatDate(lastChange)}</time> : "No entry published yet"}</dd>
+        </div>
+        <div className="catalog-live__fact">
+          <dt>For sale</dt>
+          <dd>Nothing. This is a catalog of plans.</dd>
+        </div>
+      </dl>
+      <LatestUpdate post={related} label="Related product update" />
+    </div>
+  );
+}
+
 export default function Products({ loaderData }: Route.ComponentProps) {
-  const { summary, products, categorySlug } = loaderData;
+  const { summary, products, categorySlug, lineup, lineupBefore, q, sort, lastChange, related } = loaderData;
   const category = summary.categories.find((c) => c.slug === categorySlug) ?? null;
   const plotOf = new Map(products.map((p, i) => [p.slug, i + 1]));
-  const visible = category ? products.filter((p) => p.categorySlug === category.slug) : products;
+  const noMatch = q !== "" && lineup.length === 0 && lineupBefore > 0;
 
   return (
     <>
-      <PageHero
-        eyebrow="Our products"
-        title={`${summary.planned} planned products, *shown as each one is finalised.*`}
-        lede="This is a catalog of plans, not a store. A product appears here once its details are final, with its development stage stated plainly."
-      >
-        <StageNotice />
-      </PageHero>
+      <section className="catalog-hero" aria-labelledby="catalog-title">
+        <span className="catalog-hero__light" aria-hidden="true" />
+        <div className="container catalog-hero__grid">
+          <div className="catalog-hero__copy">
+            <h1 id="catalog-title" className="display-xl catalog-hero__title">
+              <span className="catalog-glow">{summary.planned}</span> planned products.
+            </h1>
+            <p className="lead catalog-hero__lede">
+              A catalog of plans, not a store. Each product appears here once its details are final.
+            </p>
+            <div className="btn-row btn-row--stack catalog-hero__actions">
+              <a href="#plan" className="btn btn--neon">
+                See all {summary.planned} plots
+                <ArrowDown aria-hidden="true" />
+              </a>
+              <a href="#lineup" className="btn btn--glass">
+                Published lineup
+              </a>
+            </div>
+            <div className="catalog-hero__notice">
+              <StageNotice />
+            </div>
+          </div>
+          <CatalogTally summary={summary} lastChange={lastChange} related={related} />
+        </div>
+      </section>
 
-      <section className="section section--ink catalog-plan" aria-labelledby="plan-title">
+      <section id="plan" className="catalog-plan" aria-labelledby="plan-title">
         <div className="container">
           <div className="catalog-plan__top">
-            <SectionHeading
-              num="01"
-              eyebrow="The plan"
-              title="One plot for *every planned product.*"
-              lede="Each numbered square is one product on our plan. A plot fills in when its product is published here. The rest stay numbers, because their details are not final."
-              id="plan-title"
-            />
-            <dl className="catalog-tally" data-reveal>
-              <div className="catalog-tally__item">
-                <dt>Planned</dt>
-                <dd>{summary.planned}</dd>
-              </div>
-              <div className="catalog-tally__item">
-                <dt>Shown in full</dt>
-                <dd>{summary.published}</dd>
-              </div>
-            </dl>
+            <h2 id="plan-title" className="display-m" data-reveal>
+              One plot for <span className="catalog-glow">every product.</span>
+            </h2>
+            <p className="lead">A plot lights up when its product is published. The rest stay numbers until their details are final.</p>
           </div>
-
           <FortyTwoGrid products={products} total={summary.planned} />
         </div>
       </section>
 
-      <section className="section section--tight section--char" aria-labelledby="stages-title">
+      <section id="concept" className="section catalog-concept" aria-labelledby="concept-title">
+        <div className="container catalog-concept__inner">
+          <div className="catalog-plan__top">
+            <h2 id="concept-title" className="display-m" data-reveal>
+              What it <span className="catalog-glow">could look like.</span>
+            </h2>
+            <p className="lead">
+              Concept art of a possible lineup. It is a picture of the vision, not a product list: the catalog above is
+              the only place a product becomes official.
+            </p>
+          </div>
+          <ConceptFigure concept="lineup" sizes="(min-width: 1200px) 1100px, 100vw" />
+          <ConceptNote />
+        </div>
+      </section>
+
+      <section className="catalog-stages" aria-labelledby="stages-title">
         <div className="container">
-          <SectionHeading
-            num="02"
-            eyebrow="Reading the catalog"
-            title="Five stages, *always in this order.*"
-            lede="Every entry carries one of these five labels. No product is shown as available until every requirement to offer it has been met."
-            id="stages-title"
-          />
+          <div className="catalog-stages__head">
+            <h2 id="stages-title" className="title" data-reveal>
+              Five stages, always in this order.
+            </h2>
+            <p className="catalog-stages__rule">Nothing is shown as available until every requirement has been met.</p>
+          </div>
           <div data-reveal>
             <StageLegend variant="full" counts={plotCounts(summary.planned, summary.published, summary.byStatus)} />
           </div>
         </div>
       </section>
 
-      <section id="lineup" className="section section--ink" aria-labelledby="lineup-title">
+      <section id="lineup" className="catalog-lineup" aria-labelledby="lineup-title">
         <div className="container">
-          <SectionHeading
-            num="03"
-            eyebrow="The lineup"
-            title={category ? `${category.name}, *as planned.*` : "What has been *published so far.*"}
-            id="lineup-title"
-          />
+          <div className="catalog-lineup__head">
+            <h2 id="lineup-title" className="display-m" data-reveal>
+              {category ? `${category.name}, as planned.` : "Published so far."}
+            </h2>
+            <p className="catalog-filter__about">
+              {category ? category.description : "Categories come from our own planning. Pick one to filter the lineup."}
+            </p>
+          </div>
 
-          <nav className="tabs catalog-filter" aria-label="Filter the lineup by category">
-            <Link to={{ pathname: "/products", hash: "#lineup" }} className="tab" aria-current={category ? undefined : "true"} preventScrollReset>
+          <nav className="catalog-filter" aria-label="Filter the lineup by category">
+            <Link to={lineupHref({ q, sort })} className="tab" aria-current={category ? undefined : "true"} preventScrollReset>
               All
             </Link>
             {summary.categories.map((c) => (
               <Link
                 key={c.slug}
-                to={{ pathname: "/products", search: `?category=${c.slug}`, hash: "#lineup" }}
+                to={lineupHref({ category: c.slug, q, sort })}
                 className="tab"
                 aria-current={c.slug === category?.slug ? "true" : undefined}
                 preventScrollReset
@@ -128,50 +231,56 @@ export default function Products({ loaderData }: Route.ComponentProps) {
               </Link>
             ))}
           </nav>
-          <p className="catalog-filter__about">
-            {category
-              ? category.description
-              : "The categories come from our own planning. Choose one to see what has been published in it."}
-          </p>
 
-          {visible.length > 0 ? (
+          {products.length > 0 ? (
+            <CatalogSearch
+              q={q}
+              sort={sort}
+              categorySlug={category?.slug ?? null}
+              categoryName={category?.name ?? null}
+              shown={lineup.length}
+              total={lineupBefore}
+            />
+          ) : null}
+
+          {lineup.length > 0 ? (
             <div className="product-grid">
-              {visible.map((product, i) => (
+              {lineup.map((product, i) => (
                 <ProductCard key={product.slug} product={product} plot={plotOf.get(product.slug)} index={i} />
               ))}
+            </div>
+          ) : noMatch ? (
+            <div className="catalog-nomatch">
+              <p className="catalog-nomatch__mark" aria-hidden="true">
+                0
+              </p>
+              <h3 className="title">No products match “{q}”.</h3>
+              <p>
+                The search looks at each published entry’s name, format and summary
+                {category ? ` in ${category.name}` : ""}. Try a shorter word, or clear the search.
+              </p>
+              <Link to={lineupHref({ category: category?.slug, sort })} className="btn btn--glass" preventScrollReset>
+                Clear the search
+              </Link>
             </div>
           ) : (
             <div className="catalog-empty" data-reveal>
               <div className="catalog-empty__plot" aria-hidden="true">
                 <span className="catalog-empty__num">{summary.planned}</span>
                 <span className="catalog-empty__caption">
-                  Plots 01 to {summary.planned}
-                  <br />
                   {products.length === 0 ? "None filled yet" : "None in this category yet"}
                 </span>
               </div>
               <div className="catalog-empty__copy">
-                <h3 className="h-serif h-serif--sm">
-                  {category && products.length > 0 ? (
-                    <>
-                      Nothing in {category.name} <em>has been published yet.</em>
-                    </>
-                  ) : (
-                    <>
-                      The lineup <em>will appear here.</em>
-                    </>
-                  )}
+                <h3 className="title">
+                  {category && products.length > 0 ? `Nothing in ${category.name} yet.` : "The lineup will appear here."}
                 </h3>
-                <p>
-                  Each product is added to this page as it is finalised. Nothing is listed yet because nothing is final
-                  yet. We would rather show an empty plot than a guess.
-                </p>
+                <p>Each product is added as it is finalised. We would rather show an empty plot than a guess.</p>
                 <div className="catalog-empty__invite">
                   <p>
-                    <strong>Do you manufacture products in these categories?</strong> Tell us what you make. We are
-                    looking for the people who could help bring this lineup to life.
+                    <strong>Make products in these categories?</strong> Tell us what you make.
                   </p>
-                  <Link to="/partnerships#inquiry" className="btn btn--gold" viewTransition>
+                  <Link to="/partnerships#inquiry" className="btn btn--neon" viewTransition>
                     Tell us what you make
                     <ArrowUpRight aria-hidden="true" />
                   </Link>
@@ -179,15 +288,17 @@ export default function Products({ loaderData }: Route.ComponentProps) {
               </div>
             </div>
           )}
+
+          <div className="catalog-launch" data-reveal>
+            <LaunchSignup
+              placement="products"
+              title="Hear when products are ready to be shown."
+              text="Pick the topics you care about. We will write only about those."
+            />
+          </div>
         </div>
       </section>
 
-      <ClosingCta
-        title="Help us *fill the plots.*"
-        text={`Manufacturers, suppliers and laboratories: ${SITE.name} is building its network now. Start with a short note about what you do.`}
-        primary={{ label: "Start a partnership inquiry", to: "/partnerships#inquiry" }}
-        secondary={{ label: "Follow our updates", to: "/news" }}
-      />
     </>
   );
 }

@@ -16,6 +16,7 @@ const STATIC_PAGES = [
   "/news",
   "/careers",
   "/contact",
+  "/press",
   "/faq",
   "/legal",
   "/legal/privacy",

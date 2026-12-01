@@ -14,7 +14,10 @@
     "postinstall": "wrangler types"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/fraunces": "^5.3.0",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
     "@fontsource-variable/instrument-sans": "^5.3.0",
     "@fontsource/barlow-condensed": "^5.3.0",
     "@fontsource/permanent-marker": "^5.3.0",
@@ -31,6 +34,7 @@
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "axe-core": "^4.14.1",
     "typescript": "^5.9.3",
     "vite": "^8.4.0",
     "vitest": "^5.1.2",

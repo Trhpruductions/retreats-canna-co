@@ -15,7 +15,7 @@ export const LEGAL_DOCS: LegalDocInfo[] = [
     slug: "privacy",
     path: "/legal/privacy",
     title: "Privacy Policy",
-    summary: "What the website collects when you browse or send an inquiry, why, where it is kept and who can read it.",
+    summary: "What the website collects when you browse, send an inquiry or join the launch list, why, where it is kept and who can read it.",
   },
   {
     slug: "terms",

@@ -4,23 +4,27 @@ import { data, Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
 
 import type { Route } from "./+types/news-post";
-import { ClosingCta, SectionHeading } from "~/components/blocks";
+import { NewsCategories } from "~/components/news/NewsCategories";
 import { ArticleBody } from "~/components/news/ArticleBody";
+import { NewsCard } from "~/components/news/NewsCard";
 import { NewsCover } from "~/components/news/NewsCover";
-import { MountainScene } from "~/components/scene/MountainScene";
 import { getPublishedNewsPost, listPublishedNews } from "~/lib/data.server";
 import { breadcrumbJsonLd, pageMeta, siteUrlFrom } from "~/lib/meta";
 import { SITE } from "~/lib/site";
-import { NEWS_CATEGORY_LABELS, formatDate } from "~/lib/types";
+import { NEWS_CATEGORIES, NEWS_CATEGORY_LABELS, formatDate, type NewsCategory } from "~/lib/types";
 
 import "~/styles/pages/news.css";
 
 export async function loader({ params }: Route.LoaderArgs) {
   const post = await getPublishedNewsPost(params.slug);
   if (!post) throw data(null, { status: 404 });
-  const recent = await listPublishedNews(6);
-  const more = recent.filter((p) => p.id !== post.id).slice(0, 2);
-  return { post, more };
+  const all = await listPublishedNews(100);
+  const more = all.filter((p) => p.id !== post.id).slice(0, 2);
+  const hasSameCategory = all.some((p) => p.id !== post.id && p.category === post.category);
+  const categoryCounts = Object.fromEntries(
+    NEWS_CATEGORIES.map((c) => [c, all.filter((p) => p.category === c).length]),
+  ) as Record<NewsCategory, number>;
+  return { post, more, hasSameCategory, categoryCounts };
 }
 
 export function meta({ matches, loaderData }: Route.MetaArgs) {
@@ -57,25 +61,40 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
   });
 }
 
+/** Whole minutes to read the body at an easy pace. */
+function readingMinutes(body: string): number {
+  const words = body.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 220));
+}
+
 export default function NewsPost({ loaderData }: Route.ComponentProps) {
-  const { post, more } = loaderData;
+  const { post, more, hasSameCategory, categoryCounts } = loaderData;
+  const minutes = readingMinutes(post.body);
+  const edited = post.updatedAt.slice(0, 10) > (post.publishedAt ?? "").slice(0, 10);
 
   return (
-    <>
+    <div className="news-page">
       <article aria-labelledby="article-title">
         <header className="news-article__head">
-          <MountainScene variant="band" />
           <div className="container">
             <Link to="/news" className="news-article__back" viewTransition>
               <ArrowLeft aria-hidden="true" />
               All news &amp; updates
             </Link>
-            <p className="news-meta" style={{ marginTop: "1.5rem" }}>
-              <span className="news-meta__cat">{NEWS_CATEGORY_LABELS[post.category]}</span>
+            <p className="news-meta news-article__meta">
+              <Link to={`/news?category=${post.category}`} className="news-meta__cat news-article__cat">
+                {NEWS_CATEGORY_LABELS[post.category]}
+              </Link>
               <time dateTime={post.publishedAt ?? undefined}>{formatDate(post.publishedAt)}</time>
+              {edited ? (
+                <span>
+                  Updated <time dateTime={post.updatedAt}>{formatDate(post.updatedAt)}</time>
+                </span>
+              ) : null}
+              <span>{minutes} min read</span>
               {post.authorName ? <span>By {post.authorName}</span> : null}
             </p>
-            <h1 id="article-title" className="h-serif h-serif--xl news-article__title" data-reveal>
+            <h1 id="article-title" className="display-l news-article__title" data-reveal>
               {post.title}
             </h1>
             <p className="lede news-article__excerpt" data-reveal style={{ "--reveal-i": 1 } as React.CSSProperties}>
@@ -89,7 +108,7 @@ export default function NewsPost({ loaderData }: Route.ComponentProps) {
           </div>
         </header>
 
-        <div className="section section--ink">
+        <div className="section section--tight section--ink">
           <div className="container container--narrow">
             <ArticleBody body={post.body} />
             <p className="news-article__foot">
@@ -97,6 +116,11 @@ export default function NewsPost({ loaderData }: Route.ComponentProps) {
                 <ArrowLeft aria-hidden="true" />
                 Back to all updates
               </Link>
+              {hasSameCategory ? (
+                <Link to={`/news?category=${post.category}`} className="link-arrow" viewTransition>
+                  More in {NEWS_CATEGORY_LABELS[post.category]}
+                </Link>
+              ) : null}
             </p>
           </div>
         </div>
@@ -105,34 +129,30 @@ export default function NewsPost({ loaderData }: Route.ComponentProps) {
       {more.length ? (
         <section className="section section--char" aria-labelledby="more-title">
           <div className="container">
-            <SectionHeading num="02" eyebrow="Keep reading" title="More *updates*" id="more-title" />
-            <ul className="news-more__list">
-              {more.map((p) => (
-                <li key={p.id} className="news-more__item" data-reveal>
-                  <Link to={`/news/${p.slug}`} className="news-more__cover" tabIndex={-1} aria-hidden="true">
-                    <NewsCover post={p} />
-                  </Link>
-                  <p className="news-meta">
-                    <span className="news-meta__cat">{NEWS_CATEGORY_LABELS[p.category]}</span>
-                    <time dateTime={p.publishedAt ?? undefined}>{formatDate(p.publishedAt)}</time>
-                  </p>
-                  <h3 className="h-card news-item__title">
-                    <Link to={`/news/${p.slug}`}>{p.title}</Link>
-                  </h3>
-                  <p className="muted">{p.excerpt}</p>
-                </li>
+            <h2 id="more-title" className="display-m news-more__title">
+              More updates
+            </h2>
+            <div className="news-more__list" role="list">
+              {more.map((p, i) => (
+                <div key={p.id} role="listitem">
+                  <NewsCard post={p} index={i} />
+                </div>
               ))}
-            </ul>
+            </div>
           </div>
         </section>
       ) : null}
 
-      <ClosingCta
-        title="Questions about *what you just read?*"
-        text="Questions, ideas or a business to introduce: write to us."
-        primary={{ label: "Get in touch", to: "/contact" }}
-        secondary={{ label: "More news", to: "/news" }}
-      />
-    </>
+      {categoryCounts ? (
+        <section className="section section--tight section--ink" aria-labelledby="cats-title">
+          <div className="container">
+            <h2 id="cats-title" className="display-m news-more__title">
+              Browse by topic
+            </h2>
+            <NewsCategories counts={categoryCounts} />
+          </div>
+        </section>
+      ) : null}
+    </div>
   );
 }

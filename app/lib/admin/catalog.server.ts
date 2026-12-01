@@ -4,15 +4,17 @@
 import { complianceWarnings, required, tooLong, type FormErrors, type SaveResult } from "~/lib/admin/forms";
 import { assertCan, recordActivity, type AdminUser } from "~/lib/auth.server";
 import { PRODUCT_SELECT, toProduct, type ProductRow } from "~/lib/data.server";
-import { all, first, nowIso, run } from "~/lib/db.server";
+import { all, first, nowIso, run, type Statement } from "~/lib/db.server";
 import {
   AVAILABILITIES,
   DEV_STATUSES,
+  isStrainType,
   slugify,
   type Availability,
   type Category,
   type DevStatus,
   type Product,
+  type StrainType,
 } from "~/lib/types";
 
 async function salesAuthorized(): Promise<boolean> {
@@ -22,11 +24,17 @@ async function salesAuthorized(): Promise<boolean> {
 
 // ── Products ─────────────────────────────────────────────────────────────────
 
-export type AdminProduct = Product & { imageMediaId: number | null };
+export type AdminProduct = Product & { imageMediaId: number | null; coaMediaId: number | null };
 
-type AdminProductRow = ProductRow & { image_media_id: number | null };
+type AdminProductRow = ProductRow & { image_media_id: number | null; coa_media_id: number | null };
 
-const ADMIN_PRODUCT_SELECT = PRODUCT_SELECT.replace("SELECT p.id,", "SELECT p.image_media_id, p.id,");
+const ADMIN_PRODUCT_SELECT = PRODUCT_SELECT.replace("SELECT p.id,", "SELECT p.image_media_id, p.coa_media_id, p.id,");
+
+const toAdminProduct = (row: AdminProductRow): AdminProduct => ({
+  ...toProduct(row, true),
+  imageMediaId: row.image_media_id,
+  coaMediaId: row.coa_media_id,
+});
 
 export type ProductFilter = { q?: string; status?: string; category?: string; visibility?: string };
 
@@ -55,13 +63,13 @@ export async function listProductsAdmin(actor: AdminUser, filter: ProductFilter 
     ...args,
   );
   // The admin list shows the stored availability as it is.
-  return rows.map((row) => ({ ...toProduct(row, true), imageMediaId: row.image_media_id }));
+  return rows.map(toAdminProduct);
 }
 
 export async function getProductAdmin(actor: AdminUser, id: number): Promise<AdminProduct | null> {
   assertCan(actor, "content.read");
   const row = await first<AdminProductRow>(`${ADMIN_PRODUCT_SELECT} WHERE p.id = ?`, id);
-  return row ? { ...toProduct(row, true), imageMediaId: row.image_media_id } : null;
+  return row ? toAdminProduct(row) : null;
 }
 
 export type ProductInput = {
@@ -73,11 +81,85 @@ export type ProductInput = {
   additionalInfo: string;
   imageMediaId: number | null;
   imageAlt: string;
+  /** Product format as the company describes it, e.g. "Pre-roll". */
+  format: string;
+  /** Net quantity or size as it will be labelled, e.g. "1 g". */
+  netQuantity: string;
+  /** One of STRAIN_TYPES, or "" for not set. */
+  strainType: string;
+  /** A PDF from the media library, or null. */
+  coaMediaId: number | null;
+  /** What the lab report covers. Required when a lab report is chosen. */
+  coaLabel: string;
   devStatus: string;
   availability: string;
   sortOrder: number;
   published: boolean;
 };
+
+/** The statement that inserts (id null) or updates a product. Shared by the editor and the import. */
+export function productWriteStatement(id: number | null, slug: string, input: ProductInput, now: string): Statement {
+  const values = [
+    slug,
+    input.name,
+    input.categoryId,
+    input.summary,
+    input.description,
+    input.additionalInfo,
+    input.imageMediaId,
+    input.imageMediaId === null ? "" : input.imageAlt,
+    input.format,
+    input.netQuantity,
+    input.strainType as StrainType | "",
+    input.coaMediaId,
+    input.coaMediaId === null ? "" : input.coaLabel,
+    input.devStatus as DevStatus,
+    input.availability as Availability,
+    input.sortOrder,
+    input.published ? 1 : 0,
+  ];
+  if (id === null) {
+    return {
+      sql: `INSERT INTO products (slug, name, category_id, summary, description, additional_info, image_media_id, image_alt,
+                             product_format, net_quantity, strain_type, coa_media_id, coa_label,
+                             dev_status, availability, sort_order, published, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [...values, now, now],
+    };
+  }
+  return {
+    sql: `UPDATE products SET slug = ?, name = ?, category_id = ?, summary = ?, description = ?, additional_info = ?,
+                           image_media_id = ?, image_alt = ?, product_format = ?, net_quantity = ?, strain_type = ?,
+                           coa_media_id = ?, coa_label = ?, dev_status = ?, availability = ?, sort_order = ?,
+                           published = ?, updated_at = ?
+       WHERE id = ?`,
+    args: [...values, now, id],
+  };
+}
+
+/**
+ * The rules every product must meet that need no database: lengths, choices
+ * and required text. Shared by the editor and the spreadsheet import so both
+ * accept exactly the same products. The web address is checked by the caller.
+ */
+export function productFieldProblems(input: ProductInput): FormErrors {
+  const errors: FormErrors = {};
+  required(errors, "name", "Product name", input.name);
+  tooLong(errors, "name", "Product name", input.name, 120);
+  tooLong(errors, "summary", "Summary", input.summary, 300);
+  tooLong(errors, "description", "Description", input.description, 6000);
+  tooLong(errors, "additionalInfo", "Additional information", input.additionalInfo, 4000);
+  tooLong(errors, "imageAlt", "Image description", input.imageAlt, 200);
+  tooLong(errors, "format", "Format", input.format, 60);
+  tooLong(errors, "netQuantity", "Net quantity", input.netQuantity, 40);
+  tooLong(errors, "coaLabel", "Lab report label", input.coaLabel, 80);
+  if (input.strainType !== "" && !isStrainType(input.strainType)) errors.strainType = "Choose a strain type from the list, or leave it not set.";
+  if (input.coaMediaId !== null && !input.coaLabel) errors.coaLabel = "Add a short label for the lab report, such as a batch name.";
+  if (!(DEV_STATUSES as readonly string[]).includes(input.devStatus)) errors.devStatus = "Choose a development status.";
+  if (!(AVAILABILITIES as readonly string[]).includes(input.availability)) errors.availability = "Choose an availability.";
+  if (!Number.isInteger(input.sortOrder) || Math.abs(input.sortOrder) > 100000) errors.sortOrder = "Order must be a whole number between -100000 and 100000.";
+  return errors;
+}
 
 /** Creates a product (id null) or updates one. Returns field messages when something needs fixing. */
 export async function saveProduct(
@@ -87,23 +169,14 @@ export async function saveProduct(
   input: ProductInput,
 ): Promise<SaveResult> {
   assertCan(actor, "content.write");
-  const errors: FormErrors = {};
-
-  required(errors, "name", "Product name", input.name);
-  tooLong(errors, "name", "Product name", input.name, 120);
-  tooLong(errors, "summary", "Summary", input.summary, 300);
-  tooLong(errors, "description", "Description", input.description, 6000);
-  tooLong(errors, "additionalInfo", "Additional information", input.additionalInfo, 4000);
-  tooLong(errors, "imageAlt", "Image description", input.imageAlt, 200);
+  const errors: FormErrors = productFieldProblems(input);
 
   const slug = slugify(input.slug || input.name);
   if (!slug) errors.slug = "The web address needs at least one letter or number.";
-  if (!(DEV_STATUSES as readonly string[]).includes(input.devStatus)) errors.devStatus = "Choose a development status.";
-  if (!(AVAILABILITIES as readonly string[]).includes(input.availability)) errors.availability = "Choose an availability.";
 
   // A product may be called "available" only after the owner has confirmed,
   // in Settings, that the business is authorized to offer products.
-  if (input.availability === "available" && !(await salesAuthorized())) {
+  if (input.availability === "available" && !errors.availability && !(await salesAuthorized())) {
     errors.availability =
       "Products cannot be marked Available yet. An owner must first confirm sales authorization in Settings → Compliance.";
   }
@@ -117,6 +190,11 @@ export async function saveProduct(
     if (!media) errors.imageMediaId = "That image no longer exists.";
     else if (!input.imageAlt) errors.imageAlt = "Describe the image in a few words, for people who cannot see it.";
   }
+  if (input.coaMediaId !== null) {
+    const media = await first<{ content_type: string }>("SELECT content_type FROM media WHERE id = ?", input.coaMediaId);
+    if (!media) errors.coaMediaId = "That lab report no longer exists.";
+    else if (media.content_type !== "application/pdf") errors.coaMediaId = "The lab report must be a PDF file.";
+  }
   if (slug) {
     const clash = await first<{ id: number }>("SELECT id FROM products WHERE slug = ? AND id IS NOT ?", slug, id);
     if (clash) errors.slug = "Another product already uses this web address. Choose a different one.";
@@ -127,43 +205,9 @@ export async function saveProduct(
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const now = nowIso();
-  const values = [
-    slug,
-    input.name,
-    input.categoryId,
-    input.summary,
-    input.description,
-    input.additionalInfo,
-    input.imageMediaId,
-    input.imageMediaId === null ? "" : input.imageAlt,
-    input.devStatus as DevStatus,
-    input.availability as Availability,
-    input.sortOrder,
-    input.published ? 1 : 0,
-  ];
-
-  let savedId = id;
-  if (id === null) {
-    const result = await run(
-      `INSERT INTO products (slug, name, category_id, summary, description, additional_info, image_media_id, image_alt,
-                             dev_status, availability, sort_order, published, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ...values,
-      now,
-      now,
-    );
-    savedId = result.id;
-  } else {
-    await run(
-      `UPDATE products SET slug = ?, name = ?, category_id = ?, summary = ?, description = ?, additional_info = ?,
-                           image_media_id = ?, image_alt = ?, dev_status = ?, availability = ?, sort_order = ?,
-                           published = ?, updated_at = ?
-       WHERE id = ?`,
-      ...values,
-      now,
-      id,
-    );
-  }
+  const statement = productWriteStatement(id, slug, input, now);
+  const result = await run(statement.sql, ...(statement.args ?? []));
+  const savedId = id === null ? result.id : id;
 
   await recordActivity(
     request,
@@ -176,7 +220,7 @@ export async function saveProduct(
   return {
     ok: true,
     id: savedId as number,
-    warnings: complianceWarnings(input.name, input.summary, input.description, input.additionalInfo),
+    warnings: complianceWarnings(input.name, input.summary, input.description, input.additionalInfo, input.format, input.netQuantity, input.coaLabel),
   };
 }
 

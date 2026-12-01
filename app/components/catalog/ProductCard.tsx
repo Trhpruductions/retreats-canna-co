@@ -1,5 +1,6 @@
 // One product in the catalog list: picture (or the drawn empty slot), category,
-// name, summary, development stage and availability. Deliberately no price and
+// name, format and net quantity (each only when set), summary, development
+// stage and availability. Deliberately no price and
 // no purchase control: the catalog shows plans, it does not sell.
 
 import { Link } from "react-router";
@@ -21,6 +22,12 @@ export function ProductCard({ product, plot, index = 0 }: { product: Product; pl
             {product.name}
           </Link>
         </h3>
+        {product.format || product.netQuantity ? (
+          <ul className="product-card__meta" aria-label="Format and size">
+            {product.format ? <li>{product.format}</li> : null}
+            {product.netQuantity ? <li>{product.netQuantity}</li> : null}
+          </ul>
+        ) : null}
         {product.summary ? <p className="product-card__summary">{product.summary}</p> : null}
         <dl className="product-card__facts">
           <div>

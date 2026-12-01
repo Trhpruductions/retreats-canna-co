@@ -6,6 +6,7 @@ import { all, first, nowIso } from "~/lib/db.server";
 import { SITE } from "~/lib/site";
 import {
   DEV_STATUSES,
+  isStrainType,
   type Announcement,
   type CatalogSummary,
   type Category,
@@ -36,15 +37,22 @@ export type ProductRow = {
   sort_order: number;
   published: number;
   updated_at: string;
+  product_format: string;
+  net_quantity: string;
+  strain_type: string;
+  coa_public_id: string | null;
+  coa_label: string;
 };
 
 export const PRODUCT_SELECT = `
   SELECT p.id, p.slug, p.name, p.category_id, c.name AS category_name, c.slug AS category_slug,
          p.summary, p.description, p.additional_info, m.public_id AS image_public_id, p.image_alt,
-         p.dev_status, p.availability, p.sort_order, p.published, p.updated_at
+         p.dev_status, p.availability, p.sort_order, p.published, p.updated_at,
+         p.product_format, p.net_quantity, p.strain_type, coa.public_id AS coa_public_id, p.coa_label
   FROM products p
   LEFT JOIN categories c ON c.id = p.category_id
-  LEFT JOIN media m ON m.id = p.image_media_id`;
+  LEFT JOIN media m ON m.id = p.image_media_id
+  LEFT JOIN media coa ON coa.id = p.coa_media_id`;
 
 /** The address an uploaded file is served from. */
 export const mediaUrl = (publicId: string | null): string | null => (publicId ? `/media/${publicId}` : null);
@@ -69,6 +77,11 @@ export function toProduct(row: ProductRow, salesAuthorized: boolean): Product {
     sortOrder: row.sort_order,
     published: row.published === 1,
     updatedAt: row.updated_at,
+    format: row.product_format ?? "",
+    netQuantity: row.net_quantity ?? "",
+    strainType: isStrainType(row.strain_type) ? row.strain_type : "",
+    coaUrl: mediaUrl(row.coa_public_id),
+    coaLabel: row.coa_label ?? "",
   };
 }
 

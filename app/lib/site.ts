@@ -72,6 +72,7 @@ export const FOOTER_NAV: { heading: string; links: NavLinkItem[] }[] = [
       { label: "Partnerships", to: "/partnerships" },
       { label: "Investor & Business Inquiries", to: "/investors" },
       { label: "Contact", to: "/contact" },
+      { label: "Press Kit", to: "/press" },
       { label: "FAQ", to: "/faq" },
     ],
   },

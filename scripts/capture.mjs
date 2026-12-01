@@ -14,6 +14,7 @@
 //   --no-age      do not pass the age check (to capture the age panel itself)
 //   --reduced     ask for reduced motion
 //   --json FILE   also write the findings as JSON
+//   --axe         also run the axe accessibility checker (WCAG 2.1 A and AA) on every page
 //   --cookie NAME=VALUE  send an extra cookie (e.g. an admin session for admin screens)
 //
 // For every page and size it reports: HTTP status, sideways overflow, console
@@ -23,7 +24,7 @@
 // Needs Google Chrome and Node 22 or newer. No packages.
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -253,6 +254,26 @@ try {
         });
       }
 
+      if (args.axe) {
+        // Reveal everything first so axe sees the finished page, not hidden reveals.
+        await send("Runtime.evaluate", { expression: "document.querySelectorAll('[data-reveal]').forEach(el => el.classList.add('is-visible'))" });
+        await sleep(950);
+        await send("Runtime.evaluate", { expression: readFileSync(resolve("node_modules/axe-core/axe.min.js"), "utf8") });
+        const axe = await send("Runtime.evaluate", {
+          awaitPromise: true,
+          returnByValue: true,
+          expression: `axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } }).then(r => r.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 4).map(n => (n.target.join(" ") + " :: " + (n.failureSummary || "").split("\\n").slice(1, 2).join("")).slice(0, 220)), count: v.nodes.length })))`,
+        });
+        if (axe.exceptionDetails || !Array.isArray(axe.result?.value)) {
+          // Never report a clean page when the checker itself failed.
+          const why = axe.exceptionDetails?.exception?.description ?? axe.exceptionDetails?.text ?? JSON.stringify(axe.result).slice(0, 200);
+          current.errors.push(`axe did not run: ${why}`);
+          current.axe = [];
+        } else {
+          current.axe = axe.result.value;
+        }
+      }
+
       const { result } = await send("Runtime.evaluate", { expression: PAGE_CHECKS, returnByValue: true });
       const page = result.value ?? {};
       const record = { ...current, ...page };
@@ -265,6 +286,7 @@ try {
       if (record.missingAlt?.length) problems.push(`img without alt: ${record.missingAlt.length}`);
       if (record.brokenImages?.length) problems.push(`broken images: ${record.brokenImages.join(", ")}`);
       if (record.smallTargets?.length) problems.push(`small tap targets: ${record.smallTargets.join("; ")}`);
+      for (const v of record.axe ?? []) problems.push(`axe ${v.impact} ${v.id} (${v.count}): ${v.help} | ${v.nodes.join(" || ")}`);
       if ((record.h1?.length ?? 0) !== 1) problems.push(`h1 count ${record.h1?.length ?? 0}`);
       record.problems = problems;
       if (problems.length) failed = true;

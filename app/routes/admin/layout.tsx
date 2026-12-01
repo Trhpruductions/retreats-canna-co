@@ -13,6 +13,7 @@ import {
   Inbox,
   LayoutDashboard,
   LogOut,
+  Mail,
   Megaphone,
   Menu,
   Newspaper,
@@ -77,7 +78,10 @@ const NAV: { group: string; items: NavEntry[] }[] = [
   },
   {
     group: "Business",
-    items: [{ to: "/admin/inbox", label: "Inquiries", icon: Inbox, needs: "inquiries.read", badge: true }],
+    items: [
+      { to: "/admin/inbox", label: "Inquiries", icon: Inbox, needs: "inquiries.read", badge: true },
+      { to: "/admin/launch-list", label: "Launch list", icon: Mail, needs: "inquiries.read" },
+    ],
   },
   {
     group: "Administration",

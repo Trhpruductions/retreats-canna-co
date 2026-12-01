@@ -1,48 +1,55 @@
-// Homepage section 02: the long-term direction, the four things every plan is
-// measured against, and the owner's line set large.
+// Homepage "Vision": a bento of the long-term goal (on the aurora fill) and
+// the four things every plan is measured against, then the owner's motto set
+// as one huge line.
 
-import { Paragraphs, RichLine, SectionHeading } from "~/components/blocks";
+import { Paragraphs, RichLine } from "~/components/blocks";
 import type { HomeContent } from "~/content/home";
 
 export function Vision({ c }: { c: HomeContent }) {
   const pillars = [
-    { title: c.visionPillar1Title, text: c.visionPillar1Text },
-    { title: c.visionPillar2Title, text: c.visionPillar2Text },
-    { title: c.visionPillar3Title, text: c.visionPillar3Text },
-    { title: c.visionPillar4Title, text: c.visionPillar4Text },
+    { title: c.visionPillar1Title, text: c.visionPillar1Text, tone: "home-pillar--magenta" },
+    { title: c.visionPillar2Title, text: c.visionPillar2Text, tone: "home-pillar--green" },
+    { title: c.visionPillar3Title, text: c.visionPillar3Text, tone: "tile--cyan" },
+    { title: c.visionPillar4Title, text: c.visionPillar4Text, tone: "home-pillar--violet" },
   ];
 
   return (
-    <section id="vision" className="section section--char home-vision" aria-labelledby="vision-title">
-      <div className="container">
-        <div className="home-vision__grid">
-          <div className="home-vision__intro">
-            <SectionHeading num="02" eyebrow="Our vision" title={c.visionTitle} lede={c.visionLede} id="vision-title" />
-            <div className="prose" data-reveal>
-              <Paragraphs text={c.visionBody} />
+    <>
+      <section id="vision" className="section home-vision" aria-labelledby="vision-title">
+        <div className="container">
+          <div className="home-vision__bento">
+            <div className="tile tile--aurora home-vision__lead" data-reveal>
+              <span className="home-vision__smoke" aria-hidden="true" />
+              <h2 id="vision-title" className="display-m home-vision__title">
+                <RichLine text={c.visionTitle} />
+              </h2>
+              <Paragraphs text={c.visionLede} className="home-vision__lede" />
+              <Paragraphs text={c.visionBody} className="home-vision__body" />
             </div>
+
+            <ul className="home-vision__pillars" aria-label="What every plan is measured against" tabIndex={0}>
+              {pillars.map(({ title, text, tone }, i) => (
+                <li
+                  key={i}
+                  className={`tile home-pillar ${tone}`}
+                  data-reveal
+                  style={{ "--reveal-i": i + 1 } as React.CSSProperties}
+                >
+                  <h3 className="home-pillar__title">{title}</h3>
+                  <Paragraphs text={text} className="home-pillar__text" />
+                </li>
+              ))}
+            </ul>
           </div>
-
-          <ol className="home-pillars">
-            {pillars.map((pillar, i) => (
-              <li key={i} className="home-pillars__item" data-reveal style={{ "--reveal-i": i } as React.CSSProperties}>
-                <span className="home-pillars__num" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <div>
-                  <h3 className="h-label home-pillars__title">{pillar.title}</h3>
-                  <Paragraphs text={pillar.text} className="home-pillars__text" />
-                </div>
-              </li>
-            ))}
-          </ol>
         </div>
+      </section>
 
-        <hr className="rule-sunset home-vision__rule" />
-        <p className="h-display home-vision__motto" data-reveal>
+      <section className="home-motto" aria-label="Our motto">
+        <span className="home-motto__glow" aria-hidden="true" />
+        <p className="display-xl home-motto__line container" data-reveal>
           <RichLine text={c.visionMotto} />
         </p>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

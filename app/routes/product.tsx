@@ -1,25 +1,38 @@
-// /products/<slug>: one published product. Shows its name, category, picture
-// (or the drawn empty slot), where it stands in development, its availability
-// and its description. No price and no purchase control, and no schema.org
+// /products/<slug>: one published product, lit green and cyan like the
+// catalog. Shows its name, category, picture
+// (or the drawn empty slot), where it stands in development, its format, net
+// quantity, strain type and lab report (each only when the owner has set it),
+// its availability and its description. No price and no purchase control, and no schema.org
 // Product or Offer data: this page describes a plan, it does not sell.
 
 import { data, Link } from "react-router";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, FileText } from "lucide-react";
 
 import type { Route } from "./+types/product";
-import { ClosingCta, Paragraphs, StageNotice } from "~/components/blocks";
+import { Paragraphs, StageNotice } from "~/components/blocks";
 import { ProductImage } from "~/components/catalog/ProductImage";
 import { StatusChip } from "~/components/catalog/StageLegend";
-import { getPublishedProduct } from "~/lib/data.server";
+import { getPublishedProduct, listPublishedProducts } from "~/lib/data.server";
 import { breadcrumbJsonLd, pageMeta, siteUrlFrom } from "~/lib/meta";
-import { AVAILABILITY_LABELS, DEV_STATUSES, DEV_STATUS_LABELS, DEV_STATUS_NOTES } from "~/lib/types";
+import { SITE } from "~/lib/site";
+import {
+  AVAILABILITY_LABELS,
+  DEV_STATUSES,
+  DEV_STATUS_LABELS,
+  DEV_STATUS_NOTES,
+  formatDate,
+  STRAIN_TYPE_LABELS,
+} from "~/lib/types";
 
+import "~/components/company/company.css";
 import "~/styles/pages/products.css";
 
 export async function loader({ params }: Route.LoaderArgs) {
-  const product = await getPublishedProduct(params.slug);
+  const [product, all] = await Promise.all([getPublishedProduct(params.slug), listPublishedProducts()]);
   if (!product) throw data(null, { status: 404 });
-  return { product };
+  // The plot this product fills on the catalog's 42-plot grid (catalog order, from 01).
+  const plot = all.findIndex((p) => p.slug === product.slug) + 1;
+  return { product, plot, planned: Math.max(SITE.plannedProducts, all.length) };
 }
 
 export function meta({ matches, loaderData }: Route.MetaArgs) {
@@ -45,11 +58,13 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
 }
 
 export default function ProductPage({ loaderData }: Route.ComponentProps) {
-  const { product } = loaderData;
+  const { product, plot, planned } = loaderData;
   const step = DEV_STATUSES.indexOf(product.devStatus);
   const hasDescription = product.description.trim() !== "";
   const hasMore = product.additionalInfo.trim() !== "";
   const hasBody = hasDescription || hasMore;
+  // "Not applicable" is a choice the owner made, not a fact worth a row of its own.
+  const strain = product.strainType && product.strainType !== "not_applicable" ? STRAIN_TYPE_LABELS[product.strainType] : "";
 
   return (
     <>
@@ -75,14 +90,21 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
 
           <div className="product-head__grid">
             <div data-reveal="fade">
-              <ProductImage imageUrl={product.imageUrl} imageAlt={product.imageAlt} name={product.name} priority />
+              <ProductImage
+                imageUrl={product.imageUrl}
+                imageAlt={product.imageAlt}
+                name={product.name}
+                plot={plot > 0 ? plot : undefined}
+                priority
+                className="product-head__image"
+              />
             </div>
 
             <div>
-              <p className="eyebrow" data-reveal="fade">
+              <p className="mono product-head__cat" data-reveal="fade">
                 {product.categoryName ?? "Planned product"}
               </p>
-              <h1 id="product-title" className="h-serif h-serif--xl product-head__title" data-reveal>
+              <h1 id="product-title" className="display-l product-head__title" data-reveal>
                 {product.name}
               </h1>
               {product.summary ? (
@@ -113,6 +135,64 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
                     </ol>
                   </dd>
                 </div>
+                {product.format ? (
+                  <div className="product-facts__row">
+                    <dt>Format</dt>
+                    <dd>
+                      <span className="product-facts__value">{product.format}</span>
+                    </dd>
+                  </div>
+                ) : null}
+                {product.netQuantity ? (
+                  <div className="product-facts__row">
+                    <dt>Net quantity</dt>
+                    <dd>
+                      <span className="product-facts__value product-facts__value--plain">{product.netQuantity}</span>
+                    </dd>
+                  </div>
+                ) : null}
+                {strain ? (
+                  <div className="product-facts__row">
+                    <dt>Strain type</dt>
+                    <dd>
+                      <span className="product-facts__value">{strain}</span>
+                    </dd>
+                  </div>
+                ) : null}
+                {product.coaUrl ? (
+                  <div className="product-facts__row">
+                    <dt>Lab results</dt>
+                    <dd className="product-coa">
+                      {product.coaLabel ? <span className="product-coa__label">{product.coaLabel}</span> : null}
+                      <a href={product.coaUrl} className="product-coa__link" target="_blank" rel="noopener noreferrer">
+                        <FileText aria-hidden="true" />
+                        View lab report (PDF)
+                        <span className="visually-hidden"> (opens in a new tab)</span>
+                      </a>
+                    </dd>
+                  </div>
+                ) : null}
+                {plot > 0 ? (
+                  <div className="product-facts__row">
+                    <dt>Plot</dt>
+                    <dd>
+                      <span className="product-facts__value">
+                        {String(plot).padStart(2, "0")} of {planned}
+                      </span>
+                      <Link to="/products" className="product-facts__note co-inline-link" viewTransition>
+                        See it on the 42-slot grid
+                      </Link>
+                    </dd>
+                  </div>
+                ) : null}
+                <div className="product-facts__row">
+                  <dt>Entry updated</dt>
+                  <dd>
+                    <span className="product-facts__value">
+                      <time dateTime={product.updatedAt}>{formatDate(product.updatedAt)}</time>
+                    </span>
+                  </dd>
+                </div>
                 <div className="product-facts__row">
                   <dt>Availability</dt>
                   <dd>
@@ -126,7 +206,7 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
         </div>
       </section>
 
-      <section className={`section section--char product-body${hasBody ? "" : " product-body--solo"}`} aria-label="About this product">
+      <section className={`product-body${hasBody ? "" : " product-body--solo"}`} aria-label="About this product">
         <div className="container product-body__grid">
           {hasBody ? (
             <div>
@@ -164,13 +244,6 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
           </aside>
         </div>
       </section>
-
-      <ClosingCta
-        title="See the rest of *the plan.*"
-        text="This is one of 42 planned products. The catalog shows where each published product stands."
-        primary={{ label: "Back to the catalog", to: "/products" }}
-        secondary={{ label: "Start a partnership inquiry", to: "/partnerships#inquiry" }}
-      />
     </>
   );
 }

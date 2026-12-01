@@ -1,97 +1,76 @@
 /* ──────────────────────────────────────────────────────────────────────────
-   Retreats Canna Co. — design tokens
+   Retreats Canna Co. — design tokens (v2, "After Dark")
 
-   The site is a dark gallery wall for the official emblem. The emblem is the
-   only fully saturated thing on any page; everything around it is deep black,
-   charcoal, white type and thin metallic gold. Neon green is kept for
-   botanical highlights and the main call to action. The emblem's sunset
-   colours (magenta, violet, cyan, ember) appear only as light: glows,
-   hairline gradients and the sky behind the mountains. Never as flat fills.
+   The brand is the emblem: black, a white brush wordmark, and neon spray
+   colour (green, magenta, violet, cyan, sunset). The site carries that energy
+   in a premium, modern way: true black, soft raised surfaces, the neons as
+   light and as a few big confident moments, and one solid neon (green) for
+   the primary action.
    ────────────────────────────────────────────────────────────────────────── */
 
 :root {
-  /* Ink and charcoal: backgrounds */
-  --ink-1000: #020303;
-  --ink-950: #060707; /* page background: deep black */
-  --ink-900: #0a0c0b;
-  --char-850: #0e1110; /* charcoal sections */
-  --char-800: #131716;
-  --char-750: #181d1b;
-  --char-700: #1f2522;
-  --char-600: #2a312d;
-  --char-500: #3b443f;
+  /* Surfaces */
+  --bg: #050506;
+  --bg-2: #08080a;
+  --surface: #0e0e11;
+  --surface-2: #15151a;
+  --surface-3: #1c1c23;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.14);
 
-  /* Type */
-  --white: #ffffff;
-  --text: #f4f5f1; /* main typography */
-  --text-soft: #c6ccc7; /* secondary typography: light grey */
-  --text-dim: #8f9892; /* captions and meta, 6.7:1 on ink */
+  /* Text */
+  --text: #f5f5f7;
+  --text-2: #b4b4bd; /* 9.6:1 on --bg */
+  --text-3: #85858f; /* 5.4:1 on --bg, captions only */
 
-  /* Metallic gold: premium accents */
-  --gold-200: #fbeeb8;
-  --gold-300: #f1d681;
-  --gold-400: #e0b955;
-  --gold-500: #c79a36;
-  --gold-600: #a37c25;
-  --gold-700: #7a5b18;
-  --gold-metal: linear-gradient(
-    118deg,
-    #a37c25 0%,
-    #f1d681 26%,
-    #c79a36 46%,
-    #fbeeb8 64%,
-    #d2a640 80%,
-    #8a6a1f 100%
-  );
-  --gold-line: linear-gradient(90deg, transparent, rgba(224, 185, 85, 0.75) 18%, rgba(241, 214, 129, 0.9) 50%, rgba(224, 185, 85, 0.75) 82%, transparent);
-
-  /* Neon green: botanical highlights and the primary action only */
-  --neon-300: #b9ff80;
-  --neon-400: #8dff3f;
-  --neon-500: #6cf01f;
-  --neon-600: #49c40e;
-  --leaf-700: #2c7a12;
-  --neon-glow: 0 0 0 1px rgba(141, 255, 63, 0.5), 0 10px 44px -10px rgba(141, 255, 63, 0.6);
-
-  /* Sunset light, sampled from the emblem. Light only, never fills. */
+  /* Brand neons, sampled from the emblem */
+  --green: #8dff3f;
+  --green-2: #b6ff7a;
   --magenta: #ff2e9a;
   --violet: #8a3ffc;
   --cyan: #27d6f5;
-  --ember: #ff7a1a;
-  --sun: #ffd23f;
-  --sunset-line: linear-gradient(90deg, var(--violet), var(--magenta) 30%, var(--ember) 58%, var(--sun) 78%, var(--neon-400));
+  --sun: #ffb020;
+  --ember: #ff6a1a;
+  --gold: #e9c46a;
 
-  /* Lines and surfaces */
-  --line: rgba(255, 255, 255, 0.09);
-  --line-strong: rgba(255, 255, 255, 0.16);
-  --line-gold: rgba(224, 185, 85, 0.32);
-  --surface: rgba(255, 255, 255, 0.025);
-  --surface-raised: rgba(255, 255, 255, 0.05);
+  /* Signature gradients */
+  --spray: linear-gradient(100deg, #ff2e9a 0%, #b04bff 32%, #27d6f5 66%, #8dff3f 100%);
+  --sunset: linear-gradient(100deg, #ffb020 0%, #ff6a1a 30%, #ff2e9a 62%, #8a3ffc 100%);
+  --spray-soft: linear-gradient(100deg, rgba(255, 46, 154, 0.18), rgba(138, 63, 252, 0.16) 35%, rgba(39, 214, 245, 0.14) 68%, rgba(141, 255, 63, 0.14));
+  /* Full-strength fills for big colour moments (the emblem's sky and smoke). */
+  --aurora:
+    radial-gradient(60% 80% at 15% 20%, rgba(255, 46, 154, 0.95), transparent 60%),
+    radial-gradient(55% 75% at 85% 25%, rgba(39, 214, 245, 0.85), transparent 60%),
+    radial-gradient(60% 80% at 50% 100%, rgba(141, 255, 63, 0.8), transparent 60%),
+    radial-gradient(70% 90% at 60% 40%, rgba(138, 63, 252, 0.95), transparent 70%),
+    #120622;
+  --sky: linear-gradient(180deg, #0b0416 0%, #2a0a3d 34%, #8a1e6b 58%, #ff6a1a 80%, #ffb020 100%);
+
+  /* Glows */
+  --glow-green: 0 0 0 1px rgba(141, 255, 63, 0.55), 0 12px 48px -12px rgba(141, 255, 63, 0.65);
+  --glow-magenta: 0 20px 80px -30px rgba(255, 46, 154, 0.6);
+  --glow-cyan: 0 20px 80px -30px rgba(39, 214, 245, 0.55);
+  --glow-violet: 0 20px 90px -25px rgba(138, 63, 252, 0.75);
 
   /* Feedback */
-  --ok: var(--neon-400);
+  --ok: var(--green);
   --warn: #ffc857;
   --danger: #ff6b6b;
 
-  /* Typefaces
-     display — trail-sign condensed caps: hero lines, numerals, labels, buttons
-     serif   — editorial headings and pull quotes
-     body    — everything you read at length
-     brush   — one or two words at a time, echoing the emblem's brush wordmark */
-  --font-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
-  --font-serif: "Fraunces Variable", "Iowan Old Style", Georgia, "Times New Roman", serif;
-  --font-body: "Instrument Sans Variable", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-  --font-brush: "Permanent Marker", "Segoe Print", "Bradley Hand", cursive;
+  /* Type */
+  --font-display: "Bricolage Grotesque Variable", "Inter Tight", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Geist Variable", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --font-brush: "Permanent Marker", "Segoe Print", cursive;
 
-  /* Type scale (fluid between a 360px phone and a 1920px desktop) */
   --step--1: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
   --step-0: clamp(1rem, 0.97rem + 0.14vw, 1.0625rem);
-  --step-1: clamp(1.125rem, 1.06rem + 0.3vw, 1.3125rem);
-  --step-2: clamp(1.35rem, 1.2rem + 0.65vw, 1.75rem);
-  --step-3: clamp(1.7rem, 1.4rem + 1.3vw, 2.5rem);
-  --step-4: clamp(2.15rem, 1.6rem + 2.4vw, 3.6rem);
-  --step-5: clamp(2.6rem, 1.7rem + 4vw, 5rem);
-  --step-hero: clamp(2.9rem, 1.2rem + 7.4vw, 7.25rem);
+  --step-1: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+  --step-2: clamp(1.375rem, 1.2rem + 0.8vw, 1.875rem);
+  --step-3: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem);
+  --step-4: clamp(2.25rem, 1.6rem + 3vw, 4.25rem);
+  --step-5: clamp(2.75rem, 1.6rem + 5.2vw, 6rem);
+  --step-hero: clamp(3rem, 1.2rem + 8vw, 8.5rem);
 
   /* Space */
   --space-1: 0.25rem;
@@ -103,26 +82,27 @@
   --space-7: 3rem;
   --space-8: 4rem;
   --space-9: 6rem;
-  --section-y: clamp(4.5rem, 3rem + 7vw, 9.5rem);
+  --section-y: clamp(4.5rem, 2.5rem + 8vw, 10rem);
 
   /* Layout */
-  --page-max: 82.5rem; /* 1320px */
+  --page-max: 82rem;
   --page-narrow: 46rem;
-  --gutter: clamp(1.25rem, 0.6rem + 3.2vw, 4rem);
-  --hdr-h: 4.75rem;
+  --gutter: clamp(1.25rem, 0.6rem + 3vw, 3.5rem);
+  --hdr-h: 4.5rem;
 
   /* Shape */
-  --radius-1: 2px;
-  --radius-2: 4px;
-  --radius-3: 10px;
-  --radius-pill: 999px;
+  --r-xs: 8px;
+  --r-s: 12px;
+  --r-m: 20px;
+  --r-l: 28px;
+  --r-pill: 999px;
 
   /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-1: 160ms;
-  --dur-2: 320ms;
-  --dur-3: 720ms;
+  --dur-2: 300ms;
+  --dur-3: 700ms;
 
   /* Layers */
   --z-header: 50;
@@ -135,6 +115,44 @@
 
 @media (min-width: 900px) {
   :root {
-    --hdr-h: 5.5rem;
+    --hdr-h: 5rem;
   }
+}
+
+/* ── Older names, kept so every page moves to the new system at once ─────
+   New work should use the names above. These map the first system's names
+   onto the new palette and type. */
+:root {
+  --ink-1000: #020203;
+  --ink-950: var(--bg);
+  --ink-900: var(--bg-2);
+  --char-850: var(--surface);
+  --char-800: var(--surface-2);
+  --char-750: var(--surface-3);
+  --char-700: #23232b;
+  --char-600: #2e2e38;
+  --char-500: #3d3d4a;
+  --white: #ffffff;
+  --text-soft: var(--text-2);
+  --text-dim: var(--text-3);
+  --gold-200: #ffd98a;
+  --gold-300: #ffc04d;
+  --gold-400: var(--sun);
+  --gold-500: #e8960f;
+  --gold-600: #b9740a;
+  --gold-metal: var(--sunset);
+  --gold-line: var(--spray);
+  --line-gold: rgba(255, 176, 32, 0.32);
+  --line-strong: var(--line-2);
+  --neon-300: var(--green-2);
+  --neon-400: var(--green);
+  --neon-500: #6cf01f;
+  --neon-glow: var(--glow-green);
+  --sunset-line: var(--spray);
+  --surface-raised: var(--surface-2);
+  --font-serif: var(--font-display);
+  --radius-1: var(--r-xs);
+  --radius-2: var(--r-s);
+  --radius-3: var(--r-m);
+  --radius-pill: var(--r-pill);
 }

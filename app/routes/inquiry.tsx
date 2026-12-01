@@ -7,6 +7,8 @@ import { handleInquiry } from "~/lib/inquiry.server";
 import { INQUIRY_FORMS, INQUIRY_KINDS, isInquiryKind } from "~/lib/inquiries";
 import { pageMeta } from "~/lib/meta";
 
+import "~/styles/pages/contact.css";
+
 /**
  * /inquiry/<kind>: where every inquiry form sends, and a page that shows any
  * one of the four forms by itself.
@@ -39,9 +41,9 @@ export default function InquiryPage({ loaderData, actionData }: Route.ComponentP
   const spec = INQUIRY_FORMS[loaderData.kind];
 
   return (
-    <>
+    <div className="contact-page">
       <PageHero eyebrow="Get in touch" title={spec.title} lede={spec.intro} />
-      <section className="section section--ink">
+      <section className="section section--tight section--ink">
         <div className="container container--narrow">
           <nav className="tabs" aria-label="Choose an inquiry form">
             {INQUIRY_KINDS.map((kind) => (
@@ -61,6 +63,6 @@ export default function InquiryPage({ loaderData, actionData }: Route.ComponentP
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

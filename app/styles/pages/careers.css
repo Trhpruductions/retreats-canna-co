@@ -1,69 +1,178 @@
-/* Careers: a plain statement of status, areas of experience, an intro form. */
+/* Careers: green and magenta. A plain status statement, areas of experience
+   as colour tiles, and an introduction form. Mobile first. */
 
+.careers-page .page-hero {
+  padding-top: calc(var(--hdr-h) + 2rem);
+  padding-bottom: 3rem;
+}
+
+.careers-page .page-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(50% 70% at 10% 10%, rgba(141, 255, 63, 0.3), transparent 70%),
+    radial-gradient(55% 80% at 92% 20%, rgba(255, 46, 154, 0.45), transparent 70%);
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .careers-page .page-hero {
+    padding-top: calc(var(--hdr-h) + 4rem);
+    padding-bottom: 5rem;
+  }
+}
+
+/* The status tile beside (or under) the title. */
 .careers-status {
   display: grid;
-  gap: 0.5rem;
-  align-content: start;
-  padding-block: 1rem;
-  border-top: 1px solid var(--gold-500);
+  gap: 1rem;
+  padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  border-radius: var(--r-l);
+  background: linear-gradient(140deg, #e0168a, #b01aa8 60%, #6a2bdc);
+  color: #fff;
+  box-shadow: var(--glow-magenta);
 }
 
 .careers-status__big {
-  font-size: clamp(3.5rem, 1rem + 10vw, 9rem);
-  line-height: 0.85;
-  color: transparent;
-  -webkit-text-stroke: 1px var(--gold-400);
-  overflow-wrap: anywhere;
-}
-
-.careers-status__brush {
-  font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.5rem);
-  line-height: 1.1;
-  color: var(--gold-300);
-  transform: rotate(-2deg);
-}
-
-.careers-areas {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  border-top: 1px solid var(--line-gold);
-}
-
-@media (min-width: 720px) {
-  .careers-areas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: clamp(2rem, 5vw, 5rem);
-  }
-}
-
-@media (min-width: 1100px) {
-  .careers-areas {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.careers-areas__item {
-  display: grid;
-  gap: 0.5rem;
-  align-content: start;
-  padding-block: 1.75rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.careers-areas__num {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 2.25rem;
-  line-height: 1;
-  color: var(--text-dim);
+  font-size: clamp(2.5rem, 1.6rem + 4vw, 4.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
 }
 
-.careers-areas__item p {
-  max-width: 40ch;
+.careers-status__text {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: var(--step-1);
 }
 
-/* The honeypot field is clipped out of sight; sizing its input keeps tap-target checks honest. */
-.field--trap input {
-  min-height: 2.75rem;
+/* Short honest note. */
+.careers-now {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 900px) {
+  .careers-now {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 4rem;
+    align-items: start;
+  }
+}
+
+.careers-now__text {
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* ── Experience groups: three colour tiles ─────────────────────────────── */
+
+.careers-title {
+  margin-bottom: clamp(1.5rem, 1rem + 2vw, 3rem);
+}
+
+.careers-sub {
+  max-width: 36rem;
+  margin: -1rem 0 2rem;
+  color: var(--text-2);
+  font-size: var(--step-1);
+}
+
+.careers-groups {
+  display: flex;
+  gap: 0.85rem;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 0.25rem var(--gutter) 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: none;
+}
+
+.careers-groups::-webkit-scrollbar {
+  display: none;
+}
+
+.careers-group {
+  flex: none;
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  width: min(84vw, 22rem);
+  padding: 1.5rem;
+  border-radius: var(--r-l);
+  scroll-snap-align: start;
+}
+
+.careers-group__label {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+
+.careers-group__list {
+  display: grid;
+  gap: 1rem;
+}
+
+.careers-area {
+  padding-top: 1rem;
+  border-top: 1px solid currentColor;
+  border-top-color: rgba(128, 128, 128, 0.45);
+}
+
+.careers-area dt {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-1);
+  letter-spacing: -0.02em;
+}
+
+.careers-area dd {
+  margin-top: 0.25rem;
+  line-height: 1.45;
+  opacity: 0.92;
+}
+
+@media (min-width: 900px) {
+  .careers-groups {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .careers-group {
+    width: auto;
+    padding: 2rem;
+  }
+}
+
+/* ── The form ───────────────────────────────────────────────────────────── */
+
+.careers-form__head {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+}
+
+.careers-group--neon {
+  background: linear-gradient(140deg, #b6ff7a, #8dff3f 50%, #4fd12a);
+  color: #050506;
+}
+
+.careers-group--magenta {
+  background: linear-gradient(140deg, #d4147f, #a0109a);
+  color: #fff;
+}
+
+.careers-group--violet {
+  background: linear-gradient(140deg, #7a35ee, #4c18b8);
+  color: #fff;
 }

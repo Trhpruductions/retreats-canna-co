@@ -1,13 +1,13 @@
-// Label / value pairs set like the legend of a survey sheet: what is decided,
-// what is not, what exists today. Used on the company pages wherever the
-// honest answer is "under evaluation". Styles are in ./company.css.
+// Label / value rows with a coloured status dot: what is decided, what is
+// not, what exists today. Used in the company pages' hero widgets wherever
+// the honest answer is "under evaluation". Styles are in ./company.css.
 
 import "./company.css";
 
 export type StatusEntry = {
   label: string;
   value: string;
-  /** "open" draws a hollow gold marker (undecided), "none" a dim one (does not exist), "set" a neon one. */
+  /** "open": hollow amber dot (undecided). "none": grey dot (does not exist). "set": green dot (exists). */
   state?: "open" | "none" | "set";
 };
 

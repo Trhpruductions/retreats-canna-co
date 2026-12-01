@@ -72,7 +72,7 @@ const sections: LegalSectionSpec[] = [
         <p>It is not a store. In particular:</p>
         <ul>
           <li>nothing is sold, offered for sale or delivered through this website;</li>
-          <li>there are no accounts, subscriptions or payments;</li>
+          <li>there are no accounts and no payments;</li>
           <li>
             descriptions of products, cultivation, production and manufacturing describe plans that are still being worked
             out, not things that exist today.

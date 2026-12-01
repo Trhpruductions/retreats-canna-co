@@ -89,7 +89,7 @@ export const MEDIA_KIND_LABELS: Record<MediaKind, string> = {
   background: "Background images",
   graphic: "Website graphics",
   news: "News images",
-  other: "Other",
+  other: "Other and documents (PDF)",
 };
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;

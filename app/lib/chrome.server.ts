@@ -2,7 +2,8 @@
 // passed the age check, the contact details in the footer, the current
 // announcement, and the token every form on the page carries.
 
-import { getPublicSettings, listActiveAnnouncements } from "~/lib/data.server";
+import type { CompanyStatus } from "~/components/StatusStrip";
+import { getCatalogSummary, getPublicSettings, listActiveAnnouncements, listPublishedNews } from "~/lib/data.server";
 import { isAgeVerified } from "~/lib/http.server";
 import { issueFormToken } from "~/lib/security.server";
 import type { Announcement, SocialLink } from "~/lib/types";
@@ -16,13 +17,17 @@ export type SiteChrome = {
   announcement: Announcement | null;
   /** Signed, timed token for the inquiry forms (see lib/security.server.ts). */
   formToken: string;
+  /** The real numbers behind the development-status strip. */
+  status: CompanyStatus;
 };
 
 export async function loadSiteChrome(request: Request): Promise<SiteChrome> {
-  const [settings, announcements, formToken] = await Promise.all([
+  const [settings, announcements, formToken, catalog, latest] = await Promise.all([
     getPublicSettings(),
     listActiveAnnouncements(),
     issueFormToken(),
+    getCatalogSummary(),
+    listPublishedNews(1),
   ]);
   return {
     // The age check asks visitors to agree to the Terms and Privacy Policy, so
@@ -33,5 +38,10 @@ export async function loadSiteChrome(request: Request): Promise<SiteChrome> {
     discordUrl: settings.discordUrl,
     announcement: announcements[0] ?? null,
     formToken,
+    status: {
+      published: catalog.published,
+      planned: catalog.planned,
+      latest: latest[0] ? { title: latest[0].title, slug: latest[0].slug, publishedAt: latest[0].publishedAt } : null,
+    },
   };
 }

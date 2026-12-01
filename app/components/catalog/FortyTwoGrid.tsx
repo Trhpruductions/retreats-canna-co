@@ -1,7 +1,8 @@
-// The planting grid: one numbered plot for each of the 42 planned products.
-// A plot whose product has been published shows its name, links to its page
-// and carries its development-stage colour. The rest stay quiet numbers.
-// When the grid scrolls into view the plots light up in sequence.
+// The 42-slot grid: one plot for each of the 42 planned products, coloured
+// along the emblem's spray (magenta, violet, cyan, green). A plot whose
+// product has been published fills with its colour, shows its name and links
+// to its page. The rest stay glowing numbers. Once in view, a slow wave of
+// light runs across the grid.
 
 import { Link } from "react-router";
 
@@ -19,15 +20,21 @@ type FortyTwoGridProps = {
 
 const two = (n: number) => String(n).padStart(2, "0");
 
+/** The plot's hue, walking the spray from hot magenta (350) to neon green (135). */
+export function plotHue(index: number, count: number = SITE.plannedProducts) {
+  const t = count > 1 ? index / (count - 1) : 0;
+  return Math.round(350 - t * 215);
+}
+
 export function FortyTwoGrid({ products, total = SITE.plannedProducts }: FortyTwoGridProps) {
   const count = Math.max(total, products.length);
   const shown = products.length;
 
   return (
     <div className="plots-frame">
-      <p className="plots-frame__bar">
+      <p className="plots-frame__bar mono">
         <span>
-          Planting grid · Plots 01 to {two(count)}
+          Plots 01–{two(count)}
         </span>
         <span>
           <strong>{shown}</strong> of {count} shown in full
@@ -36,7 +43,7 @@ export function FortyTwoGrid({ products, total = SITE.plannedProducts }: FortyTw
       <ol className="plots" data-reveal="fade" aria-label={`The ${count} planned products, one plot each`}>
         {Array.from({ length: count }, (_, index) => {
           const product = products[index];
-          const style = { "--i": index } as React.CSSProperties;
+          const style = { "--i": index, "--h": plotHue(index, count) } as React.CSSProperties;
           const num = two(index + 1);
 
           if (!product) {

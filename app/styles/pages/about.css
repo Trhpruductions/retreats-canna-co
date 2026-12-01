@@ -1,402 +1,660 @@
-/* About page: who we are, why, mission, values, vision, the roadmap drawn as
-   a climb, and the connection to Retreats. */
+/* /about: who the company is, why, mission, values, vision, roadmap and the
+   Retreats family. Lead colour: the full brand spray. Mobile first. */
 
-.about-heading {
-  margin-top: 1.25rem;
+/* ── Hero: the spray sky behind the mountains, the emblem beside ──────── */
+
+.about-page .scene--band .scene__sky {
+  background:
+    radial-gradient(45% 60% at 12% 30%, rgba(255, 46, 154, 0.55), transparent 70%),
+    radial-gradient(40% 55% at 48% 18%, rgba(138, 63, 252, 0.6), transparent 70%),
+    radial-gradient(40% 55% at 80% 55%, rgba(255, 176, 32, 0.45), transparent 70%),
+    radial-gradient(50% 45% at 70% 95%, rgba(141, 255, 63, 0.3), transparent 70%),
+    linear-gradient(180deg, #050208 0%, #14062a 55%, #2a0b45 100%);
 }
 
-.about-prose {
-  margin-top: 1.75rem;
-  max-width: 60ch;
+.about-page .scene--band::after {
+  background: linear-gradient(180deg, rgba(5, 5, 6, 0.85) 0%, rgba(5, 5, 6, 0.35) 40%, rgba(5, 5, 6, 0.1) 100%);
 }
 
-.section--ink .about-prose,
-.section--char .about-prose {
-  color: var(--text-soft);
+/* Section headlines stay solid white even if an editor adds *emphasis*:
+   the page title and the mission statement are the only gradient text. */
+.about-page :is(.display-m, .display-l):not(.spray):not(.closing__title):not(.page-hero__title) em,
+.about-why__pull em {
+  font-style: normal;
+  background: none;
+  color: inherit;
+  -webkit-text-fill-color: currentColor;
 }
 
-/* ── 01 Who we are ──────────────────────────────────────────────────────── */
+.about-hero__actions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 561px) {
+  .about-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+.about-hero-mark {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+
+.about-hero-mark__halo {
+  position: absolute;
+  inset: 6% 10%;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255, 176, 32, 0.75), transparent 50%),
+    radial-gradient(circle at 25% 40%, rgba(255, 46, 154, 0.7), transparent 55%),
+    radial-gradient(circle at 75% 35%, rgba(39, 214, 245, 0.55), transparent 55%),
+    radial-gradient(circle at 50% 85%, rgba(141, 255, 63, 0.6), transparent 55%),
+    radial-gradient(circle at 50% 50%, rgba(138, 63, 252, 0.8), transparent 65%);
+  filter: blur(50px);
+  opacity: 0.85;
+  animation: about-breathe 9s ease-in-out infinite alternate;
+}
+
+@keyframes about-breathe {
+  to {
+    transform: scale(1.08) rotate(10deg);
+    opacity: 1;
+  }
+}
+
+.about-hero-mark__emblem {
+  width: min(100%, 26rem);
+}
+
+@media (min-width: 1024px) {
+  .about-hero-mark__emblem {
+    width: min(100%, 34rem);
+  }
+}
+
+/* ── Who we are: copy beside a drawn sunrise ──────────────────────────── */
 
 .about-who {
   display: grid;
-  gap: clamp(2.5rem, 1rem + 6vw, 6rem);
+  gap: clamp(2.5rem, 1.5rem + 4vw, 5rem);
   align-items: center;
 }
 
-.about-who__mark {
-  position: relative;
+.about-copy {
   display: grid;
-  justify-items: center;
   gap: 1.25rem;
+}
+
+.about-copy p {
+  max-width: 36rem;
+  color: var(--text-2);
+  font-size: var(--step-1);
+  line-height: 1.55;
+}
+
+.about-copy p + p {
+  font-size: var(--step-0);
+}
+
+/* The emblem's sun rising behind its pine ridges. */
+.about-sunrise {
+  position: relative;
   isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 5 / 4;
+  border-radius: var(--r-l);
+  background: linear-gradient(180deg, #12051f 0%, #3a0f3a 35%, #b43a2a 68%, #ff8a1a 88%, #ffc247 100%);
 }
 
-/* Sunset light on the wall behind the emblem. Light only. */
-.about-who__halo {
+.about-sunrise__sun {
   position: absolute;
-  inset: 4% 6% 14%;
+  left: 50%;
+  bottom: 18%;
   z-index: -1;
-  background:
-    radial-gradient(closest-side, rgba(255, 46, 154, 0.2), transparent 72%),
-    radial-gradient(closest-side at 62% 58%, rgba(138, 63, 252, 0.2), transparent 70%);
-  filter: blur(36px);
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #fff6c2 0%, #ffd23f 35%, #ffb020 60%, #ff6a1a 100%);
+  box-shadow: 0 0 80px 20px rgba(255, 176, 32, 0.55), 0 0 160px 60px rgba(255, 106, 26, 0.35);
+  transform: translateX(-50%);
+  animation: about-rise 10s var(--ease-out) infinite alternate;
 }
 
-.about-who__emblem {
-  width: min(100%, 35rem);
-  height: auto;
+@keyframes about-rise {
+  from {
+    transform: translate(-50%, 10%);
+  }
+
+  to {
+    transform: translate(-50%, -4%);
+  }
 }
 
-.about-who__caption {
-  text-align: center;
+.about-sunrise__ridges {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 62%;
 }
 
-@media (min-width: 1000px) {
+.about-sunrise__far {
+  fill: #1f6b2a;
+}
+
+.about-sunrise__mid {
+  fill: #12401c;
+}
+
+.about-sunrise__near {
+  fill: #07170b;
+}
+
+@media (min-width: 900px) {
   .about-who {
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   }
 }
 
-/* ── 02 Why we were established ─────────────────────────────────────────── */
+/* ── Motto ticker on a spray fill ──────────────────────────────────────── */
+
+.about-marquee {
+  background: var(--spray);
+  border: 0;
+  mask-image: none;
+  padding-block: 1.25rem;
+}
+
+.about-marquee .marquee__item {
+  color: #050506;
+}
+
+.about-marquee .marquee__item::after {
+  background: #050506;
+}
+
+/* ── Why: a big line beside two tiles ──────────────────────────────────── */
 
 .about-why {
   display: grid;
-  gap: clamp(2rem, 1rem + 4vw, 4rem);
+  gap: clamp(2rem, 1.2rem + 3vw, 4rem);
 }
 
-.about-why__head {
-  max-width: 56rem;
+.about-why__title {
+  max-width: 10ch;
+}
+
+.about-why__tiles {
+  display: grid;
+  gap: 0.9rem;
 }
 
 .about-why__body {
   display: grid;
-  gap: clamp(2rem, 1rem + 4vw, 5rem);
+  gap: 1rem;
+  color: var(--text-2);
 }
 
-.about-why__body .about-prose {
-  margin-top: 0;
+.about-why__body p:first-child {
+  color: var(--text);
+  font-size: var(--step-1);
+  line-height: 1.5;
 }
 
 .about-why__pull {
-  padding-left: clamp(1.25rem, 1rem + 1vw, 2rem);
-  border-left: 1px solid var(--gold-400);
-  max-width: 18ch;
+  display: flex;
+  align-items: flex-end;
+  min-height: 13rem;
+}
+
+.about-why__pull p {
+  font-family: var(--font-display);
+  font-weight: 750;
+  font-size: var(--step-3);
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  text-wrap: balance;
+  color: #fff;
 }
 
 @media (min-width: 900px) {
-  .about-why__body {
-    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-    align-items: end;
-    margin-left: clamp(0rem, -6rem + 12vw, 8.5rem);
+  .about-why {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+  }
+
+  .about-why__tiles {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 
-/* ── 03 Our mission ─────────────────────────────────────────────────────── */
+/* ── Mission: one sentence, in the spray ──────────────────────────────── */
+
+.about-mission {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+
+.about-mission::before {
+  content: "";
+  position: absolute;
+  inset: 10% -10%;
+  z-index: -1;
+  background:
+    radial-gradient(35% 45% at 20% 50%, rgba(255, 46, 154, 0.22), transparent 70%),
+    radial-gradient(35% 45% at 80% 50%, rgba(39, 214, 245, 0.18), transparent 70%);
+}
 
 .about-mission__inner {
   display: grid;
-  justify-items: center;
-  text-align: center;
-}
-
-.about-mission__rule {
-  width: min(100%, 22rem);
-  margin-top: 2rem;
+  gap: 1.5rem;
+  justify-items: start;
 }
 
 .about-mission__statement {
-  margin-top: clamp(2rem, 1.5rem + 2vw, 3.5rem);
-  max-width: 24em;
-  font-family: var(--font-serif);
-  font-weight: 400;
+  max-width: 22ch;
   font-size: var(--step-3);
-  font-variation-settings: "opsz" 72;
-  line-height: 1.22;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
-  color: var(--text);
+  line-height: 1.05;
 }
 
 .about-mission__body {
-  margin-top: 2rem;
-  max-width: 40rem;
-  color: var(--text-soft);
-}
-
-.about-mission__body p + p {
-  margin-top: 1em;
-}
-
-/* ── 05 Our vision ──────────────────────────────────────────────────────── */
-
-.about-vision {
-  display: grid;
-  gap: clamp(2.5rem, 1rem + 6vw, 6rem);
-  align-items: center;
-}
-
-.about-vision__line {
-  display: grid;
-  font-size: clamp(2.4rem, 1.2rem + 5.2vw, 5.25rem);
-  line-height: 0.95;
-}
-
-/* The one number the site is allowed: 42, in neon. */
-.about-vision__num {
-  font-size: 3.4em;
-  line-height: 0.8;
-  letter-spacing: -0.02em;
-  color: var(--neon-400);
-  margin-bottom: 0.08em;
-}
-
-@media (min-width: 1000px) {
-  .about-vision {
-    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-  }
-
-  .about-vision__line {
-    justify-self: end;
-  }
-}
-
-/* ── 06 Roadmap ─────────────────────────────────────────────────────────── */
-
-.about-trail__map {
-  display: none;
-}
-
-.about-trail__stages {
-  display: grid;
-}
-
-.about-trail__stage {
-  position: relative;
-  padding: 0 0 2.25rem 3.75rem;
-}
-
-/* On phones the trail runs down the left edge through each stage number. */
-.about-trail__stage::before {
-  content: "";
-  position: absolute;
-  left: calc(1.25rem - 0.5px);
-  top: 2.5rem;
-  bottom: 0;
-  width: 1px;
-  background: repeating-linear-gradient(180deg, var(--gold-400) 0 6px, transparent 6px 12px);
-}
-
-.about-trail__stage:last-child {
-  padding-bottom: 0;
-}
-
-.about-trail__stage:last-child::before {
-  display: none;
-}
-
-.about-trail__num,
-.about-trail__marker {
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 1px solid var(--gold-400);
-  border-radius: 50%;
-  background: var(--char-850);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
-  color: var(--gold-300);
-}
-
-.about-trail__num {
-  position: absolute;
-  left: 0;
-  top: 0;
-}
-
-.about-trail__name {
-  margin-top: 0.4rem;
-}
-
-.about-trail__text {
-  margin-top: 0.6rem;
-  max-width: 34ch;
-  color: var(--text-soft);
+  max-width: 34rem;
+  color: var(--text-2);
+  font-size: var(--step-1);
 }
 
 @media (min-width: 900px) {
-  .about-trail__map {
-    position: relative;
-    display: block;
-    height: clamp(16rem, 8rem + 16vw, 24rem);
-    border-bottom: 1px solid var(--line-strong);
-    background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 25%;
+  .about-mission__inner {
+    justify-items: center;
+    text-align: center;
   }
 
-  .about-trail__svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .about-trail__line {
-    stroke: var(--gold-400);
-    stroke-width: 1.5;
-    stroke-dasharray: 7 6;
-  }
-
-  .about-trail__marker {
-    position: absolute;
-    transform: translate(-50%, -50%);
-  }
-
-  .about-trail__today {
-    position: absolute;
-    left: 6%;
-    top: 86%;
-  }
-
-  .about-trail__today-dot {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 0.8rem;
-    height: 0.8rem;
-    border-radius: 50%;
-    background: var(--neon-400);
-    box-shadow: 0 0 0 5px rgba(141, 255, 63, 0.16);
-    transform: translate(-50%, -50%);
-  }
-
-  .about-trail__today-label {
-    position: absolute;
-    left: -0.6rem;
-    bottom: 0.9rem;
-    font-size: 1.5rem;
-    line-height: 1;
-    color: var(--neon-400);
-    transform: rotate(-5deg);
-    white-space: nowrap;
-  }
-
-  .about-trail__legend {
-    position: absolute;
-    right: 0;
-    bottom: 0.85rem;
-  }
-
-  .about-trail__stages {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(1.5rem, 0.5rem + 2.5vw, 3rem);
-    margin-top: 2.25rem;
-  }
-
-  .about-trail__stage {
-    padding: 0;
-  }
-
-  .about-trail__stage::before {
-    display: none;
-  }
-
-  .about-trail__num {
-    position: static;
-    margin-bottom: 1.1rem;
+  .about-mission__statement {
+    max-width: 24ch;
+    font-size: var(--step-4);
   }
 }
 
-/* ── 07 Our connection to Retreats ──────────────────────────────────────── */
+/* ── Values: word-led colour tiles ────────────────────────────────────── */
+
+.about-value {
+  display: grid;
+  align-content: end;
+  gap: 0.6rem;
+  min-height: 13rem;
+}
+
+.about-value__name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--step-3);
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.about-value__text {
+  max-width: 24rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.about-value:not(.tile--neon):not(.tile--magenta):not(.tile--violet):not(.about-value--sun) .about-value__text {
+  color: var(--text-2);
+}
+
+/* The emblem's sun as a fill, light enough to keep dark text readable. */
+.about-value--sun {
+  background: linear-gradient(140deg, #ffd23f 0%, #ffb020 45%, #ff8a1a 100%);
+  border-color: transparent;
+  color: #050506;
+}
+
+/* ── Vision: the big number ────────────────────────────────────────────── */
+
+.about-vision {
+  display: grid;
+  gap: clamp(2rem, 1rem + 4vw, 5rem);
+  align-items: center;
+}
+
+.about-vision__figure {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.about-vision__figure::before {
+  content: "";
+  position: absolute;
+  inset: 0 20% 30% 0;
+  z-index: -1;
+  background:
+    radial-gradient(closest-side at 40% 50%, rgba(141, 255, 63, 0.4), transparent),
+    radial-gradient(closest-side at 70% 80%, rgba(255, 176, 32, 0.3), transparent);
+  filter: blur(30px);
+}
+
+.about-vision__num {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(9rem, 4rem + 22vw, 20rem);
+  line-height: 0.78;
+  letter-spacing: -0.06em;
+  color: var(--green);
+  text-shadow: 0 0 60px rgba(141, 255, 63, 0.45);
+}
+
+.about-vision__words {
+  display: grid;
+  font-family: var(--font-display);
+  font-weight: 750;
+  font-size: var(--step-3);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.about-vision__sun {
+  color: var(--sun);
+}
+
+.about-vision__copy {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.about-vision__copy p {
+  max-width: 34rem;
+  color: var(--text-2);
+}
+
+.about-vision__copy p:first-of-type {
+  color: var(--text);
+  font-size: var(--step-1);
+  line-height: 1.5;
+}
+
+@media (min-width: 900px) {
+  .about-vision {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+}
+
+/* ── Roadmap: a progress track, sun to green ───────────────────────────── */
+
+.about-road {
+  position: relative;
+  padding-left: 2rem;
+}
+
+/* The track: a faint rail with a lit spark at "today". */
+.about-road::before {
+  content: "";
+  position: absolute;
+  left: 0.55rem;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 3px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(180deg, var(--sun), rgba(255, 255, 255, 0.1) 12%, rgba(255, 255, 255, 0.1));
+}
+
+.about-road__today {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  margin-bottom: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--sun);
+}
+
+.about-road__today::before {
+  content: "";
+  position: absolute;
+  left: -1.95rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 0 5px rgba(255, 176, 32, 0.2), 0 0 22px rgba(255, 176, 32, 0.9);
+  animation: co-pulse 2.4s ease-in-out infinite;
+}
+
+.about-page .about-road__stages {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.about-stage {
+  --stage-c: var(--sun);
+  position: relative;
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.25rem 1.35rem 1.4rem;
+  border-radius: var(--r-m);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.about-stage::before {
+  content: "";
+  position: absolute;
+  left: -1.78rem;
+  top: 1.55rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  border: 2px solid var(--stage-c);
+  background: var(--bg);
+}
+
+.about-stage__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.about-stage__step {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--stage-c);
+}
+
+.about-stage__name {
+  font-family: var(--font-display);
+  font-weight: 750;
+  font-size: var(--step-2);
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+
+.about-stage__text {
+  color: var(--text-2);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.about-stage:nth-child(2) {
+  --stage-c: #ff8a1a;
+}
+
+.about-stage:nth-child(3) {
+  --stage-c: #b6e23a;
+}
+
+.about-stage:nth-child(4) {
+  --stage-c: var(--green);
+}
+
+/* Desktop: the rail runs across above the cards. "Today" sits above the rail
+   at the far left; each stage's dot sits on the rail at its card's centre. */
+@media (min-width: 900px) {
+  .about-road {
+    padding-left: 0;
+  }
+
+  .about-road::before {
+    left: 0;
+    right: 0;
+    top: 3.1rem;
+    bottom: auto;
+    width: auto;
+    height: 3px;
+    background: linear-gradient(90deg, var(--sun), rgba(255, 255, 255, 0.1) 8%, rgba(255, 255, 255, 0.1));
+  }
+
+  .about-road__today {
+    min-height: 2rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .about-road__today::before {
+    left: 0;
+    top: calc(100% + 0.5rem);
+  }
+
+  .about-page .about-road__stages {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .about-stage::before {
+    left: 50%;
+    top: -1.85rem;
+    transform: translateX(-50%);
+  }
+}
+
+/* ── The Retreats family: two brands, one community ────────────────────── */
 
 .about-family {
   display: grid;
-  gap: clamp(2.5rem, 1rem + 6vw, 6rem);
+  gap: clamp(2.5rem, 1.5rem + 4vw, 5rem);
+  align-items: center;
 }
 
-.about-family__link {
-  margin-top: 2rem;
+.about-family__copy {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+
+.about-family__copy p {
+  max-width: 34rem;
+  color: var(--text-2);
+  font-size: var(--step-1);
+  line-height: 1.55;
 }
 
 .about-family__pair {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-2);
+  gap: 0.75rem;
 }
 
-.about-family__brand {
-  padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+.about-brand {
+  display: grid;
+  gap: 1.25rem;
+  min-height: 14rem;
+  align-content: space-between;
 }
 
-.about-family__brand--here {
-  background: var(--surface-raised);
+.about-brand__role {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
-.about-family__name {
-  margin-top: 0.6rem;
-  font-size: var(--step-2);
+.about-brand__name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--step-3);
+  letter-spacing: -0.035em;
+  line-height: 1;
 }
 
-.about-family__brand--here .about-family__name {
-  color: var(--gold-300);
+.about-brand__focus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
 
-.about-family__focus {
-  margin-top: 1.25rem;
-  border-top: 1px solid var(--line);
+.about-brand__focus li {
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--r-pill);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
-.about-family__focus li {
-  padding-block: 0.7rem;
-  border-bottom: 1px solid var(--line);
-  color: var(--text-soft);
-  line-height: 1.4;
+.about-brand.tile--violet .about-brand__focus li {
+  background: rgba(255, 255, 255, 0.16);
 }
 
-/* The gold thread that joins the two brands. */
-.about-family__join {
-  height: 1px;
-  background: var(--gold-line);
+.about-brand.tile--neon .about-brand__focus li {
+  background: rgba(5, 5, 6, 0.1);
+}
+
+.about-family__plus {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--line-2);
+  color: var(--text);
+  transform: translate(-50%, -50%);
+}
+
+.about-family__plus svg {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .about-family__line {
   grid-column: 1 / -1;
-  padding: 1.1rem clamp(1.5rem, 1rem + 2vw, 2.5rem);
-  border-top: 1px solid var(--line-strong);
+  margin-top: 0.75rem;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: var(--step-1);
-  line-height: 1.3;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text);
+  font-size: var(--step-2);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .about-family__line .brush {
-  margin-left: 0.3em;
-  font-size: 1.15em;
-  letter-spacing: 0.01em;
-  color: var(--gold-300);
-  white-space: nowrap;
+  display: inline-block;
+  color: var(--green);
+  font-size: 1.1em;
+  transform: rotate(-2deg);
 }
 
 @media (min-width: 640px) {
   .about-family__pair {
-    grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
-  }
-
-  .about-family__join {
-    height: auto;
-    background: linear-gradient(180deg, transparent, var(--gold-400) 20%, var(--gold-300) 50%, var(--gold-400) 80%, transparent);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 1000px) {
+@media (min-width: 1100px) {
   .about-family {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    align-items: center;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   }
 }
+
+/* The brand world, as concept art */
+.about-world { display: grid; gap: clamp(24px, 3vw, 36px); }

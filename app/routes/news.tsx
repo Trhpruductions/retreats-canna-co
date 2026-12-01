@@ -1,15 +1,17 @@
-// News & Updates: the list of published posts, newest first as a lead item,
-// with plain-link category filters (no JavaScript needed).
+// News & Updates: the newest post as a feature, the rest as a colourful card
+// grid, with plain-link category filters (no JavaScript needed).
 
 import { Link } from "react-router";
 import { ArrowUpRight } from "lucide-react";
 
 import type { Route } from "./+types/news";
-import { ClosingCta, PageHero, SectionHeading } from "~/components/blocks";
+import { PageHero } from "~/components/blocks";
+import { NewsCategories } from "~/components/news/NewsCategories";
+import { NewsCard } from "~/components/news/NewsCard";
 import { NewsCover } from "~/components/news/NewsCover";
 import { listPublishedNews } from "~/lib/data.server";
 import { pageMeta } from "~/lib/meta";
-import { NEWS_CATEGORIES, NEWS_CATEGORY_LABELS, formatDate, type NewsCategory, type NewsPost } from "~/lib/types";
+import { NEWS_CATEGORIES, NEWS_CATEGORY_LABELS, formatDate, type NewsCategory } from "~/lib/types";
 
 import "~/styles/pages/news.css";
 
@@ -18,7 +20,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   const category = (NEWS_CATEGORIES as readonly string[]).includes(param ?? "") ? (param as NewsCategory) : null;
   const all = await listPublishedNews();
   const posts = category ? all.filter((p) => p.category === category) : all;
-  return { posts, category, total: all.length };
+  const counts = Object.fromEntries(NEWS_CATEGORIES.map((c) => [c, all.filter((p) => p.category === c).length])) as Record<NewsCategory, number>;
+  return { posts, category, total: all.length, counts, newest: all[0]?.publishedAt ?? null };
 }
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -31,61 +34,65 @@ export function meta({ matches }: Route.MetaArgs) {
   });
 }
 
-function PostMeta({ post }: { post: NewsPost }) {
-  return (
-    <p className="news-meta">
-      <span className="news-meta__cat">{NEWS_CATEGORY_LABELS[post.category]}</span>
-      <time dateTime={post.publishedAt ?? undefined}>{formatDate(post.publishedAt)}</time>
-    </p>
-  );
-}
-
 export default function News({ loaderData }: Route.ComponentProps) {
-  const { posts, category, total } = loaderData;
+  const { posts, category, total, counts, newest } = loaderData;
   const [lead, ...rest] = posts;
+  const newestPost = lead ?? null;
 
   return (
-    <>
+    <div className="news-page">
       <PageHero
         eyebrow="News & updates"
         title="What we are *building,* and when."
-        lede="Business announcements, website development, product development news, partnerships, community updates and company milestones. Posted here as they happen, in plain words."
+        lede="Announcements and progress, posted here as they happen, in plain words."
+        aside={
+          newestPost ? (
+            <Link to={`/news/${newestPost.slug}`} className="news-hero-visual" tabIndex={-1} aria-hidden="true">
+              <NewsCover post={newestPost} size="lead" />
+            </Link>
+          ) : undefined
+        }
       />
 
-      <section className="section section--ink" aria-labelledby="news-list-title">
+      <section className="section section--tight section--ink news-section" aria-labelledby="news-list-title">
         <div className="container">
-          <SectionHeading num="01" eyebrow="The latest" title="Posts, *newest first*" id="news-list-title" />
+          <h2 id="news-list-title" className="visually-hidden">
+            All updates
+          </h2>
 
-          <nav className="news-filter" aria-label="Filter updates by category">
-            <Link to="/news" className="news-filter__link" aria-current={category ? undefined : "true"} preventScrollReset>
-              All
-            </Link>
-            {NEWS_CATEGORIES.map((c) => (
-              <Link
-                key={c}
-                to={`/news?category=${c}`}
-                className="news-filter__link"
-                aria-current={category === c ? "true" : undefined}
-                preventScrollReset
-              >
-                {NEWS_CATEGORY_LABELS[c]}
+          {total > 0 ? (
+            <nav className="news-filter" aria-label="Filter updates by category">
+              <Link to="/news" className="news-filter__link" aria-current={category ? undefined : "true"} preventScrollReset>
+                All
+                <span className="news-filter__count">{total}</span>
               </Link>
-            ))}
-          </nav>
+              {NEWS_CATEGORIES.filter((c) => counts[c] > 0 || category === c).map((c) => (
+                <Link
+                  key={c}
+                  to={`/news?category=${c}`}
+                  className="news-filter__link"
+                  aria-current={category === c ? "true" : undefined}
+                  preventScrollReset
+                >
+                  {NEWS_CATEGORY_LABELS[c]}
+                  <span className="news-filter__count">{counts[c]}</span>
+                </Link>
+              ))}
+            </nav>
+          ) : null}
 
           {lead ? (
-            <article className="news-lead" data-reveal>
-              <Link to={`/news/${lead.slug}`} className="news-lead__cover" tabIndex={-1} aria-hidden="true">
-                <NewsCover post={lead} size="lead" />
-              </Link>
+            <article className="news-lead news-lead--text" data-reveal>
               <div className="news-lead__body">
-                <p className="news-lead__flag brush">{category ? "Latest in this category" : "Newest"}</p>
-                <PostMeta post={lead} />
-                <h3 className="h-serif h-serif--sm news-lead__title">
+                <p className="news-meta">
+                  <span className="news-meta__cat">{NEWS_CATEGORY_LABELS[lead.category]}</span>
+                  <time dateTime={lead.publishedAt ?? undefined}>{formatDate(lead.publishedAt)}</time>
+                </p>
+                <h3 className="display-m news-lead__title">
                   <Link to={`/news/${lead.slug}`}>{lead.title}</Link>
                 </h3>
                 <p className="news-lead__excerpt">{lead.excerpt}</p>
-                <Link to={`/news/${lead.slug}`} className="link-arrow">
+                <Link to={`/news/${lead.slug}`} className="btn btn--neon">
                   Read the update
                   <ArrowUpRight aria-hidden="true" />
                 </Link>
@@ -93,7 +100,7 @@ export default function News({ loaderData }: Route.ComponentProps) {
             </article>
           ) : (
             <div className="news-empty" data-reveal>
-              <p className="h-card">
+              <p className="title">
                 {category ? `Nothing posted under "${NEWS_CATEGORY_LABELS[category]}" yet.` : "Nothing has been posted yet."}
               </p>
               <p className="muted">
@@ -102,7 +109,7 @@ export default function News({ loaderData }: Route.ComponentProps) {
                   : "Updates will appear here as the company has news to share."}
               </p>
               {category ? (
-                <Link to="/news" className="link-arrow" preventScrollReset>
+                <Link to="/news" className="btn btn--glass" preventScrollReset>
                   Show all updates
                 </Link>
               ) : null}
@@ -110,37 +117,27 @@ export default function News({ loaderData }: Route.ComponentProps) {
           )}
 
           {rest.length ? (
-            <ol className="news-list" aria-label="Earlier updates">
+            <div className="news-grid" role="list" aria-label="Earlier updates">
               {rest.map((post, i) => (
-                <li
-                  key={post.id}
-                  className="news-item"
-                  data-reveal
-                  style={{ "--reveal-i": Math.min(i, 4) } as React.CSSProperties}
-                >
-                  <Link to={`/news/${post.slug}`} className="news-item__cover" tabIndex={-1} aria-hidden="true">
-                    <NewsCover post={post} />
-                  </Link>
-                  <div className="news-item__body">
-                    <PostMeta post={post} />
-                    <h3 className="h-card news-item__title">
-                      <Link to={`/news/${post.slug}`}>{post.title}</Link>
-                    </h3>
-                    <p className="news-item__excerpt">{post.excerpt}</p>
-                  </div>
-                </li>
+                <div key={post.id} role="listitem" className="news-grid__cell">
+                  <NewsCard post={post} index={i} />
+                </div>
               ))}
-            </ol>
+            </div>
           ) : null}
         </div>
       </section>
 
-      <ClosingCta
-        title="Have news or an idea *to share?*"
-        text="Tell us who you are and what you are working on. Every message reaches the people building the company."
-        primary={{ label: "Get in touch", to: "/contact" }}
-        secondary={{ label: "Join the community", to: "/community" }}
-      />
-    </>
+      {total > 0 ? (
+        <section className="section section--tight section--char" aria-labelledby="news-cats-title">
+          <div className="container">
+            <h2 id="news-cats-title" className="display-m news-cats-block__title" data-reveal>
+              Browse by topic
+            </h2>
+            <NewsCategories counts={counts} />
+          </div>
+        </section>
+      ) : null}
+    </div>
   );
 }

@@ -3,7 +3,7 @@
 import { data, Form, Link, redirect, useSearchParams } from "react-router";
 
 import type { Route } from "./+types/product-edit";
-import { MediaPicker } from "~/components/admin/MediaPicker";
+import { DocumentPicker, MediaPicker } from "~/components/admin/MediaPicker";
 import { ActionButton, AdminPage, Checkbox, FormMessages, Panel, SaveButton, SelectField, TextArea, TextField } from "~/components/admin/ui";
 import { complianceWarnings, idOrNull, int, str, bool } from "~/lib/admin/forms";
 import { can } from "~/lib/admin/labels";
@@ -11,7 +11,7 @@ import { deleteProduct, getProductAdmin, listCategoriesAdmin, saveProduct } from
 import { listMedia } from "~/lib/admin/media.server";
 import { getSettings } from "~/lib/admin/settings.server";
 import { actorFrom } from "~/lib/auth.server";
-import { AVAILABILITIES, AVAILABILITY_LABELS, DEV_STATUS_LABELS, DEV_STATUS_NOTES, DEV_STATUSES } from "~/lib/types";
+import { AVAILABILITIES, AVAILABILITY_LABELS, DEV_STATUS_LABELS, DEV_STATUS_NOTES, DEV_STATUSES, STRAIN_TYPE_LABELS, STRAIN_TYPES } from "~/lib/types";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
   const user = actorFrom(context);
@@ -23,10 +23,13 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   return {
     product,
     categories: categories.map((c) => ({ value: c.id, label: c.name })),
-    images: media.map((m) => ({ id: m.id, url: m.url, filename: m.filename, alt: m.alt })),
+    images: media.filter((m) => m.contentType.startsWith("image/")).map((m) => ({ id: m.id, url: m.url, filename: m.filename, alt: m.alt })),
+    documents: media
+      .filter((m) => m.contentType === "application/pdf")
+      .map((m) => ({ id: m.id, url: m.url, filename: m.filename, size: m.size })),
     salesAuthorized: settings.sales_authorized === "true",
     canWrite: can(user, "content.write"),
-    warnings: product ? complianceWarnings(product.name, product.summary, product.description, product.additionalInfo) : [],
+    warnings: product ? complianceWarnings(product.name, product.summary, product.description, product.additionalInfo, product.format, product.netQuantity, product.coaLabel) : [],
   };
 }
 
@@ -49,6 +52,11 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     additionalInfo: str(form, "additionalInfo"),
     imageMediaId: idOrNull(form.get("imageMediaId")),
     imageAlt: str(form, "imageAlt"),
+    format: str(form, "format"),
+    netQuantity: str(form, "netQuantity"),
+    strainType: str(form, "strainType"),
+    coaMediaId: idOrNull(form.get("coaMediaId")),
+    coaLabel: str(form, "coaLabel"),
     devStatus: str(form, "devStatus"),
     availability: str(form, "availability"),
     sortOrder: int(form, "sortOrder"),
@@ -59,7 +67,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 }
 
 export default function ProductEdit({ loaderData, actionData }: Route.ComponentProps) {
-  const { product, categories, images, salesAuthorized, canWrite, warnings } = loaderData;
+  const { product, categories, images, documents, salesAuthorized, canWrite, warnings } = loaderData;
   const errors = actionData?.errors;
   const [params] = useSearchParams();
 
@@ -100,6 +108,36 @@ export default function ProductEdit({ loaderData, actionData }: Route.ComponentP
               <TextArea name="summary" label="Summary" rows={2} defaultValue={product?.summary} errors={errors} maxLength={300} help="One or two sentences for product cards." />
               <TextArea name="description" label="Description" rows={8} defaultValue={product?.description} errors={errors} help="A blank line starts a new paragraph." />
               <TextArea name="additionalInfo" label="Additional information" rows={4} defaultValue={product?.additionalInfo} errors={errors} />
+            </div>
+          </Panel>
+          <Panel title="Product details">
+            <div className="adm-form">
+              <div className="adm-grid adm-grid--2">
+                <TextField name="format" label="Format" defaultValue={product?.format} errors={errors} maxLength={60} help="For example Pre-roll. Shown only when filled in." />
+                <TextField name="netQuantity" label="Net quantity or size" defaultValue={product?.netQuantity} errors={errors} maxLength={40} help="As it will be labelled, for example 1 g. Shown only when filled in." />
+              </div>
+              <SelectField
+                name="strainType"
+                label="Strain type"
+                defaultValue={product?.strainType ?? ""}
+                options={STRAIN_TYPES.map((t) => ({ value: t, label: STRAIN_TYPE_LABELS[t] }))}
+                emptyLabel="Not set"
+                errors={errors}
+                help="A classification label only. Shown only when set."
+              />
+            </div>
+          </Panel>
+          <Panel title="Lab report">
+            <div className="adm-form">
+              <DocumentPicker name="coaMediaId" label="Lab report (PDF)" documents={documents} selected={product?.coaMediaId ?? null} error={errors?.coaMediaId} />
+              <TextField
+                name="coaLabel"
+                label="Lab report label"
+                defaultValue={product?.coaLabel}
+                errors={errors}
+                maxLength={80}
+                help="What the report covers, for example Batch A-001. Required when a lab report is chosen. Visitors see a link to the PDF with this label."
+              />
             </div>
           </Panel>
           <Panel title="Image">

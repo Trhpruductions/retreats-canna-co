@@ -1,10 +1,10 @@
-// Homepage section 08: the three newest published news posts as a dated
-// ledger, or a plain line when nothing has been published yet.
+// Homepage "Latest updates": the three newest published posts as cards (a
+// swipeable row on phones), or one plain line when nothing is published yet.
 
 import { Link } from "react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 
-import { Paragraphs, SectionHeading } from "~/components/blocks";
+import { Paragraphs, RichLine } from "~/components/blocks";
 import type { HomeContent } from "~/content/home";
 import { formatDate, NEWS_CATEGORY_LABELS, type NewsPost } from "~/lib/types";
 
@@ -12,37 +12,41 @@ export type UpdateItem = Pick<NewsPost, "slug" | "title" | "category" | "excerpt
 
 export function Updates({ c, posts }: { c: HomeContent; posts: UpdateItem[] }) {
   return (
-    <section id="updates" className="section section--char home-news" aria-labelledby="updates-title">
+    <section id="updates" className="section home-news" aria-labelledby="updates-title">
       <div className="container">
-        <div className="home-news__top">
-          <SectionHeading num="08" eyebrow="Latest updates" title={c.updatesTitle} lede={c.updatesLede} id="updates-title" />
-          <Link to="/news" className="link-arrow home-news__all" viewTransition data-reveal="fade">
-            All news and updates
+        <div className="home-news__head">
+          <div>
+            <h2 id="updates-title" className="display-m home-news__title" data-reveal>
+              <RichLine text={c.updatesTitle} />
+            </h2>
+            <Paragraphs text={c.updatesLede} className="lead home-news__lede" />
+          </div>
+          <Link to="/news" className="btn btn--glass btn--sm home-news__all" viewTransition>
+            All news
             <ArrowRight aria-hidden="true" />
           </Link>
         </div>
 
         {posts.length === 0 ? (
-          <div className="home-news__empty" data-reveal>
-            <Paragraphs text={c.updatesEmpty} className="lede" />
+          <div className="glass home-news__empty" data-reveal>
+            <span className="home-news__pulse" aria-hidden="true" />
+            <Paragraphs text={c.updatesEmpty} />
           </div>
         ) : (
-          <ol className="home-ledger">
+          <ol className="home-news__list">
             {posts.map((post, i) => (
-              <li key={post.slug} className="home-ledger__row" data-reveal style={{ "--reveal-i": i } as React.CSSProperties}>
-                <p className="home-ledger__meta">
+              <li key={post.slug} className="tile home-news__card" data-reveal style={{ "--reveal-i": i } as React.CSSProperties}>
+                <p className="mono home-news__meta">
+                  <span className="home-news__cat">{NEWS_CATEGORY_LABELS[post.category]}</span>
                   {post.publishedAt ? <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time> : null}
-                  <span className="home-ledger__category">{NEWS_CATEGORY_LABELS[post.category]}</span>
                 </p>
-                <div className="home-ledger__main">
-                  <h3 className="h-card home-ledger__title">
-                    <Link to={`/news/${post.slug}`} className="home-ledger__link" viewTransition>
-                      {post.title}
-                    </Link>
-                  </h3>
-                  {post.excerpt ? <p className="home-ledger__excerpt">{post.excerpt}</p> : null}
-                </div>
-                <ArrowRight className="home-ledger__arrow" aria-hidden="true" />
+                <h3 className="home-news__card-title">
+                  <Link to={`/news/${post.slug}`} className="home-news__link" viewTransition>
+                    {post.title}
+                  </Link>
+                </h3>
+                {post.excerpt ? <p className="home-news__excerpt">{post.excerpt}</p> : null}
+                <ArrowUpRight className="home-news__arrow" aria-hidden="true" />
               </li>
             ))}
           </ol>

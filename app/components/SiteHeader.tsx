@@ -85,12 +85,13 @@ export function SiteHeader() {
   return (
     <header ref={headerRef} className="hdr" data-scrolled={scrolled || menuOpen ? "true" : "false"}>
       <div className="hdr__inner container">
-        <Link to="/" className="brand" aria-label={`${SITE.name} home`} viewTransition>
+        <Link to="/" className="brand" viewTransition>
           <Emblem className="brand__emblem" width={96} sizes="(min-width: 900px) 96px, 78px" priority />
-          <span className="brand__name" aria-hidden="true">
+          <span className="brand__name">
             <strong>Retreats</strong>
-            <span>Canna Co.</span>
+            <span> Canna Co.</span>
           </span>
+          <span className="visually-hidden"> home</span>
         </Link>
 
         <nav className="nav" aria-label="Main">

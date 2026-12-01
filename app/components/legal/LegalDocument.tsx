@@ -1,13 +1,14 @@
 // The shared layout for the five legal documents: the page header with the
-// draft banner, the "last updated" line, a table of contents that stays in
-// view on wide screens, numbered sections, links to the other documents and
-// the closing band. Styles live in styles/pages/legal.css.
+// draft banner, the "last updated" line, a contents list (a sideways row of
+// pills on phones, sticky on wide screens), the numbered sections (the
+// documents refer to each other's sections by number), links to the other
+// documents and the closing band. Styles live in styles/pages/legal.css.
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ArrowRight, FileWarning } from "lucide-react";
 
-import { ClosingCta, PageHero } from "~/components/blocks";
+import { PageHero } from "~/components/blocks";
 import { LEGAL_DOCS, legalDoc, type LegalDocSlug } from "~/components/legal/documents";
 import { LEGAL_FACTS } from "~/content/legal-facts";
 import { formatDate } from "~/lib/types";
@@ -37,7 +38,7 @@ export function LegalDocument({ slug, heroTitle, lede, legalReviewed, intro, sec
   const activeId = useActiveSection(sections.map((s) => s.id));
 
   return (
-    <>
+    <div className="legal-page">
       <PageHero eyebrow="Legal" title={heroTitle ?? doc.title} lede={lede}>
         {legalReviewed ? null : <DraftBanner />}
       </PageHero>
@@ -89,13 +90,15 @@ export function LegalDocument({ slug, heroTitle, lede, legalReviewed, intro, sec
 
       <OtherLegalDocs current={slug} />
 
-      <ClosingCta
-        title="Questions about *these documents?*"
-        text="Send us a message through the contact form and choose General inquiry."
-        primary={{ label: "Contact us", to: "/contact" }}
-        secondary={{ label: "All legal documents", to: "/legal" }}
-      />
-    </>
+      <section className="section section--tight section--ink legal-contact" aria-label="Questions">
+        <div className="container legal-contact__inner">
+          <p className="title">Questions about these documents?</p>
+          <Link to="/contact" className="btn btn--neon" viewTransition>
+            Contact us
+          </Link>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -139,9 +142,9 @@ function OtherLegalDocs({ current }: { current: LegalDocSlug }) {
   return (
     <nav className="section section--char section--tight legal-others" aria-labelledby="legal-others-title">
       <div className="container">
-        <p id="legal-others-title" className="eyebrow">
-          Other legal documents
-        </p>
+        <h2 id="legal-others-title" className="display-m legal-others__heading">
+          Other documents
+        </h2>
         <ul className="legal-others__list">
           {others.map((doc) => (
             <li key={doc.slug}>

@@ -22,6 +22,8 @@ export type LegalFacts = {
   disputeVenue: string | null;
   /** How long inquiries are kept before they are deleted, once the owner has decided (for example "24 months after the last reply"). */
   inquiryRetentionPeriod: string | null;
+  /** How long launch-list addresses are kept, once the owner has decided (for example "until you ask to be removed, or 12 months after the last email we send"). */
+  launchListRetentionPeriod: string | null;
   /** The date the documents take effect, as an ISO date (YYYY-MM-DD), once they have been reviewed. */
   effectiveDate: string | null;
   /** The name of the attorney or firm who reviewed these documents. A record for the company; not shown on the pages. */
@@ -42,8 +44,9 @@ export const LEGAL_FACTS: LegalFacts = {
   governingLawState: null,
   disputeVenue: null,
   inquiryRetentionPeriod: null,
+  launchListRetentionPeriod: null,
   effectiveDate: null,
   lastReviewedBy: null,
   lastReviewedOn: null,
-  lastUpdated: "2026-11-29",
+  lastUpdated: "2026-11-30",
 };

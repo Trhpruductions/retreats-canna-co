@@ -1,99 +1,217 @@
-/* Community: the big Retreats Fam / Tree Fam composition and the sections under it. */
+/* Community: the Retreats Fam / Tree Fam page. Lead colours: magenta and
+   violet, the most vibrant page after the homepage. Mobile first. */
 
-/* ── Typographic composition ────────────────────────────────────────────── */
+/* ── Hero ───────────────────────────────────────────────────────────────── */
 
-.community-intro {
-  overflow: clip;
+.community-page .page-hero {
+  padding-top: calc(var(--hdr-h) + 2rem);
+  padding-bottom: 3rem;
 }
 
-.community-mark {
-  display: grid;
-  justify-items: start;
-  margin-bottom: clamp(3rem, 2rem + 5vw, 6rem);
-  line-height: 0.82;
+.community-page .page-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(55% 60% at 8% 10%, rgba(255, 46, 154, 0.55), transparent 70%),
+    radial-gradient(60% 80% at 92% 20%, rgba(138, 63, 252, 0.65), transparent 70%),
+    radial-gradient(50% 50% at 50% 110%, rgba(255, 46, 154, 0.3), transparent 70%);
+  pointer-events: none;
 }
 
-.community-mark__line {
-  display: block;
-  max-width: 100%;
-  font-size: clamp(3.25rem, 0.5rem + 15.5vw, 15rem);
-  line-height: 0.82;
-  white-space: nowrap;
-}
-
-.community-mark__line--a {
-  color: var(--text);
-}
-
-.community-mark__line--b {
-  color: transparent;
-  -webkit-text-stroke: 1px var(--gold-400);
-  margin-left: clamp(2rem, 1rem + 14vw, 16rem);
-}
-
-@media (min-width: 560px) {
-  .community-mark__line--b {
-    -webkit-text-stroke-width: 2px;
+@media (min-width: 768px) {
+  .community-page .page-hero {
+    padding-top: calc(var(--hdr-h) + 4rem);
+    padding-bottom: 5rem;
   }
 }
 
-.community-mark__amp {
+.community-page .page-hero__title {
+  font-size: clamp(2.6rem, 1.2rem + 6vw, 6.25rem);
+}
+
+.community-page .page-hero__title em {
   display: block;
-  margin: clamp(-0.6rem, -1vw, -0.25rem) 0 clamp(-0.6rem, -1vw, -0.25rem) clamp(0.5rem, 0.2rem + 3vw, 3rem);
-  font-size: clamp(2.5rem, 1.5rem + 5vw, 6rem);
-  line-height: 1;
-  color: var(--gold-300);
-  transform: rotate(-6deg);
-  position: relative;
-  z-index: 1;
+  background: linear-gradient(100deg, #ff9ad0, #c58bff 60%, #8fe6ff);
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 
-.community-intro__copy {
+.community-hero__emblem {
+  width: min(100%, 30rem);
+  margin-inline: auto;
+  filter: drop-shadow(0 0 60px rgba(255, 46, 154, 0.45)) drop-shadow(0 0 90px rgba(138, 63, 252, 0.5));
+}
+
+.community-hero__emblem img {
+  width: 100%;
+  height: auto;
+}
+
+/* ── Mottos: big colour tiles ───────────────────────────────────────────── */
+
+.community-mottos {
+  padding-block: clamp(3rem, 2rem + 5vw, 7rem);
+}
+
+.community-mottos__head {
   display: grid;
-  gap: 1.5rem;
-  justify-items: start;
-  max-width: 50rem;
+  gap: 1rem;
+  margin-bottom: clamp(1.75rem, 1.2rem + 2.5vw, 3.5rem);
 }
 
-.community-intro__copy .section-head {
-  margin-bottom: 0;
+.community-mottos__note {
+  max-width: 34rem;
+  color: var(--text-2);
+  font-size: var(--step-1);
 }
 
-.community-intro__note {
-  max-width: 56ch;
-  padding-left: 1.25rem;
-  border-left: 1px solid var(--gold-500);
-  color: var(--text-soft);
+.community-motto-row {
+  display: flex;
+  gap: 0.85rem;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 0.25rem var(--gutter) 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: none;
+}
+
+.community-motto-row::-webkit-scrollbar {
+  display: none;
+}
+
+.community-motto {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2rem;
+  width: min(78vw, 20rem);
+  min-height: 15rem;
+  padding: 1.5rem;
+  border-radius: var(--r-l);
+  scroll-snap-align: start;
+  overflow: hidden;
+}
+
+.community-motto__text {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.1rem, 1.6rem + 2.4vw, 3.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.community-motto__big {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(5rem, 3rem + 8vw, 9rem);
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+}
+
+.community-motto__text span {
+  display: block;
+}
+
+.community-motto__plan {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.community-follow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.community-follow__label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-1);
+  letter-spacing: -0.02em;
+}
+
+.community-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+@media (min-width: 900px) {
+  .community-motto-row {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .community-motto {
+    width: auto;
+    min-height: 16rem;
+    padding: 2rem;
+  }
+
+  .community-motto:nth-child(1) {
+    grid-column: span 7;
+  }
+
+  .community-motto:nth-child(2) {
+    grid-column: span 5;
+  }
+
+  .community-motto:nth-child(3) {
+    grid-column: span 5;
+  }
+
+  .community-motto:nth-child(4) {
+    grid-column: span 7;
+  }
 }
 
 /* ── Announcements ──────────────────────────────────────────────────────── */
 
+.community-block-title {
+  margin-bottom: clamp(1.75rem, 1.2rem + 2vw, 3rem);
+}
+
 .community-announce {
-  list-style: none;
-  padding: 0;
   display: grid;
-  border-top: 1px solid var(--line-gold);
+  gap: 1rem;
+}
+
+@media (min-width: 800px) {
+  .community-announce {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .community-announce__item {
   display: grid;
-  gap: 0.6rem;
+  align-content: start;
+  gap: 0.75rem;
   justify-items: start;
-  padding-block: 1.75rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.community-announce__item p {
-  max-width: 62ch;
+  padding: clamp(1.25rem, 1rem + 1.2vw, 2rem);
+  border-radius: var(--r-m);
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--spray) border-box;
+  border: 1px solid transparent;
 }
 
 /* ── Updates ────────────────────────────────────────────────────────────── */
 
 .community-updates {
-  list-style: none;
-  padding: 0;
   display: grid;
-  gap: 2.5rem;
+  gap: 2.25rem 1.5rem;
 }
 
 @media (min-width: 720px) {
@@ -102,169 +220,168 @@
   }
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   .community-updates {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-.community-updates__item {
-  display: grid;
-  gap: 0.85rem;
-  align-content: start;
-}
-
-.community-updates__cover {
-  display: block;
-  text-decoration: none;
-}
-
-.community-updates__item h3 a {
-  text-decoration: none;
-}
-
-.community-updates__item h3 a:hover {
-  color: var(--gold-200);
-}
-
-.community-updates__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.9375rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-
-.community-updates__meta span {
-  color: var(--gold-300);
-}
-
 .community-updates__all {
-  margin-top: 2.5rem;
+  margin-top: 2rem;
 }
 
-/* ── Discord ────────────────────────────────────────────────────────────── */
+/* ── Where to find us: bento ────────────────────────────────────────────── */
 
-.community-discord {
-  align-items: center;
+.community-connect .bento {
+  grid-auto-rows: minmax(5.5rem, auto);
 }
 
-.community-discord .section-head {
-  margin-bottom: 0;
+.community-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 5.5rem;
+  text-decoration: none;
 }
 
-.community-discord__action {
-  display: grid;
-  gap: 1.25rem;
-  justify-items: start;
-  padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
-  border: 1px solid var(--line-strong);
-  border-top-color: var(--gold-500);
-  border-radius: var(--radius-2);
-  background: rgba(6, 7, 7, 0.5);
+.community-tile--wide {
+  min-height: 13rem;
+  padding: clamp(1.5rem, 1rem + 2vw, 2.75rem);
 }
 
-.community-discord__brush {
-  font-size: clamp(1.6rem, 1.2rem + 1.5vw, 2.4rem);
-  line-height: 1;
-  color: var(--gold-300);
-  transform: rotate(-2deg);
+.community-tile__name {
+  font-family: var(--font-display);
+  font-weight: 750;
+  font-size: var(--step-2);
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 
-@media (max-width: 560px) {
-  .community-discord__action .btn {
-    width: 100%;
-    white-space: normal;
-  }
+.community-tile--wide .community-tile__name {
+  font-size: clamp(2.75rem, 2rem + 4vw, 5.5rem);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
 }
 
-/* ── Social links ───────────────────────────────────────────────────────── */
-
-.community-social__list {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  border-top: 1px solid var(--line-gold);
+.community-tile__text {
+  max-width: 26rem;
+  font-size: var(--step-1);
+  line-height: 1.45;
 }
 
-@media (min-width: 720px) {
-  .community-social__list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 3rem;
-  }
-}
-
-.community-social__link {
+.community-tile__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 3.5rem;
-  padding-block: 1rem;
-  border-bottom: 1px solid var(--line);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--step-1);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+}
+
+.community-tile__row svg {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.community-tile--social {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.community-tile--social:hover svg {
+  color: var(--green);
+}
+
+.community-discord-btn {
+  --btn-bg: #050506;
+  --btn-fg: #fff;
+  --btn-border: #050506;
+  align-self: flex-start;
+}
+
+.community-discord-btn:hover {
+  --btn-bg: #000;
+}
+
+.community-fine {
+  margin-top: 1.25rem;
+  color: var(--text-3);
+  font-size: var(--step--1);
+}
+
+/* ── Ways to take part: big link rows ───────────────────────────────────── */
+
+.community-ways {
+  border-top: 1px solid var(--line-2);
+}
+
+.community-way {
+  display: grid;
+  gap: 0.6rem;
+  padding-block: clamp(1.4rem, 1rem + 1.5vw, 2.25rem);
+  border-bottom: 1px solid var(--line-2);
   text-decoration: none;
+  transition: padding var(--dur-3) var(--ease-out);
+}
+
+.community-way__title {
+  font-family: var(--font-display);
+  font-weight: 750;
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3.25rem);
+  letter-spacing: -0.035em;
+  line-height: 1;
   transition: color var(--dur-2) var(--ease-out);
 }
 
-.community-social__link svg {
-  width: 1.1em;
-  height: 1.1em;
-  color: var(--gold-300);
+.community-way__text {
+  max-width: 32rem;
+  color: var(--text-2);
+}
+
+.community-way__cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+  color: var(--magenta);
+}
+
+.community-way__cue svg {
+  width: 1.2em;
+  height: 1.2em;
   transition: transform var(--dur-2) var(--ease-out);
 }
 
-.community-social__link:hover {
-  color: var(--gold-200);
+.community-way:hover .community-way__title {
+  color: var(--magenta);
 }
 
-.community-social__link:hover svg {
+.community-way:hover .community-way__cue svg {
   transform: translate(3px, -3px);
 }
 
-/* ── Ways to take part ──────────────────────────────────────────────────── */
+@media (min-width: 900px) {
+  .community-way {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 4fr) auto;
+    align-items: center;
+    gap: 2rem;
+  }
 
-.community-ways {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  border-top: 1px solid var(--line-gold);
-}
-
-@media (min-width: 720px) {
-  .community-ways {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: clamp(2rem, 5vw, 5rem);
+  .community-way:hover {
+    padding-left: 1rem;
   }
 }
 
-.community-ways__item {
-  display: grid;
-  gap: 0.5rem;
-  padding-block: 1.75rem;
-  border-bottom: 1px solid var(--line);
+@media (min-width: 900px) {
+  .community-tile--wide {
+    min-height: 17rem;
+  }
 }
 
-.community-ways__num {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 2.25rem;
-  line-height: 1;
-  color: var(--char-500);
-}
-
-.community-ways__item p {
-  max-width: 46ch;
-}
-
-.community-ways__cta {
-  margin-top: 2.5rem;
+/* Keep the hero's closing phrase on one line where it fits. */
+.community-page .page-hero__title em {
+  white-space: nowrap;
 }

@@ -1,16 +1,16 @@
-// Community: the Retreats Fam and Tree Fam identity, announcements, community
-// updates, Discord access, social links and honest ways to take part today.
+// Community: the Retreats Fam and Tree Fam identity, the mottos, announcements,
+// community updates, Discord and social links, and honest ways to take part.
 
 import { Link } from "react-router";
 import { ArrowUpRight } from "lucide-react";
 
 import type { Route } from "./+types/community";
-import { ClosingCta, PageHero, SectionHeading } from "~/components/blocks";
-import { NewsCover } from "~/components/news/NewsCover";
+import { Marquee, MOTTOS, PageHero } from "~/components/blocks";
+import { Emblem, EMBLEM_ALT } from "~/components/Emblem";
+import { NewsCard } from "~/components/news/NewsCard";
 import { listActiveAnnouncements, listPublishedNews, getPublicSettings } from "~/lib/data.server";
 import { pageMeta } from "~/lib/meta";
 import { SITE } from "~/lib/site";
-import { NEWS_CATEGORY_LABELS, formatDate } from "~/lib/types";
 
 import "~/styles/pages/news.css";
 import "~/styles/pages/community.css";
@@ -21,7 +21,7 @@ export async function loader() {
   const [settings, announcements, news] = await Promise.all([
     getPublicSettings(),
     listActiveAnnouncements(),
-    listPublishedNews(20),
+    listPublishedNews(100),
   ]);
   const communityPosts = news.filter((p) => p.category === "community").slice(0, 3);
   const updates = communityPosts.length ? communityPosts : news.slice(0, 3);
@@ -52,69 +52,100 @@ function External({ href, children, className }: { href: string; children: React
   );
 }
 
-const WAYS = [
-  { title: "Follow the updates", text: "News is posted on this site as decisions are made. Reading it is the simplest way to stay close." },
-  { title: "Join the Discord", text: "Say hello to the people already here, in the Retreats community's own space." },
-  { title: "Share your feedback", text: "Tell us what you would like to see from a company like this, through the contact form." },
-  { title: "Introduce a business", text: "Know a manufacturer, supplier or laboratory that fits? Point them to us." },
-] as const;
+type Way = { title: string; text: string; cue: string; to: string; external?: boolean };
+
+// Every way in is a real, open destination, so each one is a link.
+const WAYS: readonly Way[] = [
+  { title: "Follow the updates", text: "News is posted here as decisions are made.", cue: "Read the news", to: "/news" },
+  { title: "Join the Discord", text: "Say hello to the people already here.", cue: "Open Discord", to: "", external: true },
+  { title: "Share your feedback", text: "Tell us what you want to see from a company like this.", cue: "Write to us", to: "/contact?type=general#form" },
+  { title: "Introduce a business", text: "Know a manufacturer, supplier or lab that fits? Point them our way.", cue: "Partnerships", to: "/partnerships" },
+];
+
+function WayBody({ way }: { way: Way }) {
+  return (
+    <>
+      <span className="community-way__title">{way.title}</span>
+      <span className="community-way__text">{way.text}</span>
+      <span className="community-way__cue">
+        {way.cue}
+        <ArrowUpRight aria-hidden="true" />
+      </span>
+    </>
+  );
+}
 
 export default function Community({ loaderData }: Route.ComponentProps) {
   const { discordUrl, social, announcements, updates, updatesHeading } = loaderData;
 
-  // Section numbers follow whichever sections are actually shown.
-  let n = 1;
-  const num = () => String(n++).padStart(2, "0");
-
   return (
-    <>
+    <div className="community-page">
       <PageHero
         eyebrow="Community"
         title="Retreats Fam. Tree Fam. *One community.*"
-        lede="The people around Retreats Canna Co. are the reason it exists. This page is where they, and you, can follow along and take part."
-      />
+        lede="The people around Retreats Canna Co. are the reason it exists. Follow along and take part."
+        aside={
+          <div className="community-hero__emblem">
+            <Emblem width={480} sizes="(min-width: 1024px) 480px, 90vw" alt={EMBLEM_ALT} />
+          </div>
+        }
+      >
+        <div className="btn-row btn-row--stack">
+          <External href={discordUrl} className="btn btn--neon">
+            Join the Discord
+            <ArrowUpRight aria-hidden="true" />
+          </External>
+          <Link to="/news" className="btn btn--glass" viewTransition>
+            Read the news
+          </Link>
+        </div>
+      </PageHero>
 
-      <section className="section section--ink community-intro" aria-labelledby="intro-title">
+      <Marquee items={MOTTOS} />
+
+      <section className="community-mottos section--ink" aria-labelledby="family-title">
         <div className="container">
-          <div className="community-mark" aria-hidden="true">
-            <span className="community-mark__line community-mark__line--a h-display" data-reveal="left">
-              Retreats Fam
-            </span>
-            <span className="community-mark__amp brush" data-reveal="fade">
-              &amp;
-            </span>
-            <span className="community-mark__line community-mark__line--b h-display" data-reveal="right">
-              Tree Fam
-            </span>
-          </div>
-          <div className="community-intro__copy">
-            <SectionHeading
-              num={num()}
-              eyebrow="Who we are"
-              title="A *family* before a company"
-              id="intro-title"
-              lede={`${SITE.name} is part of the Retreats family: a community that gathers around gaming, streaming, creativity and each other. Retreats Fam and Tree Fam are two names for the same family.`}
-            />
-            <p className="community-intro__note">
-              Everything we share here is made for adults {SITE.minimumAge}+. It is about people and what we are building
-              together, not an invitation to use any product.
+          <div className="community-mottos__head">
+            <h2 id="family-title" className="display-m" data-reveal>
+              A family before a company.
+            </h2>
+            <p className="community-mottos__note" data-reveal style={{ "--reveal-i": 1 } as React.CSSProperties}>
+              {SITE.name} is part of the Retreats family. Retreats Fam and Tree Fam are two names for the same people.
+              Made for adults {SITE.minimumAge}+.
             </p>
-            <External href={SITE.sister.url} className="link-arrow">
-              Visit the wider Retreats community
-              <ArrowUpRight aria-hidden="true" />
-            </External>
           </div>
+          <ul className="community-motto-row" aria-label="What we stand for" tabIndex={0}>
+            <li className="community-motto tile--magenta" data-reveal>
+              <span className="community-motto__text">Find your retreat.</span>
+            </li>
+            <li className="community-motto tile--violet" data-reveal style={{ "--reveal-i": 1 } as React.CSSProperties}>
+              <span className="community-motto__text">
+                <span>One vision.</span> <span>One growing family.</span>
+              </span>
+            </li>
+            <li className="community-motto tile--neon" data-reveal style={{ "--reveal-i": 2 } as React.CSSProperties}>
+              <span className="community-motto__text">Patience now. Purpose always.</span>
+            </li>
+            <li className="community-motto tile--cyan" data-reveal style={{ "--reveal-i": 3 } as React.CSSProperties}>
+              <span className="community-motto__plan">
+                <span className="community-motto__big">{SITE.plannedProducts}</span>
+                <span className="community-motto__text"> planned products.</span>
+              </span>
+            </li>
+          </ul>
         </div>
       </section>
 
       {announcements.length ? (
-        <section className="section section--char" aria-labelledby="announce-title">
+        <section className="section section--tight section--char" aria-labelledby="announce-title">
           <div className="container">
-            <SectionHeading num={num()} eyebrow="Announcements" title="Worth *knowing now*" id="announce-title" />
+            <h2 id="announce-title" className="display-m community-block-title" data-reveal>
+              Worth knowing now.
+            </h2>
             <ul className="community-announce">
               {announcements.map((a, i) => (
                 <li key={a.id} className="community-announce__item" data-reveal style={{ "--reveal-i": Math.min(i, 3) } as React.CSSProperties}>
-                  <h3 className="h-card">{a.title}</h3>
+                  <h3 className="title">{a.title}</h3>
                   <p className="muted">{a.message}</p>
                   {a.linkUrl ? (
                     a.linkUrl.startsWith("/") ? (
@@ -137,26 +168,18 @@ export default function Community({ loaderData }: Route.ComponentProps) {
       ) : null}
 
       {updates.length ? (
-        <section className="section section--ink" aria-labelledby="updates-title">
+        <section className="section section--tight section--ink news-page" aria-labelledby="updates-title">
           <div className="container">
-            <SectionHeading num={num()} eyebrow="From the company" title={updatesHeading} id="updates-title" />
-            <ul className="community-updates">
+            <h2 id="updates-title" className="display-m community-block-title" data-reveal>
+              {updatesHeading}
+            </h2>
+            <div className="community-updates" role="list">
               {updates.map((post, i) => (
-                <li key={post.id} className="community-updates__item" data-reveal style={{ "--reveal-i": i } as React.CSSProperties}>
-                  <Link to={`/news/${post.slug}`} className="community-updates__cover" tabIndex={-1} aria-hidden="true">
-                    <NewsCover post={post} />
-                  </Link>
-                  <p className="community-updates__meta">
-                    <span>{NEWS_CATEGORY_LABELS[post.category]}</span>
-                    <time dateTime={post.publishedAt ?? undefined}>{formatDate(post.publishedAt)}</time>
-                  </p>
-                  <h3 className="h-card">
-                    <Link to={`/news/${post.slug}`}>{post.title}</Link>
-                  </h3>
-                  <p className="muted">{post.excerpt}</p>
-                </li>
+                <div key={post.id} role="listitem">
+                  <NewsCard post={post} index={i} />
+                </div>
               ))}
-            </ul>
+            </div>
             <p className="community-updates__all">
               <Link to="/news" className="link-arrow" viewTransition>
                 All news and updates
@@ -167,81 +190,74 @@ export default function Community({ loaderData }: Route.ComponentProps) {
         </section>
       ) : null}
 
-      <section className="section section--char" aria-labelledby="discord-title">
-        <div className="container grid-2 grid-2--even community-discord">
-          <SectionHeading
-            num={num()}
-            eyebrow="Discord"
-            title="Come and *say hello*"
-            id="discord-title"
-            lede="Join the Retreats community on Discord to follow along and talk with the family."
-          />
-          <div className="community-discord__action">
-            <p className="brush community-discord__brush">Find Your Retreat.</p>
-            <External href={discordUrl} className="btn btn--neon">
-              Join the Discord
-              <ArrowUpRight aria-hidden="true" />
-            </External>
-            <p className="small dim">Opens in a new tab. For adults {SITE.minimumAge}+.</p>
-          </div>
+      <section className="section section--tight section--ink" aria-labelledby="involved-title">
+        <div className="container">
+          <h2 id="involved-title" className="display-m community-block-title" data-reveal>
+            Ways to take part.
+          </h2>
+          <ul className="community-ways">
+            {WAYS.map((way, i) => (
+              <li key={way.title} data-reveal style={{ "--reveal-i": i } as React.CSSProperties}>
+                {way.external ? (
+                  <External href={discordUrl} className="community-way">
+                    <WayBody way={way} />
+                  </External>
+                ) : (
+                  <Link to={way.to} className="community-way" viewTransition>
+                    <WayBody way={way} />
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      {social.length ? (
-        <section className="section section--ink community-social" aria-labelledby="social-title">
-          <div className="container">
-            <SectionHeading num={num()} eyebrow="Social media" title="Follow *along*" id="social-title" />
-            <ul className="community-social__list">
+      <section className="section section--tight section--char community-connect" aria-labelledby="connect-title">
+        <div className="container">
+          <h2 id="connect-title" className="display-m community-block-title" data-reveal>
+            Come and say hello.
+          </h2>
+          <div className="bento">
+            <div className="tile tile--violet span-2 community-tile community-tile--wide" data-reveal>
+              <span className="community-tile__name">Discord</span>
+              <div>
+                <p className="community-tile__text">Join the Retreats community to follow along and talk with the family.</p>
+                <p className="community-fine" style={{ color: "rgba(255,255,255,0.85)" }}>
+                  Opens in a new tab. For adults {SITE.minimumAge}+.
+                </p>
+              </div>
+              <External href={discordUrl} className="btn community-discord-btn">
+                Join the Discord
+                <ArrowUpRight aria-hidden="true" />
+              </External>
+            </div>
+            <External href={SITE.sister.url} className="tile tile--magenta community-tile community-tile--wide">
+              <span className="community-tile__name">Retreats</span>
+              <span className="community-tile__text">The wider community: gaming, streaming and lifestyle.</span>
+              <span className="community-tile__row">
+                <span className="h-label">Visit the wider community</span>
+                <ArrowUpRight aria-hidden="true" />
+              </span>
+            </External>
+          </div>
+          {social.length ? (
+            <div className="community-follow">
+            <p className="community-follow__label">Follow Retreats Canna Co.</p>
+            <ul className="community-socials" aria-label="Social media">
               {social.map((s) => (
                 <li key={s.url}>
-                  <External href={s.url} className="community-social__link">
-                    <span>{s.label}</span>
+                  <External href={s.url} className="btn btn--glass">
+                    {s.label}
                     <ArrowUpRight aria-hidden="true" />
                   </External>
                 </li>
               ))}
             </ul>
-          </div>
-        </section>
-      ) : null}
-
-      <section className="section section--ink" aria-labelledby="involved-title">
-        <div className="container">
-          <SectionHeading
-            num={num()}
-            eyebrow="Get involved"
-            title="Ways to *take part* today"
-            id="involved-title"
-            lede="The company is early, so the ways in are simple. These are all real and open now."
-          />
-          <ol className="community-ways">
-            {WAYS.map((way, i) => (
-              <li key={way.title} className="community-ways__item" data-reveal style={{ "--reveal-i": i } as React.CSSProperties}>
-                <span className="community-ways__num" aria-hidden="true">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <h3 className="h-card">{way.title}</h3>
-                <p className="muted">{way.text}</p>
-              </li>
-            ))}
-          </ol>
-          <div className="btn-row btn-row--stack community-ways__cta">
-            <Link to="/contact" className="btn btn--gold" viewTransition>
-              Share your feedback
-            </Link>
-            <Link to="/partnerships" className="btn btn--ghost" viewTransition>
-              Introduce a business
-            </Link>
-          </div>
+            </div>
+          ) : null}
         </div>
       </section>
-
-      <ClosingCta
-        title="One vision. *One growing family.*"
-        text="Stay close while the plans take shape."
-        primary={{ label: "Read the latest news", to: "/news" }}
-        secondary={{ label: "Contact us", to: "/contact" }}
-      />
-    </>
+    </div>
   );
 }

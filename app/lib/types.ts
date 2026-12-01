@@ -69,7 +69,33 @@ export type Product = {
   sortOrder: number;
   published: boolean;
   updatedAt: string;
+  /** Product format as the company describes it, e.g. "Pre-roll" or "Tincture". Empty when not set. */
+  format: string;
+  /** Net quantity or size as it will be labelled, e.g. "1 g". Empty when not set. */
+  netQuantity: string;
+  /** Strain classification, or "" when not set or not applicable. */
+  strainType: StrainType | "";
+  /** Address of the lab report (certificate of analysis) PDF, or null when none is attached. */
+  coaUrl: string | null;
+  /** What the lab report covers, e.g. a batch or lot name. Empty when not set. */
+  coaLabel: string;
 };
+
+/** Strain classifications a catalog may show. Labels only: no effects are implied. */
+export const STRAIN_TYPES = ["indica", "sativa", "hybrid", "cbd_dominant", "not_applicable"] as const;
+export type StrainType = (typeof STRAIN_TYPES)[number];
+
+export const STRAIN_TYPE_LABELS: Record<StrainType, string> = {
+  indica: "Indica",
+  sativa: "Sativa",
+  hybrid: "Hybrid",
+  cbd_dominant: "CBD-dominant",
+  not_applicable: "Not applicable",
+};
+
+export function isStrainType(value: unknown): value is StrainType {
+  return typeof value === "string" && (STRAIN_TYPES as readonly string[]).includes(value);
+}
 
 export type CatalogSummary = {
   /** How many products the company is planning in total (42). */

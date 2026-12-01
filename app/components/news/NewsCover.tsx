@@ -1,6 +1,7 @@
 // The cover slot of a news item: the uploaded image when there is one,
-// otherwise a drawn typographic panel carrying the category and date, so an
-// article without a picture still looks deliberate.
+// otherwise a vivid gradient tile carrying the category and the day, so an
+// article without a picture still looks deliberate. Each category has its own
+// colour from the emblem's palette (see styles/pages/news.css).
 
 import { NEWS_CATEGORY_LABELS, formatDate, type NewsPost } from "~/lib/types";
 
@@ -20,16 +21,15 @@ export function NewsCover({ post, size = "card" }: NewsCoverProps) {
   }
   const date = new Date(post.publishedAt ?? "");
   const valid = !Number.isNaN(date.getTime());
-  const day = valid ? String(date.getUTCDate()).padStart(2, "0") : "";
+  const day = valid ? String(date.getUTCDate()) : "";
   const month = valid ? date.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }) : "";
   return (
-    <div className={`news-cover news-cover--${size} news-cover--plain`} aria-hidden="true">
+    <div className={`news-cover news-cover--${size} news-cover--plain news-cover--${post.category}`} aria-hidden="true">
       <svg className="news-cover__lines" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" fill="none">
-        <path d="M-10 170c60-24 100 20 170 6s96-46 160-30 70 36 90 22" />
-        <path d="M-10 196c70-28 108 24 180 8s90-52 152-36 78 40 98 26" />
-        <path d="M-10 222c78-32 116 28 190 10s86-58 144-42 86 44 106 30" />
-        <ellipse cx="310" cy="96" rx="46" ry="22" />
-        <ellipse cx="310" cy="96" rx="22" ry="9" />
+        <circle cx="330" cy="70" r="120" />
+        <circle cx="330" cy="70" r="80" />
+        <circle cx="330" cy="70" r="40" />
+        <path d="M-10 200c60-24 100 20 170 6s96-46 160-30 70 36 90 22" />
       </svg>
       <span className="news-cover__cat">{NEWS_CATEGORY_LABELS[post.category]}</span>
       {valid ? (

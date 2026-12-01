@@ -10,6 +10,7 @@ import { LegalDocument, LegalFact, type LegalSectionSpec } from "~/components/le
 import { LEGAL_FACTS } from "~/content/legal-facts";
 import { getPublicSettings } from "~/lib/data.server";
 import { pageMeta } from "~/lib/meta";
+import { LAUNCH_CONSENT_TEXT, LAUNCH_INTERESTS } from "~/lib/launch";
 import { SITE } from "~/lib/site";
 import "~/styles/pages/legal.css";
 
@@ -24,7 +25,7 @@ export function meta({ matches }: Route.MetaArgs) {
     path: "/legal/privacy",
     title: "Privacy Policy",
     description:
-      "What the Retreats Canna Co. website collects when you browse or send an inquiry, how it is used, where it is stored and who can read it.",
+      "What the Retreats Canna Co. website collects when you browse, send an inquiry or join the launch list, and who can read it.",
   });
 }
 
@@ -35,7 +36,7 @@ const sections: LegalSectionSpec[] = [
     content: (
       <>
         <p>
-          This policy covers anyone who visits this website or sends us a message through one of its inquiry forms. It
+          This policy covers anyone who visits this website or sends us a message through one of its inquiry forms or joins its launch list. It
           explains what the website collects, why, and what happens to it.
         </p>
         <p>
@@ -55,8 +56,7 @@ const sections: LegalSectionSpec[] = [
       <>
         <h3>When you browse</h3>
         <p>
-          You do not need an account to use this website, and there is nothing to sign up for. Browsing collects nothing
-          about you beyond two things:
+          You do not need an account to use this website. Browsing collects nothing about you beyond two things:
         </p>
         <ul>
           <li>
@@ -111,6 +111,30 @@ const sections: LegalSectionSpec[] = [
             without that key, and the address itself is not stored.
           </li>
         </ul>
+
+        <h3>When you join the launch list</h3>
+        <p>
+          You can give us your email address to hear from the company about its launch and other news. To join, you must
+          tick a box agreeing to this wording:
+        </p>
+        <blockquote className="legal-quote">
+          <p>{LAUNCH_CONSENT_TEXT}</p>
+        </blockquote>
+        <p>The website stores:</p>
+        <ul>
+          <li>your email address;</li>
+          <li>
+            the topics you chose ({LAUNCH_INTERESTS.map((item) => item.label.toLowerCase()).join("; ")}). If you do not
+            choose any, all of them are recorded;
+          </li>
+          <li>the exact consent wording above, as the record of what you agreed to;</li>
+          <li>a one-way, keyed hash of your IP address, as described above;</li>
+          <li>the date and time you joined.</li>
+        </ul>
+        <p>
+          If you join again with the same address, your topics are updated and no second entry is made.
+        </p>
+
         <p>If a form is not sent successfully, for example because a required field is empty, nothing from it is stored.</p>
       </>
     ),
@@ -126,8 +150,17 @@ const sections: LegalSectionSpec[] = [
           <li>keep a record of the conversation as part of the company’s business records;</li>
           <li>prevent abuse of the forms, such as automated or repeated sending.</li>
         </ul>
+        <p>We use the launch list to:</p>
+        <ul>
+          <li>email you about the topics you chose, such as the launch, company news and community announcements;</li>
+          <li>prevent abuse of the signup form, such as automated or repeated sending.</li>
+        </ul>
         <p>
-          We do not use it for anything else. Please do not send confidential business information, financial account
+          The website itself does not send these emails today, and no email service is connected to it. When the company
+          starts sending them, it may copy the list into an email service for that purpose (see section 07).
+        </p>
+        <p>
+          We do not use either for anything else. Please do not send confidential business information, financial account
           details or funds through the forms.
         </p>
       </>
@@ -142,6 +175,11 @@ const sections: LegalSectionSpec[] = [
           Inquiries are stored in the website’s own database. They are never shown anywhere on the public website. Only
           people the company authorises to manage the website can read them, after signing in, and only if their
           administrator role allows it.
+        </p>
+        <p>
+          The launch list is stored in the same database and is never shown on the public website either. Only signed-in
+          administrators whose role allows them to read inquiries can see it. Administrators with permission can download
+          it as a spreadsheet and remove entries, and the website keeps a record of each download and removal.
         </p>
         <p>
           The website and its database are built to run on our hosting provider’s network. Section 07 explains what the
@@ -209,7 +247,10 @@ const sections: LegalSectionSpec[] = [
       <ul>
         <li>We do not sell personal information.</li>
         <li>We do not share personal information for advertising.</li>
-        <li>We do not run a marketing email list, and sending an inquiry does not sign you up for one.</li>
+        <li>
+          We do not add anyone to the launch list unless they join it themselves and tick the consent box. Sending an
+          inquiry does not sign you up.
+        </li>
         <li>We do not build profiles of visitors or make automated decisions about anyone.</li>
         <li>We do not knowingly collect information from anyone under {SITE.minimumAge}.</li>
       </ul>
@@ -235,7 +276,12 @@ const sections: LegalSectionSpec[] = [
           <strong>When the law requires it.</strong> We may disclose information if we are legally required to, for
           example in response to a valid court order.
         </p>
-        <p>We do not share inquiries with anyone else.</p>
+        <p>
+          <strong>With an email service, for the launch list only.</strong> The website does not send emails itself. When
+          the company starts emailing the launch list, it may load the list (email addresses and chosen topics) into an
+          email service that sends the emails on its behalf. This page will name that service once one is chosen.
+        </p>
+        <p>We do not share inquiries or the launch list with anyone else.</p>
       </>
     ),
   },
@@ -255,6 +301,17 @@ const sections: LegalSectionSpec[] = [
         />
         <p>
           You can ask for your inquiry to be deleted at any time by using the <Link to="/contact">contact form</Link>.
+        </p>
+        <p>
+          Launch-list entries are kept until you ask to be removed or the company no longer needs the list.
+        </p>
+        <LegalFact
+          value={LEGAL_FACTS.launchListRetentionPeriod}
+          present={(period) => <>Launch-list entries are deleted {period}.</>}
+          missing="A specific retention period for the launch list has not been set yet. It will be stated here once the company has decided it."
+        />
+        <p>
+          You can ask to be removed from the launch list at any time by using the <Link to="/contact">contact form</Link>.
         </p>
         <p>
           The counters used to limit repeated sending, which use the scrambled form of your IP address described above,
@@ -280,7 +337,7 @@ const sections: LegalSectionSpec[] = [
             screening out automated submissions with a hidden field that people never see, a signed time token in each form,
             and limits on how many messages can be sent from one place in a period of time;
           </li>
-          <li>limiting who can read inquiries to signed-in administrators whose role allows it.</li>
+          <li>limiting who can read inquiries and the launch list to signed-in administrators whose role allows it.</li>
         </ul>
         <p>
           No website can promise perfect security. If you think something has gone wrong, please tell us through the{" "}
@@ -295,12 +352,18 @@ const sections: LegalSectionSpec[] = [
     content: (
       <>
         <p>
-          Sending an inquiry is always your choice. You can use the rest of the website without giving us any information.
+          Sending an inquiry and joining the launch list are always your choice. You can use the rest of the website
+          without giving us any information.
         </p>
         <p>
-          You can ask us what information we hold about you, and ask us to correct it or delete it. To make a request, use
-          the <Link to="/contact">contact form</Link> and choose “General inquiry”. Please use the same email address you
-          used in your inquiry so we can find it. We may need to confirm the request came from you before acting on it.
+          If you joined the launch list, you can ask to be removed at any time. Use the{" "}
+          <Link to="/contact">contact form</Link> and give the address you signed up with, and we will delete it from the
+          list.
+        </p>
+        <p>
+          You can also ask us what information we hold about you, and ask us to correct it or delete it. To make a request,
+          use the <Link to="/contact">contact form</Link> and choose “General inquiry”. Please use the same email address
+          you used in your inquiry or signup so we can find it. We may need to confirm the request came from you before acting on it.
         </p>
         <p>We will respond as the law that applies to you requires.</p>
       </>
@@ -369,13 +432,13 @@ export default function PrivacyPolicy({ loaderData }: Route.ComponentProps) {
     <LegalDocument
       slug="privacy"
       heroTitle="Privacy *Policy*"
-      lede="What this website collects, why, where it is kept and who can read it. The short version: almost nothing, unless you send us an inquiry."
+      lede="What this website collects, why, where it is kept and who can read it. The short version: almost nothing, unless you send us an inquiry or join the launch list."
       legalReviewed={loaderData.legalReviewed}
       intro={
         <p>
           {SITE.name} is a hemp and cannabis brand in development. This website shares information about the company and
-          lets businesses and individuals send us inquiries. It sells nothing, and it has no accounts, newsletters or
-          tracking. This policy describes how it works today.
+          lets businesses and individuals send us inquiries or join a launch list. It sells nothing, and it has no
+          accounts and no tracking. This policy describes how it works today.
         </p>
       }
       sections={sections}

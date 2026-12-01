@@ -6,13 +6,9 @@ import { publicSiteUrl } from "~/lib/env.server";
 import { SITE } from "~/lib/site";
 
 // Typefaces are served from this site (no third-party font requests).
-import "@fontsource-variable/fraunces/opsz.css";
-import "@fontsource-variable/fraunces/opsz-italic.css";
-import "@fontsource-variable/instrument-sans/wght.css";
-import "@fontsource/barlow-condensed/latin-500.css";
-import "@fontsource/barlow-condensed/latin-600.css";
-import "@fontsource/barlow-condensed/latin-700.css";
-import "@fontsource/barlow-condensed/latin-800.css";
+import "@fontsource-variable/bricolage-grotesque/index.css";
+import "@fontsource-variable/geist/wght.css";
+import "@fontsource-variable/geist-mono/wght.css";
 import "@fontsource/permanent-marker/latin-400.css";
 
 import "./styles/tokens.css";
@@ -38,15 +34,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#060707" />
+        <meta name="theme-color" content="#050506" />
         <meta name="color-scheme" content="dark" />
         <Meta />
         <Links />
-        {/* Marks that scripts run, so scroll reveals may start hidden. Without it, nothing is hidden. */}
-        <script
-          suppressHydrationWarning
-          dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }}
-        />
+        {/* Marks that scripts run and plays the first-visit intro (public/boot.js). A file, not an
+            inline script, so the security policy can refuse every inline script it did not stamp. */}
+        <script src="/boot.js" />
       </head>
       <body>
         {children}

@@ -186,6 +186,30 @@ const MIGRATIONS: Migration[] = [
     ],
   },
   { id: 2, name: "starting content", statements: SEED_STATEMENTS },
+  {
+    id: 3,
+    name: "product details, lab results and the launch list",
+    statements: [
+      // Product facts a cannabis catalog shows. All optional: a field left
+      // empty is simply not shown on the website.
+      s(`ALTER TABLE products ADD COLUMN product_format TEXT NOT NULL DEFAULT ''`),
+      s(`ALTER TABLE products ADD COLUMN net_quantity TEXT NOT NULL DEFAULT ''`),
+      s(`ALTER TABLE products ADD COLUMN strain_type TEXT NOT NULL DEFAULT ''`),
+      // The certificate of analysis (lab report) for the product, as an uploaded PDF.
+      s(`ALTER TABLE products ADD COLUMN coa_media_id INTEGER REFERENCES media(id) ON DELETE SET NULL`),
+      s(`ALTER TABLE products ADD COLUMN coa_label TEXT NOT NULL DEFAULT ''`),
+      // People who asked to hear when the company launches. Private: admin area only.
+      s(`CREATE TABLE launch_signups (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        interests TEXT NOT NULL DEFAULT '',
+        consent_text TEXT NOT NULL,
+        ip_hash TEXT,
+        created_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX launch_recent ON launch_signups(created_at)`),
+    ],
+  },
 ];
 
 // ── Access ───────────────────────────────────────────────────────────────────

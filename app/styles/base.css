@@ -1,5 +1,7 @@
-/* Base: reset, type, layout and the shared building blocks every page uses.
-   Tokens come from tokens.css. Page-specific styles live in styles/pages/. */
+/* Base (v2): reset, type, layout and the shared building blocks.
+   Older class names (.h-serif, .eyebrow, .btn--gold, .card…) are kept and
+   restyled so every page moves to the new system at once; new pages should
+   use the new names (.display-*, .title, .lead, .mono, .spray, .glass, .bento). */
 
 *,
 *::before,
@@ -12,19 +14,19 @@ html {
   text-size-adjust: 100%;
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--hdr-h) + 1rem);
-  background: var(--ink-950);
+  background: var(--bg);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
   min-height: 100svh;
-  background: var(--ink-950);
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
   font-size: var(--step-0);
-  line-height: 1.65;
-  font-synthesis-weight: none;
+  line-height: 1.6;
+  font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -44,7 +46,7 @@ img {
 
 a {
   color: inherit;
-  text-decoration-color: var(--line-gold);
+  text-decoration-color: var(--line-2);
   text-underline-offset: 0.22em;
 }
 
@@ -78,21 +80,21 @@ ol {
   margin: 0;
 }
 
-ul[class],
-ol[class] {
+/* Zero specificity, so any class rule can set its own list padding. */
+:where(ul[class], ol[class]) {
   list-style: none;
   padding: 0;
 }
 
 ::selection {
-  background: var(--neon-400);
-  color: var(--ink-1000);
+  background: var(--green);
+  color: #050506;
 }
 
 :focus-visible {
-  outline: 2px solid var(--neon-400);
+  outline: 2px solid var(--green);
   outline-offset: 3px;
-  border-radius: var(--radius-1);
+  border-radius: var(--r-xs);
 }
 
 [hidden] {
@@ -117,15 +119,12 @@ ol[class] {
   top: 0.75rem;
   left: 0.75rem;
   z-index: calc(var(--z-progress) + 1);
-  padding: 0.75rem 1.1rem;
-  background: var(--neon-400);
-  color: var(--ink-1000);
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  padding: 0.7rem 1.1rem;
+  background: var(--green);
+  color: #050506;
+  font-weight: 600;
   text-decoration: none;
-  border-radius: var(--radius-1);
+  border-radius: var(--r-pill);
   transform: translateY(-200%);
 }
 
@@ -155,16 +154,16 @@ ol[class] {
   padding-block: calc(var(--section-y) * 0.6);
 }
 
-/* Charcoal sections carry faint contour lines, like a trail map. */
+/* A raised band: a soft surface lit from above by the brand spray. */
 .section--char {
-  background-color: var(--char-850);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='360' viewBox='0 0 520 360' fill='none' stroke='%23ffffff' stroke-opacity='.035'%3E%3Cpath d='M-20 64c70-30 120 26 200 8s110-58 190-40 110 46 170 24'/%3E%3Cpath d='M-20 118c84-36 132 30 214 10s104-66 186-46 104 52 160 28'/%3E%3Cpath d='M-20 176c96-40 148 34 232 12s98-74 178-52 98 58 150 32'/%3E%3Cpath d='M-20 236c108-44 160 38 246 14s92-80 170-56 92 62 144 34'/%3E%3Cpath d='M-20 298c118-46 172 40 258 16s86-84 162-60 88 66 140 36'/%3E%3Cellipse cx='392' cy='196' rx='46' ry='22'/%3E%3Cellipse cx='392' cy='196' rx='22' ry='9'/%3E%3C/svg%3E");
-  background-size: 520px 360px;
+  background:
+    radial-gradient(60% 50% at 50% 0%, rgba(138, 63, 252, 0.09), transparent 70%),
+    var(--bg-2);
   border-block: 1px solid var(--line);
 }
 
 .section--ink {
-  background: var(--ink-950);
+  background: var(--bg);
 }
 
 .stack > * + * {
@@ -173,7 +172,8 @@ ol[class] {
 
 .grid-2 {
   display: grid;
-  gap: clamp(2rem, 1rem + 5vw, 5.5rem);
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2rem, 1rem + 5vw, 5rem);
 }
 
 @media (min-width: 900px) {
@@ -187,28 +187,149 @@ ol[class] {
   }
 }
 
+/* Bento: a modern mosaic of tiles. Children may span with .span-2 / .span-row. */
+.bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(0.75rem, 0.5rem + 1vw, 1.25rem);
+}
+
+@media (min-width: 720px) {
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bento .span-2 {
+    grid-column: span 2;
+  }
+}
+
+@media (min-width: 1100px) {
+  .bento {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .bento .span-row {
+    grid-row: span 2;
+  }
+}
+
 /* ── Type ───────────────────────────────────────────────────────────────── */
 
-/* Small caps label that opens a section: “01 — Welcome”. */
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 0.85em;
+.display-xl,
+.display-l,
+.display-m,
+.h-display,
+.h-serif {
   font-family: var(--font-display);
+  font-weight: 750;
+  font-variation-settings: "opsz" 96, "wdth" 100;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+  text-wrap: balance;
+  color: var(--text);
+}
+
+.display-xl,
+.h-display {
+  font-size: var(--step-hero);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+}
+
+.display-l,
+.h-serif--xl {
+  font-size: var(--step-5);
+}
+
+.display-m,
+.h-serif {
+  font-size: var(--step-4);
+  line-height: 1;
+}
+
+.h-serif--sm,
+.title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-3);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+/* Emphasis inside a headline: the brand spray, not italics. */
+.spray,
+.h-serif em,
+.h-display em,
+.display-xl em,
+.display-l em,
+.display-m em,
+.title em,
+.gold-text {
+  font-style: normal;
+  background: var(--spray);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: var(--green);
+  -webkit-text-fill-color: transparent;
+}
+
+.h-card {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-2);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.h-label {
+  font-family: var(--font-body);
   font-weight: 600;
-  font-size: var(--step--1);
-  line-height: 1.2;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--gold-300);
+  font-size: var(--step-1);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.lead,
+.lede {
+  font-size: var(--step-1);
+  line-height: 1.55;
+  color: var(--text-2);
+  text-wrap: pretty;
+  max-width: 40rem;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+/* A short kicker above a headline: small, quiet, no rule, no numbering. */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--text-2);
 }
 
 .eyebrow::before {
   content: "";
   flex: none;
-  width: 2.25rem;
-  height: 1px;
-  background: var(--gold-400);
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 12px rgba(141, 255, 63, 0.8);
 }
 
 .eyebrow--plain::before {
@@ -219,99 +340,25 @@ ol[class] {
   justify-content: center;
 }
 
+/* Section numbers are no longer shown. */
 .eyebrow__num {
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Condensed display caps: hero lines and big statements. */
-.h-display {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: var(--step-hero);
-  line-height: 0.9;
-  letter-spacing: -0.005em;
-  text-transform: uppercase;
-  text-wrap: balance;
-}
-
-/* Editorial serif: section headings. Emphasis goes gold and italic. */
-.h-serif {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: var(--step-4);
-  font-variation-settings: "opsz" 120;
-  line-height: 1.05;
-  letter-spacing: -0.022em;
-  text-wrap: balance;
-}
-
-.h-serif--xl {
-  font-size: var(--step-5);
-}
-
-.h-serif--sm {
-  font-size: var(--step-3);
-  font-variation-settings: "opsz" 72;
-}
-
-.h-serif em,
-.h-display em {
-  font-style: italic;
-  color: var(--gold-300);
-}
-
-.h-display em {
-  font-style: normal;
-}
-
-.h-card {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  font-size: var(--step-2);
-  font-variation-settings: "opsz" 36;
-  line-height: 1.15;
-  letter-spacing: -0.012em;
-}
-
-.h-label {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--step-1);
-  line-height: 1.1;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.lede {
-  font-size: var(--step-1);
-  line-height: 1.55;
-  color: var(--text-soft);
-  text-wrap: pretty;
+  display: none;
 }
 
 .muted {
-  color: var(--text-soft);
+  color: var(--text-2);
 }
 
 .dim {
-  color: var(--text-dim);
+  color: var(--text-3);
 }
 
 .small {
   font-size: var(--step--1);
 }
 
-.gold-text {
-  background: var(--gold-metal);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
-
 .neon-text {
-  color: var(--neon-400);
+  color: var(--green);
 }
 
 .brush {
@@ -323,7 +370,7 @@ ol[class] {
 
 .prose {
   max-width: 68ch;
-  color: var(--text-soft);
+  color: var(--text-2);
 }
 
 .prose > * + * {
@@ -334,21 +381,19 @@ ol[class] {
 .prose h3 {
   color: var(--text);
   margin-top: 2em;
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 .prose h2 {
-  font-family: var(--font-serif);
-  font-weight: 500;
+  font-weight: 700;
   font-size: var(--step-2);
   line-height: 1.2;
 }
 
 .prose h3 {
-  font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 650;
   font-size: var(--step-1);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .prose ul,
@@ -361,7 +406,7 @@ ol[class] {
 }
 
 .prose li::marker {
-  color: var(--gold-400);
+  color: var(--green);
 }
 
 .prose strong {
@@ -369,47 +414,200 @@ ol[class] {
   font-weight: 600;
 }
 
-/* Thin metallic rule. */
-.rule-gold {
-  height: 1px;
-  border: 0;
-  margin: 0;
-  background: var(--gold-line);
-}
-
+.rule-gold,
 .rule-sunset {
   height: 1px;
   border: 0;
   margin: 0;
-  background: var(--sunset-line);
-  opacity: 0.7;
+  background: var(--line);
+}
+
+.rule-sunset {
+  background: var(--spray);
+  opacity: 0.55;
+}
+
+/* ── Surfaces ───────────────────────────────────────────────────────────── */
+
+.glass {
+  background: rgba(20, 20, 26, 0.55);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-l);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+.card,
+.tile {
+  position: relative;
+  padding: clamp(1.25rem, 1rem + 1.2vw, 2rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    transform var(--dur-3) var(--ease-out),
+    box-shadow var(--dur-3) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out);
+}
+
+.card::before {
+  display: none;
+}
+
+.card--hover:hover,
+a.tile:hover {
+  border-color: var(--line-2);
+  background-color: var(--surface-2);
+  transform: translateY(-3px);
+  box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9), var(--glow-magenta);
+}
+
+/* Colour-filled tiles: the emblem's neons as surfaces. */
+.tile--neon {
+  background: linear-gradient(140deg, #b6ff7a, #8dff3f 45%, #4fd12a);
+  color: #050506;
+  border-color: transparent;
+}
+
+.tile--magenta {
+  background: linear-gradient(140deg, #c8126f, #ad0e68 55%, #7d084d);
+  color: #fff;
+  border-color: transparent;
+}
+
+.tile--violet {
+  background: linear-gradient(140deg, #7a33f0, #5b1fc7 55%, #3d1192);
+  color: #fff;
+  border-color: transparent;
+}
+
+.tile--cyan {
+  background: linear-gradient(140deg, #7eeaff, #27d6f5 50%, #0fa3c2);
+  color: #050506;
+  border-color: transparent;
+}
+
+.tile--sunset {
+  background: var(--sunset);
+  color: #fff;
+  border-color: transparent;
+}
+
+.tile--aurora {
+  background: var(--aurora);
+  color: #fff;
+  border-color: transparent;
+}
+
+.tile--neon :is(.dim, .muted),
+.tile--cyan :is(.dim, .muted) {
+  color: rgba(5, 5, 6, 0.75);
+}
+
+.tile--magenta :is(.dim, .muted),
+.tile--violet :is(.dim, .muted),
+.tile--sunset :is(.dim, .muted),
+.tile--aurora :is(.dim, .muted) {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* A lit edge in the brand spray, for one or two hero tiles per page. */
+.tile--lit {
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--spray) border-box;
+  border: 1px solid transparent;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.3em 0.75em;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.03);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.chip::before {
+  content: "";
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.chip--gold {
+  color: var(--sun);
+  border-color: rgba(255, 176, 32, 0.35);
+}
+
+.chip--neon {
+  color: var(--green);
+  border-color: rgba(141, 255, 63, 0.4);
+}
+
+.chip--plain::before {
+  display: none;
+}
+
+.notice {
+  display: flex;
+  gap: 0.85rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-m);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-2);
+  font-size: var(--step--1);
+  line-height: 1.55;
+}
+
+.notice svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+  color: var(--green);
+}
+
+.notice strong {
+  color: var(--text);
 }
 
 /* ── Buttons ────────────────────────────────────────────────────────────── */
 
 .btn {
-  --btn-bg: transparent;
+  --btn-bg: rgba(255, 255, 255, 0.04);
   --btn-fg: var(--text);
-  --btn-border: var(--line-strong);
+  --btn-border: var(--line-2);
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6em;
-  min-height: 3.25rem;
-  padding: 0.7em 1.55em;
+  gap: 0.55em;
+  min-height: 3.1rem;
+  padding: 0.7em 1.45em;
   border: 1px solid var(--btn-border);
-  border-radius: var(--radius-1);
+  border-radius: var(--r-pill);
   background: var(--btn-bg);
   color: var(--btn-fg);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.0625rem;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 1rem;
   line-height: 1.1;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: -0.005em;
+  text-transform: none;
   text-decoration: none;
-  text-align: center;
   white-space: nowrap;
   transition:
     background-color var(--dur-2) var(--ease-out),
@@ -431,7 +629,7 @@ ol[class] {
 }
 
 .btn:active {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.99);
 }
 
 .btn[disabled],
@@ -440,46 +638,45 @@ ol[class] {
   cursor: not-allowed;
 }
 
-/* Primary: the one neon action on a view. */
-.btn--neon {
-  --btn-bg: var(--neon-400);
-  --btn-fg: #051004;
-  --btn-border: var(--neon-400);
+.btn--neon,
+.btn--primary {
+  --btn-bg: var(--green);
+  --btn-fg: #050506;
+  --btn-border: var(--green);
 }
 
-.btn--neon:hover {
-  --btn-bg: var(--neon-300);
-  --btn-border: var(--neon-300);
-  box-shadow: var(--neon-glow);
+.btn--neon:hover,
+.btn--primary:hover {
+  --btn-bg: var(--green-2);
+  --btn-border: var(--green-2);
+  box-shadow: var(--glow-green);
   transform: translateY(-1px);
 }
 
-/* Secondary: gold outline that fills with metal on hover. */
-.btn--gold {
-  --btn-fg: var(--gold-300);
-  --btn-border: var(--gold-500);
-  background-image: var(--gold-metal);
-  background-size: 100% 0;
-  background-repeat: no-repeat;
-  background-position: 0 100%;
+/* Secondary: glass pill. (".btn--gold" is the old name.) */
+.btn--gold,
+.btn--glass {
+  --btn-bg: rgba(255, 255, 255, 0.06);
+  --btn-border: var(--line-2);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
-.btn--gold:hover {
-  --btn-fg: #171003;
-  --btn-border: var(--gold-300);
-  background-size: 100% 100%;
-  box-shadow: 0 10px 40px -12px rgba(224, 185, 85, 0.55);
-  transform: translateY(-1px);
-}
-
+.btn--gold:hover,
+.btn--glass:hover,
 .btn--ghost:hover {
-  --btn-border: var(--white);
-  --btn-bg: rgba(255, 255, 255, 0.07);
+  --btn-bg: rgba(255, 255, 255, 0.12);
+  --btn-border: rgba(255, 255, 255, 0.32);
+  transform: translateY(-1px);
+}
+
+.btn--ghost {
+  --btn-bg: transparent;
 }
 
 .btn--sm {
-  min-height: 2.75rem;
-  padding: 0.55em 1.15em;
+  min-height: 2.6rem;
+  padding: 0.5em 1.1em;
   font-size: 0.9375rem;
 }
 
@@ -490,7 +687,7 @@ ol[class] {
 .btn-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.85rem;
+  gap: 0.75rem;
 }
 
 @media (max-width: 560px) {
@@ -504,151 +701,45 @@ ol[class] {
   }
 }
 
-/* Text link with an arrow. */
 .link-arrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.55em;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.0625rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  gap: 0.45em;
+  min-height: 2.75rem;
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: -0.005em;
+  text-transform: none;
   text-decoration: none;
-  color: var(--gold-300);
-  padding-block: 0.6rem;
-  border-bottom: 1px solid var(--line-gold);
-  transition:
-    color var(--dur-2) var(--ease-out),
-    border-color var(--dur-2) var(--ease-out);
+  color: var(--text);
+  border-bottom: 0;
+  transition: color var(--dur-2) var(--ease-out);
 }
 
 .link-arrow svg {
   width: 1.05em;
   height: 1.05em;
+  color: var(--green);
   transition: transform var(--dur-2) var(--ease-out);
 }
 
 .link-arrow:hover {
-  color: var(--neon-400);
-  border-color: var(--neon-400);
+  color: var(--green);
 }
 
 .link-arrow:hover svg {
-  transform: translateX(4px);
+  transform: translate(3px, -3px);
 }
 
-/* ── Cards, chips, notices ──────────────────────────────────────────────── */
-
-.card {
-  position: relative;
-  padding: clamp(1.5rem, 1.1rem + 1.6vw, 2.5rem);
-  background: linear-gradient(180deg, var(--surface-raised), var(--surface));
-  border: 1px solid var(--line);
-  border-radius: var(--radius-2);
-  transition:
-    border-color var(--dur-2) var(--ease-out),
-    transform var(--dur-3) var(--ease-out),
-    box-shadow var(--dur-3) var(--ease-out);
-}
-
-.card::before {
-  content: "";
-  position: absolute;
-  inset: -1px -1px auto;
-  height: 1px;
-  background: var(--gold-line);
-  opacity: 0;
-  transition: opacity var(--dur-2) var(--ease-out);
-}
-
-.card--hover:hover {
-  border-color: var(--line-gold);
-  transform: translateY(-4px);
-  box-shadow: 0 30px 60px -40px rgba(0, 0, 0, 0.9);
-}
-
-.card--hover:hover::before {
-  opacity: 1;
-}
-
-/* Status chip: development status, availability, categories. */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  padding: 0.38em 0.8em;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.8125rem;
-  line-height: 1.2;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-soft);
-  white-space: nowrap;
-}
-
-.chip::before {
-  content: "";
-  width: 0.5em;
-  height: 0.5em;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.chip--gold {
-  color: var(--gold-300);
-  border-color: var(--line-gold);
-}
-
-.chip--neon {
-  color: var(--neon-400);
-  border-color: rgba(141, 255, 63, 0.4);
-}
-
-.chip--plain::before {
-  display: none;
-}
-
-/* A plain-spoken notice: development stage, legal, adults only. */
-.notice {
-  display: flex;
-  gap: 0.9rem;
-  padding: 1rem 1.15rem;
-  border: 1px solid var(--line-gold);
-  border-left: 3px solid var(--gold-400);
-  border-radius: var(--radius-2);
-  background: rgba(224, 185, 85, 0.05);
-  color: var(--text-soft);
-  font-size: var(--step--1);
-  line-height: 1.55;
-}
-
-.notice svg {
-  flex: none;
-  width: 1.15rem;
-  height: 1.15rem;
-  margin-top: 0.15rem;
-  color: var(--gold-300);
-}
-
-.notice strong {
-  color: var(--text);
-}
-
-/* ── Section reveal ─────────────────────────────────────────────────────────
-   Content is visible by default. Only when scripts are running (html.js) do
-   elements start hidden and rise in as they enter the viewport. */
+/* ── Section reveal ─────────────────────────────────────────────────────── */
 
 .js [data-reveal] {
   opacity: 0;
-  transform: translateY(26px);
+  transform: translateY(24px);
   transition:
     opacity 900ms var(--ease-out),
     transform 900ms var(--ease-out);
-  transition-delay: calc(var(--reveal-i, 0) * 90ms);
+  transition-delay: calc(var(--reveal-i, 0) * 80ms);
 }
 
 .js [data-reveal="fade"] {
@@ -656,11 +747,11 @@ ol[class] {
 }
 
 .js [data-reveal="left"] {
-  transform: translateX(-32px);
+  transform: translateX(-28px);
 }
 
 .js [data-reveal="right"] {
-  transform: translateX(32px);
+  transform: translateX(28px);
 }
 
 .js [data-reveal].is-visible {
@@ -674,23 +765,76 @@ ol[class] {
   position: relative;
   isolation: isolate;
   overflow: clip;
-  padding-top: calc(var(--hdr-h) + clamp(3.5rem, 2rem + 7vw, 8rem));
-  padding-bottom: clamp(3.5rem, 2rem + 6vw, 7rem);
-  border-bottom: 1px solid var(--line);
+  padding-top: calc(var(--hdr-h) + clamp(3.5rem, 2rem + 6vw, 7.5rem));
+  padding-bottom: clamp(3.5rem, 2rem + 5vw, 6.5rem);
 }
 
 .page-hero__inner {
   position: relative;
-  max-width: 54rem;
+  max-width: 56rem;
 }
 
 .page-hero__title {
-  margin-top: 1.25rem;
+  margin-top: 1.1rem;
 }
 
 .page-hero__lede {
-  margin-top: 1.5rem;
-  max-width: 44rem;
+  margin-top: 1.4rem;
+  max-width: 38rem;
+}
+
+/* ── Moving motto ticker ────────────────────────────────────────────────── */
+
+.marquee {
+  --marquee-speed: 38s;
+  position: relative;
+  overflow: hidden;
+  padding-block: 1.1rem;
+  border-block: 1px solid var(--line);
+  background: var(--bg-2);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.marquee__track {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--marquee-speed) linear infinite;
+}
+
+.marquee__group {
+  display: flex;
+  gap: 3rem;
+  padding-right: 3rem;
+}
+
+.marquee__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.25rem, 1rem + 1.2vw, 2rem);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.marquee__item::after {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--spray);
+}
+
+.marquee:hover .marquee__track {
+  animation-play-state: paused;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 /* ── Motion preferences ─────────────────────────────────────────────────── */
@@ -713,5 +857,10 @@ ol[class] {
   .js [data-reveal] {
     opacity: 1;
     transform: none;
+  }
+
+  /* Still: one line of the mottos, faded at the edges like the moving one. */
+  .marquee__group + .marquee__group {
+    display: none;
   }
 }

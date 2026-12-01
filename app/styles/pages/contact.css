@@ -1,174 +1,175 @@
-/* Contact: the five routes, the form with its side facts, the FAQ nudge. */
+/* Contact: green and magenta. Five route tiles, then the form with the plain
+   facts beside it. Mobile first. */
 
-.contact-routes {
-  list-style: none;
-  padding: 0;
-  border-top: 1px solid var(--line-gold);
+.contact-page .page-hero {
+  padding-top: calc(var(--hdr-h) + 2rem);
+  padding-bottom: 2.5rem;
 }
 
-.contact-routes > li {
-  border-bottom: 1px solid var(--line);
+.contact-page .page-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(50% 70% at 8% 10%, rgba(141, 255, 63, 0.28), transparent 70%),
+    radial-gradient(55% 80% at 92% 10%, rgba(255, 46, 154, 0.45), transparent 70%);
+  pointer-events: none;
 }
 
-.contact-route {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.25rem 1.25rem;
-  align-items: start;
-  padding-block: 1.75rem;
-  text-decoration: none;
-  transition: background-color var(--dur-2) var(--ease-out);
+@media (min-width: 768px) {
+  .contact-page .page-hero {
+    padding-top: calc(var(--hdr-h) + 4rem);
+    padding-bottom: 4rem;
+  }
 }
 
-.contact-route__num {
-  grid-row: span 2;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(2.5rem, 2rem + 2vw, 4rem);
-  line-height: 0.9;
-  color: var(--char-500);
-  font-variant-numeric: tabular-nums;
-  transition: color var(--dur-2) var(--ease-out);
-}
-
-.contact-route__body {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.contact-route__text {
-  max-width: 52ch;
-  color: var(--text-soft);
-}
-
-.contact-route__cue {
+.contact-hero__email {
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
   min-height: 2.75rem;
-  font-family: var(--font-display);
-  font-weight: 700;
+  font-family: var(--font-mono);
   font-size: 0.9375rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--gold-300);
+  color: var(--text);
 }
 
-.contact-route__cue svg {
-  width: 1.1em;
-  height: 1.1em;
+/* ── Routes: the hero visual, a two-column grid of colour tiles ─────────── */
+
+.contact-routes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+}
+
+.contact-routes__item:last-child {
+  grid-column: span 2;
+}
+
+.contact-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 100%;
+  min-height: 7.5rem;
+  padding: 1rem 1.1rem;
+  text-decoration: none;
+}
+
+.contact-card__title {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.2rem, 1rem + 1.2vw, 1.75rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.contact-card__cue {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.contact-card__cue svg {
+  width: 1.4rem;
+  height: 1.4rem;
   transition: transform var(--dur-2) var(--ease-out);
 }
 
-.contact-route:hover .contact-route__num {
-  color: var(--gold-400);
-}
-
-.contact-route:hover .contact-route__title {
-  color: var(--gold-200);
-}
-
-.contact-route:hover .contact-route__cue svg {
+.contact-card:hover .contact-card__cue svg {
   transform: translate(3px, -3px);
 }
 
-@media (min-width: 900px) {
-  .contact-route {
-    grid-template-columns: 6rem minmax(0, 1fr) 15rem;
-    align-items: center;
-    gap: 2rem;
-    padding-block: 2.25rem;
-  }
-
-  .contact-route__num {
-    grid-row: auto;
-  }
-
-  .contact-route__cue {
-    justify-content: flex-end;
-    text-align: right;
+@media (min-width: 640px) {
+  .contact-card {
+    min-height: 9rem;
+    padding: 1.25rem 1.4rem;
   }
 }
 
-/* ── Form and side facts ────────────────────────────────────────────────── */
+.contact-card--neon {
+  background: linear-gradient(140deg, #b6ff7a, #8dff3f 50%, #4fd12a);
+  color: #050506;
+  border-color: transparent;
+}
+
+.contact-card--magenta {
+  background: linear-gradient(140deg, #d4147f, #a0109a);
+  color: #fff;
+  border-color: transparent;
+}
+
+.contact-card--glass .contact-card__cue {
+  color: var(--green);
+}
+
+.contact-card--neon:hover,
+.contact-card--magenta:hover {
+  background-color: transparent;
+}
+
+/* ── Form and facts ─────────────────────────────────────────────────────── */
 
 .contact-grid {
   display: grid;
-  gap: clamp(2rem, 1rem + 4vw, 4.5rem);
+  gap: 2rem;
 }
 
 @media (min-width: 960px) {
   .contact-grid {
-    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+    gap: clamp(2.5rem, 1rem + 5vw, 6rem);
     align-items: start;
+  }
+
+  .contact-grid__intro {
+    position: sticky;
+    top: calc(var(--hdr-h) + 2rem);
   }
 }
 
-.contact-grid .section-head {
-  margin-bottom: 2rem;
+.contact-grid__intro > .lead {
+  margin-top: 1rem;
 }
 
 .contact-facts {
   display: grid;
   gap: 0;
-  border-top: 1px solid var(--line-gold);
+  margin-top: 2rem;
 }
 
 .contact-facts > div {
-  display: grid;
-  gap: 0.25rem;
-  padding-block: 1.1rem;
-  border-bottom: 1px solid var(--line);
+  padding-block: 1rem;
+  border-top: 1px solid var(--line);
 }
 
 .contact-facts dt {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.875rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--gold-300);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.8125rem;
+  color: var(--text-2);
 }
 
 .contact-facts dd {
-  color: var(--text-soft);
-  overflow-wrap: anywhere;
-}
-
-.contact-facts a {
-  display: inline-block;
-  padding-block: 0.4rem;
+  margin-top: 0.3rem;
   color: var(--text);
 }
 
-.contact-social {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
-}
-
-.contact-faq {
-  padding-block: clamp(2.5rem, 2rem + 3vw, 4.5rem);
-}
-
-.contact-faq__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem 2rem;
-}
-
-/* The honeypot field is clipped out of sight; sizing its input keeps tap-target checks honest. */
-.field--trap input {
-  min-height: 2.75rem;
-}
-
-.contact-social a {
+.contact-facts a {
   display: inline-flex;
   align-items: center;
   min-width: 2.75rem;
   min-height: 2.75rem;
+  overflow-wrap: anywhere;
+}
+
+.contact-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  list-style: none;
+  padding: 0;
 }

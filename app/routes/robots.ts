@@ -16,6 +16,7 @@ Disallow: /admin
 Disallow: /inquiry/
 Disallow: /age-check
 Disallow: /age-restricted
+Disallow: /launch-list
 
 Sitemap: ${site}/sitemap.xml
 `;

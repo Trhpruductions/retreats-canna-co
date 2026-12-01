@@ -104,6 +104,22 @@ const sections: LegalSectionSpec[] = [
     ),
   },
   {
+    id: "lab-reports",
+    title: "Lab reports",
+    content: (
+      <>
+        <p>
+          Some product pages may link a lab report (a certificate of analysis) as a PDF. Where one is linked, it is the
+          document the company has published for that product or batch.
+        </p>
+        <p>
+          This website does not explain what any test result means or what any law requires. A lab report is not a claim
+          that any product, the company or its plans have been approved by anyone.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "future-disclosures",
     title: "What will be disclosed here",
     content: (

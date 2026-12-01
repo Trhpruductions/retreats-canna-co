@@ -200,8 +200,10 @@ export async function exportContent(request: Request, actor: AdminUser): Promise
     all("SELECT slug, name, description, sort_order FROM categories ORDER BY sort_order, id"),
     all(
       `SELECT p.slug, p.name, c.slug AS category, p.summary, p.description, p.additional_info, p.image_alt,
-              p.dev_status, p.availability, p.sort_order, p.published
-       FROM products p LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.sort_order, p.id`,
+              p.dev_status, p.availability, p.sort_order, p.published,
+              p.product_format AS format, p.net_quantity, p.strain_type, p.coa_label, coa.public_id AS coa_file
+       FROM products p LEFT JOIN categories c ON c.id = p.category_id
+       LEFT JOIN media coa ON coa.id = p.coa_media_id ORDER BY p.sort_order, p.id`,
     ),
     all("SELECT slug, title, category, excerpt, body, cover_alt, status, published_at FROM news_posts ORDER BY id"),
     all("SELECT title, message, link_url, link_label, active, starts_at, ends_at FROM announcements ORDER BY id"),

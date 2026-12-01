@@ -1,0 +1,105 @@
+/* Concept art (ConceptArt.tsx). The "not produced" label sits on the image
+   itself so a screenshot of the picture still carries it. */
+
+.concept {
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.concept__media {
+  position: relative;
+}
+
+.concept__frame {
+  position: relative;
+  display: block;
+  border-radius: var(--r-m);
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px rgba(255, 46, 154, 0.08),
+    0 30px 80px -30px rgba(138, 63, 252, 0.45);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.concept__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.concept__frame:hover,
+.concept__frame:focus-visible {
+  border-color: rgba(141, 255, 63, 0.5);
+  box-shadow:
+    0 0 0 1px rgba(141, 255, 63, 0.25),
+    0 30px 80px -30px rgba(141, 255, 63, 0.35);
+}
+
+.concept__badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: rgba(5, 5, 6, 0.86);
+  border: 1px solid rgba(255, 176, 32, 0.55);
+  color: var(--sun);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+.concept__caption {
+  display: grid;
+  gap: 4px;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  max-width: 72ch;
+}
+
+.concept__title {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.concept-note {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-gold);
+  background: rgba(255, 176, 32, 0.06);
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  max-width: 80ch;
+}
+
+/* Two concepts side by side on wide screens. */
+.concept-pair {
+  display: grid;
+  gap: clamp(28px, 4vw, 40px);
+}
+
+@media (min-width: 1000px) {
+  .concept-pair {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+@media (max-width: 520px) {
+  .concept__badge {
+    top: 8px;
+    left: 8px;
+    padding: 4px 9px;
+    font-size: 0.6875rem;
+  }
+}

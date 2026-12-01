@@ -3,6 +3,8 @@ import { Outlet } from "react-router";
 import type { Route } from "./+types/site";
 import { AgeGate } from "~/components/AgeGate";
 import { AnnouncementBar } from "~/components/AnnouncementBar";
+import { BrandIntro } from "~/components/BrandIntro";
+import { StatusStrip } from "~/components/StatusStrip";
 import { NavigationProgress, RevealOnScroll } from "~/components/motion";
 import { SiteFooter } from "~/components/SiteFooter";
 import { SiteHeader } from "~/components/SiteHeader";
@@ -17,7 +19,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export default function SiteLayout({ loaderData }: Route.ComponentProps) {
-  const { ageVerified, contactEmail, social, announcement } = loaderData;
+  const { ageVerified, contactEmail, social, announcement, status } = loaderData;
 
   return (
     <>
@@ -32,11 +34,13 @@ export default function SiteLayout({ loaderData }: Route.ComponentProps) {
         <main id="main" className="page" tabIndex={-1}>
           <Outlet />
         </main>
+        <StatusStrip status={status} />
         <SiteFooter contactEmail={contactEmail} social={social} />
         {announcement ? <AnnouncementBar announcement={announcement} /> : null}
       </div>
 
       {ageVerified ? null : <AgeGate />}
+      <BrandIntro />
     </>
   );
 }

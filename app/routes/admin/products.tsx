@@ -2,7 +2,7 @@
 // and quick publish / hide / delete.
 
 import { data, Form, Link, useSearchParams } from "react-router";
-import { Plus } from "lucide-react";
+import { FileSpreadsheet, Plus } from "lucide-react";
 
 import type { Route } from "./+types/products";
 import { ActionButton, AdminPage, Badge, EmptyState, Flash } from "~/components/admin/ui";
@@ -47,6 +47,7 @@ export default function AdminProducts({ loaderData, actionData }: Route.Componen
   const { products, categories, total, filter, canWrite } = loaderData;
   const [params] = useSearchParams();
   const saved = params.get("deleted") === "1";
+  const imported = Number.parseInt(params.get("imported") ?? "", 10);
 
   return (
     <AdminPage
@@ -54,13 +55,21 @@ export default function AdminProducts({ loaderData, actionData }: Route.Componen
       description={`${total} of ${SITE.plannedProducts} planned products added. Hidden products never appear on the website. A product can only be marked Available after an owner confirms sales authorization in Settings.`}
       actions={
         canWrite ? (
-          <Link to="/admin/products/new" className="adm-btn adm-btn--primary">
-            <Plus aria-hidden="true" /> Add product
-          </Link>
+          <>
+            <Link to="/admin/products/import" className="adm-btn">
+              <FileSpreadsheet aria-hidden="true" /> Import from spreadsheet
+            </Link>
+            <Link to="/admin/products/new" className="adm-btn adm-btn--primary">
+              <Plus aria-hidden="true" /> Add product
+            </Link>
+          </>
         ) : null
       }
     >
       {saved ? <Flash kind="ok">Product deleted.</Flash> : null}
+      {Number.isInteger(imported) && imported > 0 ? (
+        <Flash kind="ok">Imported {imported} product{imported === 1 ? "" : "s"} from a spreadsheet.</Flash>
+      ) : null}
       {actionData?.message ? <Flash kind="error">{actionData.message}</Flash> : null}
 
       <Form method="get" className="adm-filters" role="search">
