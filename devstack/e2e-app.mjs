@@ -12,7 +12,22 @@ const STATE = join(DATA, "e2e-state");
 
 export async function startE2eApp() {
   await startMailpit();
-  rmSync(STATE, { recursive: true, force: true });
+  // A previous copy may still be shutting down (Windows keeps its files locked
+  // for a moment): wait for its port to close, then retry the cleanup.
+  for (let i = 0; i < 30; i++) {
+    const still = await fetch(`${E2E_BASE}/health`, { signal: AbortSignal.timeout(1000) }).then(() => true).catch(() => false);
+    if (!still) break;
+    await sleep(1000);
+  }
+  for (let i = 0; ; i++) {
+    try {
+      rmSync(STATE, { recursive: true, force: true });
+      break;
+    } catch (error) {
+      if (i >= 30) throw new Error(`Could not clear the old test database (${error.message}). Close any other copy of the e2e app and try again.`);
+      await sleep(1000);
+    }
+  }
   const { pid, file } = startDetached("e2e-app", ...reactRouterCli(["dev", "--config", "vite.e2e.config.ts", "--port", String(E2E_PORT), "--strictPort"]));
   const up = await waitForHttp(`${E2E_BASE}/health`, 150_000);
   if (!up) {
