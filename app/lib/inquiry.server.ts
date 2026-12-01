@@ -3,6 +3,8 @@
 // inquiry where only signed-in administrators can read it.
 
 import { first, nowIso, run } from "~/lib/db.server";
+import { newInquiryMessage, sendEmail } from "~/lib/email.server";
+import { env, publicSiteUrl } from "~/lib/env.server";
 import {
   INQUIRY_FORMS,
   isInquiryKind,
@@ -97,6 +99,7 @@ export async function handleInquiry(request: Request, kindParam: string | undefi
         now,
         now,
       );
+      await notifyInbox(request, kind, values);
     }
   } catch (error) {
     console.error("inquiry could not be stored", error);
@@ -104,6 +107,32 @@ export async function handleInquiry(request: Request, kindParam: string | undefi
   }
 
   return { status: 200, result: { status: "sent", kind } };
+}
+
+/**
+ * Emails the company inbox (the public contact email in Settings, or the
+ * sending Gmail address) about a new inquiry. A failed email never loses the
+ * inquiry: it is already saved in the admin inbox.
+ */
+async function notifyInbox(request: Request, kind: InquiryKind, values: InquiryValues): Promise<void> {
+  try {
+    const setting = await first<{ value: string }>("SELECT value FROM settings WHERE key = 'contact_email'");
+    const smtpUser = (env as unknown as Record<string, unknown>).SMTP_USER;
+    const to = (setting?.value ?? "").trim() || (typeof smtpUser === "string" ? smtpUser.trim() : "");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return;
+    const spec = INQUIRY_FORMS[kind];
+    const fields = spec.fields.map((f) => {
+      const raw = String(values[f.name] ?? "");
+      const option = f.options?.find((o) => o.value === raw);
+      return { label: f.label, value: option ? option.label : raw };
+    });
+    const outcome = await sendEmail(
+      newInquiryMessage(to, { formTitle: spec.title, fields, senderEmail: String(values.email ?? ""), adminUrl: `${publicSiteUrl(request)}/admin/inbox` }),
+    );
+    if (!outcome.sent) console.error("inquiry notification not sent", outcome.code);
+  } catch (error) {
+    console.error("inquiry notification failed", error);
+  }
 }
 
 function fail(kind: InquiryKind, values: InquiryValues, status: number, message: string): InquiryOutcome {

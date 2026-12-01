@@ -12,7 +12,7 @@ import { SITE } from "~/lib/site";
 
 export const FROM_ADDRESS = "no-reply@retreatscannaco.com";
 
-export type OutgoingEmail = { to: string; subject: string; text: string; html: string };
+export type OutgoingEmail = { to: string; subject: string; text: string; html: string; replyTo?: string };
 
 export type SendOutcome = { sent: true } | { sent: false; code: string };
 
@@ -56,6 +56,7 @@ async function sendWithSmtp(config: SmtpConfig, message: OutgoingEmail): Promise
       {
         from: { name: SITE.name, email: config.from },
         to: message.to,
+        ...(message.replyTo ? { reply: message.replyTo } : {}),
         subject: message.subject,
         text: message.text,
         html: message.html,
@@ -77,6 +78,7 @@ export async function sendEmail(message: OutgoingEmail): Promise<SendOutcome> {
     await binding.send({
       from: { email: FROM_ADDRESS, name: SITE.name },
       to: message.to,
+      ...(message.replyTo ? { replyTo: message.replyTo } : {}),
       subject: message.subject,
       text: message.text,
       html: message.html,
@@ -201,5 +203,27 @@ export function accountDeletedMessage(to: string): OutgoingEmail {
       "Your account and the information stored with it have been removed, as you asked.",
       "You are welcome back any time.",
     ]),
+  };
+}
+
+/**
+ * Tells the company inbox that a form came in. Reply goes straight to the
+ * sender. Visitor text is escaped by layout() and kept plain in the subject.
+ */
+export function newInquiryMessage(
+  to: string,
+  input: { formTitle: string; fields: { label: string; value: string }[]; senderEmail: string; adminUrl: string },
+): OutgoingEmail {
+  const oneLine = (v: string) => v.replace(/\s+/g, " ").slice(0, 120);
+  const name = input.fields.find((f) => f.label.toLowerCase().includes("name"))?.value ?? "";
+  return {
+    to,
+    replyTo: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.senderEmail) ? input.senderEmail : undefined,
+    subject: oneLine(`New ${input.formTitle.toLowerCase()}${name ? ` from ${name}` : ""}`),
+    ...layout(
+      input.formTitle,
+      [...input.fields.filter((f) => f.value.trim()).map((f) => `${f.label}: ${f.value}`), "Reply to this email to answer them directly."],
+      { label: "Open it in the admin inbox", url: input.adminUrl },
+    ),
   };
 }
