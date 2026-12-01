@@ -126,12 +126,14 @@ export function TextField({
   maxLength,
   placeholder,
   autoComplete,
+  inputMode,
 }: FieldBase & {
   defaultValue?: string | number | null;
   type?: "text" | "email" | "password" | "url" | "number" | "datetime-local" | "search";
   maxLength?: number;
   placeholder?: string;
   autoComplete?: string;
+  inputMode?: "text" | "numeric" | "email";
 }) {
   const id = useId();
   const error = errors?.[name];
@@ -146,6 +148,7 @@ export function TextField({
         maxLength={maxLength}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        inputMode={inputMode}
         required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, help, error)}

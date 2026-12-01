@@ -43,6 +43,8 @@ export type AdminUser = {
   lastLoginAt: string | null;
   /** Someone else set this password; the person must choose their own before doing anything else. */
   mustChangePassword: boolean;
+  /** Signs in with a code from an authenticator app as well as the password. */
+  twoStepEnabled: boolean;
 };
 
 /** Stops the request with "403 Not allowed" unless the user's role includes the capability. */
@@ -86,6 +88,7 @@ type UserRow = {
   created_at: string;
   last_login_at: string | null;
   must_change_password?: number;
+  totp_enabled?: number;
 };
 
 export const toAdminUser = (row: UserRow): AdminUser => ({
@@ -97,6 +100,7 @@ export const toAdminUser = (row: UserRow): AdminUser => ({
   createdAt: row.created_at,
   lastLoginAt: row.last_login_at,
   mustChangePassword: row.must_change_password === 1,
+  twoStepEnabled: row.totp_enabled === 1,
 });
 
 /**
@@ -108,7 +112,7 @@ export async function getUser(request: Request): Promise<AdminUser | null> {
   if (!token || token.length < 20) return null;
   const tokenHash = await sha256Hex(token);
   const row = await first<UserRow & { expires_at: string; session_created_at: string; last_seen_at: string | null }>(
-    `SELECT u.id, u.email, u.name, u.role, u.disabled, u.created_at, u.last_login_at, u.must_change_password,
+    `SELECT u.id, u.email, u.name, u.role, u.disabled, u.created_at, u.last_login_at, u.must_change_password, u.totp_enabled,
             s.expires_at, s.created_at AS session_created_at, s.last_seen_at
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ?`,
@@ -181,7 +185,8 @@ export async function endAllSessions(userId: number): Promise<void> {
 // ── Sign-in ──────────────────────────────────────────────────────────────────
 
 export type SignInResult =
-  | { ok: true; cookie: string; user: AdminUser }
+  | { ok: true; step: "done"; cookie: string; user: AdminUser }
+  | { ok: true; step: "code"; cookie: string }
   | { ok: false; status: number; message: string };
 
 const BAD_LOGIN = "That email and password do not match an account.";
@@ -191,7 +196,7 @@ const BAD_LOGIN = "That email and password do not match an account.";
  * message and take the same time, and attempts are limited per visitor and
  * per account, so accounts cannot be discovered or guessed at speed.
  */
-export async function signIn(request: Request, emailInput: string, password: string): Promise<SignInResult> {
+export async function signIn(request: Request, emailInput: string, password: string, next = "/admin"): Promise<SignInResult> {
   const email = emailInput.trim().toLowerCase();
   const visitor = await ipHash(request);
 
@@ -213,7 +218,7 @@ export async function signIn(request: Request, emailInput: string, password: str
 
   const row = email
     ? await first<UserRow & { password_hash: string }>(
-        "SELECT id, email, name, role, disabled, created_at, last_login_at, must_change_password, password_hash FROM users WHERE email = ?",
+        "SELECT id, email, name, role, disabled, created_at, last_login_at, must_change_password, totp_enabled, password_hash FROM users WHERE email = ?",
         email,
       )
     : null;
@@ -224,12 +229,38 @@ export async function signIn(request: Request, emailInput: string, password: str
     return { ok: false, status: 401, message: BAD_LOGIN };
   }
 
-  const cookie = await startSession(request, row.id);
-  await run("UPDATE users SET last_login_at = ? WHERE id = ?", nowIso(), row.id);
   await clearRateLimit("login-account", `${email}|${visitor}`);
   const user = toAdminUser(row);
-  await recordActivity(request, user, "signed in", "user", String(user.id), `${user.name} signed in.`);
-  return { ok: true, cookie, user };
+
+  // With two-step sign-in on, the right password only opens a short,
+  // single-use window to enter the code. No session exists yet.
+  if (user.twoStepEnabled) {
+    const { startChallenge } = await import("~/lib/twofactor.server");
+    return { ok: true, step: "code", cookie: await startChallenge(request, user.id, afterSignIn(next)) };
+  }
+  return { ok: true, step: "done", ...(await completeSignIn(request, user, "password")) };
+}
+
+/** The last step of signing in: the session, the sign-in time, and the log line. */
+export async function completeSignIn(
+  request: Request,
+  user: AdminUser,
+  method: "password" | "app code" | "recovery code",
+): Promise<{ cookie: string; user: AdminUser }> {
+  const cookie = await startSession(request, user.id);
+  await run("UPDATE users SET last_login_at = ? WHERE id = ?", nowIso(), user.id);
+  const how = method === "password" ? "" : method === "app code" ? " with an authenticator code" : " with a recovery code";
+  await recordActivity(request, user, "signed in", "user", String(user.id), `${user.name} signed in${how}.`);
+  return { cookie, user };
+}
+
+/** An account by id, for the second step of signing in. */
+export async function userForSignIn(id: number): Promise<AdminUser | null> {
+  const row = await first<UserRow>(
+    "SELECT id, email, name, role, disabled, created_at, last_login_at, must_change_password, totp_enabled FROM users WHERE id = ?",
+    id,
+  );
+  return row && row.disabled !== 1 ? toAdminUser(row) : null;
 }
 
 // ── First-time setup ─────────────────────────────────────────────────────────

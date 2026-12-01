@@ -22,6 +22,7 @@ import {
   Settings,
   UserCircle,
   Users,
+  UsersRound,
   X,
 } from "lucide-react";
 
@@ -30,6 +31,7 @@ import { Emblem } from "~/components/Emblem";
 import { can, ROLE_LABELS, type Capability } from "~/lib/admin/labels";
 import { countNewInquiries } from "~/lib/admin/inbox.server";
 import { actorFrom, adminUserContext, requireUser } from "~/lib/auth.server";
+import { twoStepRequired } from "~/lib/twofactor.server";
 import { SITE } from "~/lib/site";
 
 import "~/styles/admin.css";
@@ -37,8 +39,10 @@ import "~/styles/admin.css";
 export const middleware: Route.MiddlewareFunction[] = [
   async ({ request, context }) => {
     const user = await requireUser(request);
-    // A password someone else chose must be replaced before anything else.
-    if (user.mustChangePassword && new URL(request.url).pathname !== "/admin/account") {
+    // Before anything else: a password someone else chose must be replaced,
+    // and owners and admins must have two-step sign-in on.
+    const onAccountPage = new URL(request.url).pathname === "/admin/account";
+    if (!onAccountPage && (user.mustChangePassword || (twoStepRequired(user.role) && !user.twoStepEnabled))) {
       throw redirect("/admin/account?required=1");
     }
     context.set(adminUserContext, user);
@@ -86,6 +90,7 @@ const NAV: { group: string; items: NavEntry[] }[] = [
     items: [
       { to: "/admin/inbox", label: "Inquiries", icon: Inbox, needs: "inquiries.read", badge: true },
       { to: "/admin/launch-list", label: "Launch list", icon: Mail, needs: "inquiries.read" },
+      { to: "/admin/members", label: "Members", icon: UsersRound, needs: "members.manage" },
     ],
   },
   {

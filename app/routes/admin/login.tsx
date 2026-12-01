@@ -14,16 +14,19 @@ export async function loader({ request }: Route.LoaderArgs) {
   if (await needsSetup()) throw redirect("/admin/setup");
   const next = new URL(request.url).searchParams.get("next");
   if (await getUser(request)) throw redirect(afterSignIn(next));
-  return { next: next ?? "" };
+  return { next: next ?? "", expired: new URL(request.url).searchParams.get("expired") === "1" };
 }
 
 export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const email = String(form.get("email") ?? "");
   const password = String(form.get("password") ?? "");
-  const result = await signIn(request, email, password);
+  const next = afterSignIn(form.get("next"));
+  const result = await signIn(request, email, password, next);
   if (!result.ok) return data({ message: result.message, email }, { status: result.status });
-  return redirect(afterSignIn(form.get("next")), { headers: { "Set-Cookie": result.cookie } });
+  // Password right, two-step on: on to the code page (not signed in yet).
+  if (result.step === "code") return redirect("/admin/login/code", { headers: { "Set-Cookie": result.cookie } });
+  return redirect(next, { headers: { "Set-Cookie": result.cookie } });
 }
 
 export function meta() {
@@ -39,6 +42,7 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
         <h1 className="adm-auth__title">Team login</h1>
         <p className="adm-auth__text">For the {SITE.name} team.</p>
         {actionData?.message ? <Flash kind="error">{actionData.message}</Flash> : null}
+        {!actionData && loaderData.expired ? <Flash kind="info">For your security, sign in again.</Flash> : null}
         <Form method="post" className="adm-form">
           <input type="hidden" name="next" value={loaderData.next} />
           <TextField name="email" label="Email" type="email" autoComplete="username" defaultValue={actionData?.email} required />

@@ -24,10 +24,11 @@ import {
 } from "~/lib/auth.server";
 import { all, first, nowIso, run } from "~/lib/db.server";
 import { rateLimit, waitText } from "~/lib/ratelimit.server";
+import { clearTwoStep } from "~/lib/twofactor.server";
 import { hashPassword, passwordProblem, verifyPassword } from "~/lib/security.server";
 
 type UserRow = Parameters<typeof toAdminUser>[0];
-const USER_COLUMNS = "id, email, name, role, disabled, created_at, last_login_at, must_change_password";
+const USER_COLUMNS = "id, email, name, role, disabled, created_at, last_login_at, must_change_password, totp_enabled";
 
 /** Roles only an owner may manage or hand out. */
 const SENIOR_ROLES: readonly Role[] = ["owner", "admin"];
@@ -180,6 +181,23 @@ export async function deleteUser(request: Request, actor: AdminUser, id: number)
   const deleted = await run(`DELETE FROM users WHERE id = ?${losesOwner ? ` AND ${ANOTHER_ACTIVE_OWNER}` : ""}`, id, ...(losesOwner ? [id] : []));
   if (!deleted.changes) return { ok: false, errors: { form: "There must always be at least one active owner." } };
   await recordActivity(request, actor, "deleted", "user", String(id), `Deleted the account ${target.email}.`);
+  return { ok: true, id };
+}
+
+/**
+ * Clears someone's two-step sign-in after they lose their phone. Owners only,
+ * never on themselves (their recovery codes cover that). The person is signed
+ * out and, if their role needs it, must set it up again at next sign-in.
+ */
+export async function resetTwoStep(request: Request, actor: AdminUser, id: number): Promise<SaveResult> {
+  assertCan(actor, "users.manage");
+  if (actor.role !== "owner") return { ok: false, errors: { form: "Only an owner can reset someone's two-step sign-in." } };
+  const target = await getUserById(actor, id);
+  if (!target) return { ok: false, errors: { form: "This account no longer exists." } };
+  if (target.id === actor.id) return { ok: false, errors: { form: "Use your own recovery codes, or ask another owner." } };
+  await clearTwoStep(id);
+  await endAllSessions(id);
+  await recordActivity(request, actor, "two-step reset", "user", String(id), `Reset two-step sign-in for ${target.email}.`);
   return { ok: true, id };
 }
 

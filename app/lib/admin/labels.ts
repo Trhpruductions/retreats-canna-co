@@ -29,6 +29,7 @@ export type Capability =
   | "inquiries.read" // read what people sent through the forms (private)
   | "inquiries.write" // change an inquiry's status, notes; delete
   | "users.manage" // add, change and disable accounts (never owners, unless an owner)
+  | "members.manage" // see public member accounts; disable or delete them (private data)
   | "settings.manage" // contact details, social links, dashboard layout
   | "compliance.manage" // the "legal pages reviewed" and "sales authorized" switches
   | "activity.read" // the activity log
@@ -41,6 +42,7 @@ export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "inquiries.read",
     "inquiries.write",
     "users.manage",
+    "members.manage",
     "settings.manage",
     "compliance.manage",
     "activity.read",
@@ -52,6 +54,7 @@ export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "inquiries.read",
     "inquiries.write",
     "users.manage",
+    "members.manage",
     "settings.manage",
     "activity.read",
     "export",

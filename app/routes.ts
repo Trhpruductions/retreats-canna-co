@@ -21,6 +21,17 @@ export default [
     route("inquiry/:kind", "routes/inquiry.tsx"),
     route("press", "routes/press.tsx"),
     route("launch-list", "routes/launch-list.tsx"),
+    ...prefix("account", [
+      index("routes/account/index.tsx"),
+      route("sign-up", "routes/account/sign-up.tsx"),
+      route("sign-in", "routes/account/sign-in.tsx"),
+      route("sign-out", "routes/account/sign-out.ts"),
+      route("verify", "routes/account/verify.tsx"),
+      route("forgot", "routes/account/forgot.tsx"),
+      route("reset", "routes/account/reset.tsx"),
+      route("data", "routes/account/data.ts"),
+      route("saved", "routes/account/saved.ts"),
+    ]),
     ...prefix("legal", [
       index("routes/legal/index.tsx"),
       route("privacy", "routes/legal/privacy.tsx"),
@@ -34,6 +45,7 @@ export default [
 
   // ── Admin area (sign-in required for everything inside the layout) ─────────
   route("admin/login", "routes/admin/login.tsx"),
+  route("admin/login/code", "routes/admin/login-code.tsx"),
   route("admin/setup", "routes/admin/setup.tsx"),
   route("admin/logout", "routes/admin/logout.ts"),
   route("admin", "routes/admin/layout.tsx", [
@@ -53,6 +65,7 @@ export default [
     route("inbox", "routes/admin/inbox.tsx"),
     route("inbox/:id", "routes/admin/inbox-item.tsx"),
     route("launch-list", "routes/admin/launch.tsx"),
+    route("members", "routes/admin/members.tsx"),
     route("media", "routes/admin/media.tsx"),
     route("users", "routes/admin/users.tsx", { id: "admin-users" }),
     route("users/:id", "routes/admin/users.tsx", { id: "admin-user" }),

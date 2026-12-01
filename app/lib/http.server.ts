@@ -120,6 +120,14 @@ export function withSecurityHeaders(request: Request, response: Response): Respo
   set("Cross-Origin-Opener-Policy", "same-origin");
   if (isHttps(request)) set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
 
+  // The admin area and member accounts are private: never indexed,
+  // and never kept by the browser's back-button cache or any shared cache.
+  const path = new URL(request.url).pathname;
+  if (path === "/admin" || path.startsWith("/admin/") || path === "/account" || path.startsWith("/account/")) {
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+    headers.set("Cache-Control", "no-store");
+  }
+
   const type = headers.get("Content-Type") ?? "";
   if (type.includes("text/html")) {
     // In development the tooling injects inline scripts and opens a websocket for live reload.

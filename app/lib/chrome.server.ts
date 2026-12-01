@@ -5,6 +5,7 @@
 import type { CompanyStatus } from "~/components/StatusStrip";
 import { getCatalogSummary, getPublicSettings, listActiveAnnouncements, listPublishedNews } from "~/lib/data.server";
 import { isAgeVerified } from "~/lib/http.server";
+import { getMember } from "~/lib/members.server";
 import { issueFormToken } from "~/lib/security.server";
 import type { Announcement, SocialLink } from "~/lib/types";
 
@@ -19,15 +20,18 @@ export type SiteChrome = {
   formToken: string;
   /** The real numbers behind the development-status strip. */
   status: CompanyStatus;
+  /** The signed-in member's first name, for the header's account link. */
+  memberName: string | null;
 };
 
 export async function loadSiteChrome(request: Request): Promise<SiteChrome> {
-  const [settings, announcements, formToken, catalog, latest] = await Promise.all([
+  const [settings, announcements, formToken, catalog, latest, member] = await Promise.all([
     getPublicSettings(),
     listActiveAnnouncements(),
     issueFormToken(),
     getCatalogSummary(),
     listPublishedNews(1),
+    getMember(request),
   ]);
   return {
     // The age check asks visitors to agree to the Terms and Privacy Policy, so
@@ -38,6 +42,7 @@ export async function loadSiteChrome(request: Request): Promise<SiteChrome> {
     discordUrl: settings.discordUrl,
     announcement: announcements[0] ?? null,
     formToken,
+    memberName: member ? member.name.split(" ")[0] : null,
     status: {
       published: catalog.published,
       planned: catalog.planned,

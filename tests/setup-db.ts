@@ -8,9 +8,19 @@ import { TestD1 } from "./d1";
 
 const vars = env as unknown as Record<string, unknown>;
 
+/** Emails the site "sent" during a test, newest last. */
+export const outbox: { to: string; subject: string; text: string }[] = [];
+
 export async function freshDatabase(): Promise<TestD1> {
   const db = new TestD1();
   vars.DB = db;
+  outbox.length = 0;
+  vars.EMAIL = {
+    async send(message: { to: string; subject: string; text: string }) {
+      outbox.push({ to: String(message.to), subject: message.subject, text: message.text });
+      return { messageId: `test-${outbox.length}` };
+    },
+  };
   vars.SESSION_SECRET = "test-session-secret-that-is-long-enough-0123456789";
   vars.ADMIN_SETUP_TOKEN = "test-setup-code-123456";
   vars.SITE_URL = "";

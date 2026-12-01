@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ArrowUpRight, LockKeyhole } from "lucide-react";
+import { ArrowUpRight, LockKeyhole, UserRound } from "lucide-react";
 
 import { Emblem, EMBLEM_ALT } from "~/components/Emblem";
 import { FOOTER_NAV, SITE } from "~/lib/site";
@@ -98,10 +98,16 @@ export function SiteFooter({ contactEmail, social = [] }: SiteFooterProps) {
           <p>
             © {year} {SITE.name} All rights reserved.
           </p>
-          <a href="/admin/login" className="ftr__login" rel="nofollow">
-            <LockKeyhole aria-hidden="true" />
-            Team login
-          </a>
+          <span className="ftr__logins">
+            <Link to="/account/sign-in" className="ftr__login" rel="nofollow">
+              <UserRound aria-hidden="true" />
+              Member sign in
+            </Link>
+            <a href="/admin/login" className="ftr__login" rel="nofollow">
+              <LockKeyhole aria-hidden="true" />
+              Team login
+            </a>
+          </span>
           <p className="ftr__slogan brush">{SITE.slogan}</p>
         </div>
       </div>

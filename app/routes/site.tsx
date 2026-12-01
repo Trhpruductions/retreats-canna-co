@@ -19,7 +19,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export default function SiteLayout({ loaderData }: Route.ComponentProps) {
-  const { ageVerified, contactEmail, social, announcement, status } = loaderData;
+  const { ageVerified, contactEmail, social, announcement, status, memberName } = loaderData;
 
   return (
     <>
@@ -30,7 +30,7 @@ export default function SiteLayout({ loaderData }: Route.ComponentProps) {
       <RevealOnScroll />
 
       <div className="site" inert={ageVerified ? undefined : true}>
-        <SiteHeader />
+        <SiteHeader memberName={memberName} />
         <main id="main" className="page" tabIndex={-1}>
           <Outlet />
         </main>

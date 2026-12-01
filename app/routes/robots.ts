@@ -13,6 +13,7 @@ export function loader({ request }: Route.LoaderArgs) {
     : `User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /account
 Disallow: /inquiry/
 Disallow: /age-check
 Disallow: /age-restricted

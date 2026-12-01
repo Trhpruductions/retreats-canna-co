@@ -235,6 +235,77 @@ const MIGRATIONS: Migration[] = [
       s(`CREATE INDEX activity_entity ON activity_log(entity_type, entity_id)`),
     ],
   },
+  {
+    id: 5,
+    name: "two-step sign-in",
+    statements: [
+      // The authenticator secret (base32), whether it is switched on, the last
+      // 30-second step used (so no code works twice), and hashed recovery codes.
+      s(`ALTER TABLE users ADD COLUMN totp_secret TEXT`),
+      s(`ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0`),
+      s(`ALTER TABLE users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0`),
+      s(`ALTER TABLE users ADD COLUMN recovery_codes TEXT NOT NULL DEFAULT ''`),
+      // The short pause between a correct password and the code.
+      s(`CREATE TABLE login_challenges (
+        token_hash TEXT PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        next TEXT NOT NULL DEFAULT '/admin',
+        tries INTEGER NOT NULL DEFAULT 0,
+        ip_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX login_challenges_user ON login_challenges(user_id)`),
+    ],
+  },
+  {
+    id: 6,
+    name: "member accounts",
+    statements: [
+      // Public visitors' accounts. Entirely separate from the team's `users`:
+      // different table, sessions and cookie, so a member can never reach the
+      // admin area, whatever their account says.
+      s(`CREATE TABLE members (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        name TEXT NOT NULL,
+        password_hash TEXT NOT NULL,
+        email_verified_at TEXT,
+        age_confirmed_at TEXT NOT NULL,
+        terms_accepted_at TEXT NOT NULL,
+        launch_updates INTEGER NOT NULL DEFAULT 0,
+        disabled INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        last_login_at TEXT
+      )`),
+      s(`CREATE TABLE member_sessions (
+        token_hash TEXT PRIMARY KEY,
+        member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        last_seen_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        ip_hash TEXT,
+        user_agent TEXT
+      )`),
+      s(`CREATE INDEX member_sessions_member ON member_sessions(member_id)`),
+      // Single-use links sent by email: confirm an address, reset a password.
+      s(`CREATE TABLE member_tokens (
+        token_hash TEXT PRIMARY KEY,
+        member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+        purpose TEXT NOT NULL CHECK (purpose IN ('verify','reset')),
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX member_tokens_member ON member_tokens(member_id, purpose)`),
+      s(`CREATE TABLE member_saved_products (
+        member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+        product_slug TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (member_id, product_slug)
+      )`),
+    ],
+  },
 ];
 
 // ── Access ───────────────────────────────────────────────────────────────────

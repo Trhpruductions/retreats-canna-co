@@ -56,7 +56,7 @@ const sections: LegalSectionSpec[] = [
       <>
         <h3>When you browse</h3>
         <p>
-          You do not need an account to use this website. Browsing collects nothing about you beyond two things:
+          You do not need an account to use this website. Browsing without an account collects nothing about you beyond two things:
         </p>
         <ul>
           <li>
@@ -133,6 +133,33 @@ const sections: LegalSectionSpec[] = [
         </ul>
         <p>
           If you join again with the same address, your topics are updated and no second entry is made.
+        </p>
+
+        <h3>When you create an account</h3>
+        <p>
+          An account is optional and free. It lets you hear about launches and keep a list of products you are interested
+          in. Nothing can be bought through it. The website stores:
+        </p>
+        <ul>
+          <li>your name and email address;</li>
+          <li>
+            your password, only as a one-way hash (a scrambled code that cannot be turned back into the password). We
+            never see or store the password itself;
+          </li>
+          <li>the date and time you confirmed you are {SITE.minimumAge} or older and agreed to the Terms and this policy;</li>
+          <li>whether and when you confirmed your email address;</li>
+          <li>whether you chose to receive launch updates by email (off unless you tick the box);</li>
+          <li>the products you save to your account;</li>
+          <li>
+            for each device you are signed in on: when you signed in and last used it, the browser's user-agent string
+            (shortened to 300 characters), and a one-way, keyed hash of your IP address as described above;
+          </li>
+          <li>when you last signed in.</li>
+        </ul>
+        <p>
+          To confirm your address and to help you reset a forgotten password, the website sends you emails through its
+          hosting provider's email service. Each email holds a single-use link that stops working after 24 hours (email
+          confirmation) or 1 hour (password reset). Only a scrambled form of each link is stored.
         </p>
 
         <p>If a form is not sent successfully, for example because a required field is empty, nothing from it is stored.</p>
@@ -226,6 +253,12 @@ const sections: LegalSectionSpec[] = [
           that other websites start, apart from when you follow a link here (SameSite=Lax), and is only sent over an encrypted connection when the site is served over HTTPS (Secure).
         </p>
         <p>
+          If you create an account and sign in, the website also sets <code>rcc_member</code> (shown as{" "}
+          <code>__Host-rcc_member</code> over HTTPS). It holds a random sign-in code, keeps you signed in for up to 30 days
+          (or until 14 days without use), and is removed when you sign out. Only a scrambled form of the code is stored on
+          the server. It has the same protections as the cookie above.
+        </p>
+        <p>
           The company’s own administrators receive a separate sign-in cookie when they use the website’s administration
           area. Public visitors never receive it.
         </p>
@@ -314,6 +347,10 @@ const sections: LegalSectionSpec[] = [
           You can ask to be removed from the launch list at any time by using the <Link to="/contact">contact form</Link>.
         </p>
         <p>
+          Accounts are kept until you delete them. Deleting your account removes it at once, together with your saved
+          products and every sign-in. Accounts that never confirmed their email may be removed after a while.
+        </p>
+        <p>
           The counters used to limit repeated sending, which use the scrambled form of your IP address described above,
           are removed from time to time once they are more than about three days old.
         </p>
@@ -337,7 +374,11 @@ const sections: LegalSectionSpec[] = [
             screening out automated submissions with a hidden field that people never see, a signed time token in each form,
             and limits on how many messages can be sent from one place in a period of time;
           </li>
-          <li>limiting who can read inquiries and the launch list to signed-in administrators whose role allows it.</li>
+          <li>limiting who can read inquiries, the launch list and member accounts to signed-in administrators whose role allows it;</li>
+          <li>
+            for accounts: passwords stored only as a slow one-way hash, limits on sign-in attempts, sign-in codes stored
+            only in scrambled form, and single-use, short-lived email links.
+          </li>
         </ul>
         <p>
           No website can promise perfect security. If you think something has gone wrong, please tell us through the{" "}
@@ -352,7 +393,7 @@ const sections: LegalSectionSpec[] = [
     content: (
       <>
         <p>
-          Sending an inquiry and joining the launch list are always your choice. You can use the rest of the website
+          Sending an inquiry, joining the launch list and creating an account are always your choice. You can use the rest of the website
           without giving us any information.
         </p>
         <p>
@@ -364,6 +405,10 @@ const sections: LegalSectionSpec[] = [
           You can also ask us what information we hold about you, and ask us to correct it or delete it. To make a request,
           use the <Link to="/contact">contact form</Link> and choose “General inquiry”. Please use the same email address
           you used in your inquiry or signup so we can find it. We may need to confirm the request came from you before acting on it.
+        </p>
+        <p>
+          If you have an account, you can do these yourself on your account page at any time: change your name and email
+          preferences, download a copy of everything stored about your account, and delete the account for good.
         </p>
         <p>We will respond as the law that applies to you requires.</p>
       </>

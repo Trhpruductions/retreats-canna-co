@@ -959,3 +959,8 @@
 
 /* Concept art of a possible lineup */
 .catalog-concept__inner { display: grid; gap: clamp(24px, 3vw, 36px); }
+
+/* Save to account (product page) */
+.product-save {
+  margin: 1rem 0 1.5rem;
+}

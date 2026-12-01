@@ -21,3 +21,6 @@ worker-configuration.d.ts
 
 # Test output
 /test-results/
+
+# Local dev test accounts
+/.local-test-accounts

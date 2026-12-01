@@ -31,5 +31,10 @@
     { "pattern": "retreatscannaco.online", "custom_domain": true },
     { "pattern": "www.retreatscannaco.online", "custom_domain": true }
   ],
+  // Outgoing email (Cloudflare Email Service, domain onboarded 2026-11-30):
+  // member verification and password-reset messages. Locked to one sender.
+  // On the Workers Free plan it only reaches verified destination addresses;
+  // emailing any member needs Workers Paid.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["no-reply@retreatscannaco.com"] }],
   "observability": { "enabled": true }
 }

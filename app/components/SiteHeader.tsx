@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { ArrowUpRight, ChevronDown, LockKeyhole, Menu, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, LockKeyhole, Menu, UserRound, X } from "lucide-react";
 
 import { Emblem } from "~/components/Emblem";
 import { MAIN_NAV, SITE, type NavItem } from "~/lib/site";
 
 /**
  * The site header: emblem and name on the left, navigation with dropdowns,
- * the team login, and the business inquiry button. Below 1100px the links move into a
+ * the member account link, and the business inquiry button. Below 1100px the links move into a
  * full-screen menu opened by the menu button.
  */
-export function SiteHeader() {
+export function SiteHeader({ memberName = null }: { memberName?: string | null }) {
   const location = useLocation();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -144,11 +144,10 @@ export function SiteHeader() {
         </nav>
 
         <div className="hdr__actions">
-          {/* The admin area is a separate app: a full page load, not client navigation. */}
-          <a href="/admin/login" className="hdr__login" title="Team login" rel="nofollow">
-            <LockKeyhole aria-hidden="true" />
-            <span className="visually-hidden">Team login</span>
-          </a>
+          <Link to={memberName ? "/account" : "/account/sign-in"} className="hdr__account" rel="nofollow">
+            <UserRound aria-hidden="true" />
+            <span className="hdr__account-label">{memberName ? memberName : "Sign in"}</span>
+          </Link>
           <Link to="/partnerships#inquiry" className="btn btn--neon btn--sm hdr__cta" viewTransition>
             Business Inquiry
             <ArrowUpRight aria-hidden="true" />
@@ -207,7 +206,12 @@ export function SiteHeader() {
               Business Inquiry
               <ArrowUpRight aria-hidden="true" />
             </Link>
-            <a href="/admin/login" className="btn btn--glass btn--block" rel="nofollow">
+            <Link to={memberName ? "/account" : "/account/sign-in"} className="btn btn--glass btn--block" rel="nofollow">
+              <UserRound aria-hidden="true" />
+              {memberName ? `Your account (${memberName})` : "Sign in or create an account"}
+            </Link>
+            {/* The admin area is a separate app: a full page load, not client navigation. */}
+            <a href="/admin/login" className="mnav__team" rel="nofollow">
               <LockKeyhole aria-hidden="true" />
               Team login
             </a>

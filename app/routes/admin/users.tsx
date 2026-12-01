@@ -6,7 +6,7 @@ import type { Route } from "./+types/users";
 import { ActionButton, AdminPage, Badge, Checkbox, Flash, formatDateTime, FormMessages, Panel, SaveButton, SelectField, TextField } from "~/components/admin/ui";
 import { bool, idOrNull, str } from "~/lib/admin/forms";
 import { ROLE_LABELS, ROLE_NOTES, ROLES } from "~/lib/admin/labels";
-import { assignableRoles, canManageAccount, createUser, deleteUser, getUserById, listUsers, updateUser } from "~/lib/admin/people.server";
+import { assignableRoles, canManageAccount, createUser, resetTwoStep, deleteUser, getUserById, listUsers, updateUser } from "~/lib/admin/people.server";
 import { actorFrom } from "~/lib/auth.server";
 import { PASSWORD_MIN_LENGTH } from "~/lib/security.server";
 
@@ -20,6 +20,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
     users,
     editing,
     canEditTarget: editing ? canManageAccount(user, editing) : false,
+    isOwner: user.role === "owner",
     me: user.id,
     roles: assignableRoles(user),
     minLength: PASSWORD_MIN_LENGTH,
@@ -30,6 +31,11 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   const user = actorFrom(context);
   const form = await request.formData();
   const id = params.id ? idOrNull(params.id) : null;
+  if (form.get("intent") === "reset-two-step" && id) {
+    const result = await resetTwoStep(request, user, id);
+    if (!result.ok) return data({ errors: result.errors }, { status: 400 });
+    return redirect(`/admin/users/${id}?saved=1`);
+  }
   if (form.get("intent") === "delete" && id) {
     const result = await deleteUser(request, user, id);
     if (!result.ok) return data({ errors: result.errors }, { status: 400 });
@@ -56,7 +62,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 }
 
 export default function Users({ loaderData, actionData }: Route.ComponentProps) {
-  const { users, editing, canEditTarget, me, roles, minLength } = loaderData;
+  const { users, editing, canEditTarget, isOwner, me, roles, minLength } = loaderData;
   const [params] = useSearchParams();
   const errors = actionData?.errors;
   const roleOptions = (editing && !roles.includes(editing.role) ? [...roles, editing.role] : roles).map((r) => ({ value: r, label: ROLE_LABELS[r] }));
@@ -84,7 +90,8 @@ export default function Users({ loaderData, actionData }: Route.ComponentProps) 
                       <span className="adm-sub">{u.email}</span>
                     </td>
                     <td>
-                      {ROLE_LABELS[u.role]} {u.disabled ? <Badge tone="red">Disabled</Badge> : null}
+                      {ROLE_LABELS[u.role]} {u.disabled ? <Badge tone="red">Disabled</Badge> : null}{" "}
+                      {u.twoStepEnabled ? <Badge tone="green">Two-step on</Badge> : <Badge tone="gold">No two-step</Badge>}
                     </td>
                     <td>{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : <span className="adm-sub">Never</span>}</td>
                   </tr>
@@ -136,6 +143,15 @@ export default function Users({ loaderData, actionData }: Route.ComponentProps) 
                 <Link to="/admin/users" className="adm-btn adm-btn--quiet">Add someone instead</Link>
               </div>
             </Form>
+            {isOwner && editing.id !== me && editing.twoStepEnabled ? (
+              <div style={{ marginTop: "1.25rem" }}>
+                <ActionButton
+                  intent="reset-two-step"
+                  label="Reset two-step sign-in (lost phone)"
+                  confirm={`Reset two-step sign-in for ${editing.email}? They will be signed out and must set it up again.`}
+                />
+              </div>
+            ) : null}
             {editing.id !== me ? (
               <div style={{ marginTop: "1.25rem" }}>
                 <ActionButton

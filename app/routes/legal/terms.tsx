@@ -1,6 +1,6 @@
 // /legal/terms: the Terms and Conditions for using the website. The company
-// sells nothing and the site has no accounts, so these terms cover browsing,
-// acceptable use and inquiries only.
+// sells nothing; these terms cover browsing, acceptable use, inquiries and
+// the optional free member accounts.
 
 import { Link } from "react-router";
 
@@ -72,7 +72,12 @@ const sections: LegalSectionSpec[] = [
         <p>It is not a store. In particular:</p>
         <ul>
           <li>nothing is sold, offered for sale or delivered through this website;</li>
-          <li>there are no accounts and no payments;</li>
+          <li>
+            there are no payments. Optional free accounts exist only to receive launch news and keep a list of products
+            you are interested in. You must be {SITE.minimumAge} or older, give true details, keep your password private,
+            and you can delete your account at any time from your account page. We may disable an account that is
+            misused;
+          </li>
           <li>
             descriptions of products, cultivation, production and manufacturing describe plans that are still being worked
             out, not things that exist today.

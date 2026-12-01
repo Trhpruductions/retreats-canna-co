@@ -5,14 +5,15 @@
 // its availability and its description. No price and no purchase control, and no schema.org
 // Product or Offer data: this page describes a plan, it does not sell.
 
-import { data, Link } from "react-router";
-import { ArrowLeft, ArrowUpRight, FileText } from "lucide-react";
+import { data, Form, Link } from "react-router";
+import { ArrowLeft, ArrowUpRight, Bookmark, BookmarkCheck, FileText } from "lucide-react";
 
 import type { Route } from "./+types/product";
 import { Paragraphs, StageNotice } from "~/components/blocks";
 import { ProductImage } from "~/components/catalog/ProductImage";
 import { StatusChip } from "~/components/catalog/StageLegend";
 import { getPublishedProduct, listPublishedProducts } from "~/lib/data.server";
+import { getMember, savedProductSlugs } from "~/lib/members.server";
 import { breadcrumbJsonLd, pageMeta, siteUrlFrom } from "~/lib/meta";
 import { SITE } from "~/lib/site";
 import {
@@ -27,12 +28,13 @@ import {
 import "~/components/company/company.css";
 import "~/styles/pages/products.css";
 
-export async function loader({ params }: Route.LoaderArgs) {
-  const [product, all] = await Promise.all([getPublishedProduct(params.slug), listPublishedProducts()]);
+export async function loader({ params, request }: Route.LoaderArgs) {
+  const [product, all, member] = await Promise.all([getPublishedProduct(params.slug), listPublishedProducts(), getMember(request)]);
   if (!product) throw data(null, { status: 404 });
   // The plot this product fills on the catalog's 42-plot grid (catalog order, from 01).
   const plot = all.findIndex((p) => p.slug === product.slug) + 1;
-  return { product, plot, planned: Math.max(SITE.plannedProducts, all.length) };
+  const saved = member ? (await savedProductSlugs(member.id)).includes(product.slug) : false;
+  return { product, plot, planned: Math.max(SITE.plannedProducts, all.length), saved };
 }
 
 export function meta({ matches, loaderData }: Route.MetaArgs) {
@@ -58,7 +60,7 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
 }
 
 export default function ProductPage({ loaderData }: Route.ComponentProps) {
-  const { product, plot, planned } = loaderData;
+  const { product, plot, planned, saved } = loaderData;
   const step = DEV_STATUSES.indexOf(product.devStatus);
   const hasDescription = product.description.trim() !== "";
   const hasMore = product.additionalInfo.trim() !== "";
@@ -112,6 +114,17 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
                   {product.summary}
                 </p>
               ) : null}
+
+              {/* Keep it in your account. Signed-out visitors are asked to sign in first. */}
+              <Form method="post" action="/account/saved" className="product-save">
+                <input type="hidden" name="slug" value={product.slug} />
+                <input type="hidden" name="saved" value={saved ? "0" : "1"} />
+                <input type="hidden" name="back" value={`/products/${product.slug}`} />
+                <button type="submit" className="btn btn--glass btn--sm" aria-pressed={saved}>
+                  {saved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
+                  {saved ? "Saved to your account" : "Save"}
+                </button>
+              </Form>
 
               <dl className="product-facts" data-reveal style={{ "--reveal-i": 2 } as React.CSSProperties}>
                 <div className="product-facts__row">

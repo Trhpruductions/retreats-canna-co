@@ -54,7 +54,7 @@ beforeEach(async () => {
 describe("database", () => {
   it("applies every migration, including the security step", () => {
     const ids = rows<{ id: number }>("SELECT id FROM schema_migrations ORDER BY id").map((r) => r.id);
-    expect(ids).toEqual([1, 2, 3, 4]);
+    expect(ids).toEqual([1, 2, 3, 4, 5, 6]);
     const sessionCols = rows<{ name: string }>("PRAGMA table_info(sessions)").map((c) => c.name);
     expect(sessionCols).toContain("last_seen_at");
   });
@@ -216,7 +216,7 @@ describe("roles and permissions", () => {
     const editor = await addUser(owner, "editor", "editor@example.com");
     const signedIn = await signIn(siteRequest("/admin/login", { method: "POST" }), editor.email, "another-long-passphrase-77");
     expect(signedIn.ok).toBe(true);
-    if (!signedIn.ok) return;
+    if (!signedIn.ok || signedIn.step !== "done") return;
     expect(signedIn.user.mustChangePassword).toBe(true);
 
     const changed = await changeOwnPassword(siteRequest("/admin/account", { method: "POST" }), signedIn.user, {
