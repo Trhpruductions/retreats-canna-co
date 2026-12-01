@@ -304,6 +304,49 @@
   display: none;
 }
 
+/* Team login: a quiet lock beside the main button, desktop only (the phone
+   menu has its own full-width login button). */
+.hdr__login {
+  display: none;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  color: var(--text-2);
+  transition: color var(--dur-1) ease, border-color var(--dur-1) ease;
+}
+
+.hdr__login svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.hdr__login:hover,
+.hdr__login:focus-visible {
+  color: var(--green);
+  border-color: rgba(0, 230, 118, 0.55);
+}
+
+.ftr__login {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.ftr__login svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.ftr__login:hover,
+.ftr__login:focus-visible {
+  color: var(--green);
+}
+
 .hdr__burger {
   display: inline-grid;
   place-items: center;
@@ -339,6 +382,10 @@
 
   .hdr__burger {
     display: none;
+  }
+
+  .hdr__login {
+    display: inline-grid;
   }
 }
 

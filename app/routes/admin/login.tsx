@@ -36,7 +36,7 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
     <main className="adm-auth">
       <div className="adm-auth__card">
         <Emblem className="adm-auth__emblem" width={176} alt={`${SITE.name} emblem`} priority />
-        <h1 className="adm-auth__title">Admin sign-in</h1>
+        <h1 className="adm-auth__title">Team login</h1>
         <p className="adm-auth__text">For the {SITE.name} team.</p>
         {actionData?.message ? <Flash kind="error">{actionData.message}</Flash> : null}
         <Form method="post" className="adm-form">

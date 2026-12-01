@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, LockKeyhole, Menu, X } from "lucide-react";
 
 import { Emblem } from "~/components/Emblem";
 import { MAIN_NAV, SITE, type NavItem } from "~/lib/site";
 
 /**
  * The site header: emblem and name on the left, navigation with dropdowns,
- * and the business inquiry button. Below 1100px the links move into a
+ * the team login, and the business inquiry button. Below 1100px the links move into a
  * full-screen menu opened by the menu button.
  */
 export function SiteHeader() {
@@ -144,6 +144,11 @@ export function SiteHeader() {
         </nav>
 
         <div className="hdr__actions">
+          {/* The admin area is a separate app: a full page load, not client navigation. */}
+          <a href="/admin/login" className="hdr__login" title="Team login" rel="nofollow">
+            <LockKeyhole aria-hidden="true" />
+            <span className="visually-hidden">Team login</span>
+          </a>
           <Link to="/partnerships#inquiry" className="btn btn--neon btn--sm hdr__cta" viewTransition>
             Business Inquiry
             <ArrowUpRight aria-hidden="true" />
@@ -202,6 +207,10 @@ export function SiteHeader() {
               Business Inquiry
               <ArrowUpRight aria-hidden="true" />
             </Link>
+            <a href="/admin/login" className="btn btn--glass btn--block" rel="nofollow">
+              <LockKeyhole aria-hidden="true" />
+              Team login
+            </a>
             <p className="mnav__slogan brush">{SITE.slogan}</p>
           </div>
         </div>
