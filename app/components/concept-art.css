@@ -19,8 +19,8 @@
   border: 1px solid var(--line-2);
   background: var(--surface);
   box-shadow:
-    0 0 0 1px rgba(255, 46, 154, 0.08),
-    0 30px 80px -30px rgba(138, 63, 252, 0.45);
+    0 0 0 1px rgba(255, 45, 149, 0.08),
+    0 30px 80px -30px rgba(124, 58, 237, 0.45);
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -34,10 +34,10 @@
 
 .concept__frame:hover,
 .concept__frame:focus-visible {
-  border-color: rgba(141, 255, 63, 0.5);
+  border-color: rgba(0, 230, 118, 0.5);
   box-shadow:
-    0 0 0 1px rgba(141, 255, 63, 0.25),
-    0 30px 80px -30px rgba(141, 255, 63, 0.35);
+    0 0 0 1px rgba(0, 230, 118, 0.25),
+    0 30px 80px -30px rgba(0, 230, 118, 0.35);
 }
 
 .concept__badge {
@@ -47,10 +47,12 @@
   padding: 6px 12px;
   border-radius: var(--r-pill);
   background: rgba(5, 5, 6, 0.86);
-  border: 1px solid rgba(255, 176, 32, 0.55);
+  border: 1px solid rgba(255, 215, 0, 0.55);
   color: var(--sun);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  font-family: var(--font-label);
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   backdrop-filter: blur(6px);
   pointer-events: none;
@@ -75,7 +77,7 @@
   padding: 14px 18px;
   border-radius: var(--r-s);
   border: 1px solid var(--line-gold);
-  background: rgba(255, 176, 32, 0.06);
+  background: rgba(255, 215, 0, 0.06);
   color: var(--text-2);
   font-size: 0.9375rem;
   line-height: 1.55;
@@ -100,6 +102,6 @@
     top: 8px;
     left: 8px;
     padding: 4px 9px;
-    font-size: 0.6875rem;
+    font-size: 0.875rem;
   }
 }

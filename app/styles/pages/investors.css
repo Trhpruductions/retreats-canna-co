@@ -2,7 +2,7 @@
    offer. Lead colours: sunset and violet. Mobile first. */
 
 .invest-page {
-  --invest-grad: linear-gradient(100deg, #ffb020 0%, #ff6a1a 30%, #ff2e9a 62%, #b04bff 100%);
+  --invest-grad: linear-gradient(100deg, #ffd700 0%, #ff8a00 30%, #ff2d95 62%, #b04bff 100%);
 }
 
 .invest-page :is(.page-hero__title, .display-m, .display-l):not(.closing__title) em {
@@ -13,9 +13,9 @@
 
 .invest-page .scene--band .scene__sky {
   background:
-    radial-gradient(45% 55% at 85% 35%, rgba(138, 63, 252, 0.6), transparent 70%),
-    radial-gradient(40% 50% at 60% 90%, rgba(255, 106, 26, 0.45), transparent 70%),
-    radial-gradient(35% 45% at 15% 25%, rgba(255, 46, 154, 0.3), transparent 70%),
+    radial-gradient(45% 55% at 85% 35%, rgba(124, 58, 237, 0.6), transparent 70%),
+    radial-gradient(40% 50% at 60% 90%, rgba(255, 138, 0, 0.45), transparent 70%),
+    radial-gradient(35% 45% at 15% 25%, rgba(255, 45, 149, 0.3), transparent 70%),
     linear-gradient(180deg, #050208 0%, #170826 55%, #2e0d33 100%);
 }
 
@@ -36,7 +36,7 @@
 /* The hero widget: a status page for the company. */
 .invest-status {
   --co-accent: var(--violet);
-  --co-glow: rgba(138, 63, 252, 0.6);
+  --co-glow: rgba(124, 58, 237, 0.6);
   max-width: 30rem;
 }
 
@@ -57,8 +57,8 @@
   margin-top: 1rem;
   padding: 0.9rem 1rem;
   border-radius: var(--r-s);
-  background: linear-gradient(120deg, rgba(255, 176, 32, 0.16), rgba(255, 46, 154, 0.14) 60%, rgba(138, 63, 252, 0.16));
-  border: 1px solid rgba(255, 106, 26, 0.35);
+  background: linear-gradient(120deg, rgba(255, 215, 0, 0.16), rgba(255, 45, 149, 0.14) 60%, rgba(124, 58, 237, 0.16));
+  border: 1px solid rgba(255, 138, 0, 0.35);
 }
 
 .invest-status__wait span {
@@ -129,7 +129,7 @@
 
 /* A light sunset fill, so dark text keeps its contrast end to end. */
 .invest-who--sun {
-  background: linear-gradient(140deg, #ffc247 0%, #ffb020 35%, #ff6a1a 80%, #ff4f8a 100%);
+  background: linear-gradient(140deg, #ffc247 0%, #ffd700 35%, #ff8a00 80%, #ff4f8a 100%);
   border-color: transparent;
   color: #050506;
 }
@@ -144,7 +144,7 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  background: linear-gradient(170deg, #ffc247 0%, #ffb020 18%, #ff6a1a 42%, #ff2e9a 70%, #8a3ffc 100%);
+  background: linear-gradient(170deg, #ffc247 0%, #ffd700 18%, #ff8a00 42%, #ff2d95 70%, #7c3aed 100%);
   color: #050506;
 }
 
@@ -155,7 +155,7 @@
   z-index: -1;
   background:
     radial-gradient(25% 30% at 20% 30%, rgba(255, 255, 255, 0.32), transparent 70%),
-    radial-gradient(30% 35% at 80% 80%, rgba(138, 63, 252, 0.5), transparent 70%);
+    radial-gradient(30% 35% at 80% 80%, rgba(124, 58, 237, 0.5), transparent 70%);
   animation: invest-drift 26s ease-in-out infinite alternate;
 }
 
@@ -226,7 +226,7 @@
 
 @media (min-width: 900px) {
   .invest-stand {
-    background: linear-gradient(110deg, #ffc247 0%, #ffb020 15%, #ff6a1a 38%, #ff2e9a 66%, #8a3ffc 100%);
+    background: linear-gradient(110deg, #ffc247 0%, #ffd700 15%, #ff8a00 38%, #ff2d95 66%, #7c3aed 100%);
   }
 
   .invest-stand__grid {
@@ -314,7 +314,7 @@
   height: 1.3rem;
   padding: 0.2rem;
   border-radius: 50%;
-  background: rgba(255, 46, 154, 0.18);
+  background: rgba(255, 45, 149, 0.18);
   color: #ff6bb8;
 }
 
@@ -348,8 +348,8 @@
   width: 60%;
   height: 70%;
   background:
-    radial-gradient(closest-side, rgba(138, 63, 252, 0.22), transparent),
-    radial-gradient(closest-side at 30% 80%, rgba(255, 106, 26, 0.16), transparent);
+    radial-gradient(closest-side, rgba(124, 58, 237, 0.22), transparent),
+    radial-gradient(closest-side at 30% 80%, rgba(255, 138, 0, 0.16), transparent);
   filter: blur(40px);
 }
 
@@ -420,8 +420,8 @@
   margin-bottom: 1.5rem;
   padding: 0.9rem 1rem;
   border-radius: var(--r-s);
-  border: 1px solid rgba(255, 176, 32, 0.4);
-  background: rgba(255, 176, 32, 0.07);
+  border: 1px solid rgba(255, 215, 0, 0.4);
+  background: rgba(255, 215, 0, 0.07);
   font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--text-2);

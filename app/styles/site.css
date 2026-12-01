@@ -112,7 +112,7 @@
 .brand__emblem {
   width: 4rem;
   height: auto;
-  filter: drop-shadow(0 6px 18px rgba(255, 46, 154, 0.35));
+  filter: drop-shadow(0 6px 18px rgba(255, 45, 149, 0.35));
   transition: transform var(--dur-3) var(--ease-out);
 }
 
@@ -133,11 +133,12 @@
 }
 
 .brand__name span {
-  margin-top: 0.2rem;
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
+  margin-top: 0.15rem;
+  font-family: var(--font-label);
+  font-weight: 400;
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--green);
 }
@@ -357,9 +358,9 @@ html.is-gated {
   overflow-y: auto;
   overscroll-behavior: contain;
   background:
-    radial-gradient(90% 55% at 100% 0%, rgba(255, 46, 154, 0.32), transparent 60%),
-    radial-gradient(80% 50% at 0% 100%, rgba(39, 214, 245, 0.22), transparent 60%),
-    radial-gradient(70% 45% at 30% 60%, rgba(138, 63, 252, 0.25), transparent 65%),
+    radial-gradient(90% 55% at 100% 0%, rgba(255, 45, 149, 0.32), transparent 60%),
+    radial-gradient(80% 50% at 0% 100%, rgba(0, 187, 255, 0.22), transparent 60%),
+    radial-gradient(70% 45% at 30% 60%, rgba(124, 58, 237, 0.25), transparent 65%),
     var(--bg);
   animation: mnav-in 320ms var(--ease-out) both;
 }
@@ -480,8 +481,8 @@ html.is-gated {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(70% 55% at 18% 30%, rgba(39, 214, 245, 0.22), transparent 70%),
-    radial-gradient(60% 50% at 85% 20%, rgba(255, 46, 154, 0.25), transparent 70%),
+    radial-gradient(70% 55% at 18% 30%, rgba(0, 187, 255, 0.22), transparent 70%),
+    radial-gradient(60% 50% at 85% 20%, rgba(255, 45, 149, 0.25), transparent 70%),
     linear-gradient(180deg, #050208 0%, #120624 30%, #2a0b45 58%, #4a0f4f 80%, #3a0d2c 100%);
 }
 
@@ -677,8 +678,8 @@ html.is-gated {
 .ftr {
   position: relative;
   background:
-    radial-gradient(70% 90% at 12% 0%, rgba(141, 255, 63, 0.05), transparent 60%),
-    radial-gradient(60% 80% at 100% 100%, rgba(138, 63, 252, 0.07), transparent 60%), var(--ink-1000);
+    radial-gradient(70% 90% at 12% 0%, rgba(0, 230, 118, 0.05), transparent 60%),
+    radial-gradient(60% 80% at 100% 100%, rgba(124, 58, 237, 0.07), transparent 60%), var(--ink-1000);
 }
 
 .ftr__top {
@@ -924,10 +925,10 @@ html.is-gated {
   padding: 1.25rem;
   overflow-y: auto;
   background:
-    radial-gradient(55% 45% at 30% 25%, rgba(255, 46, 154, 0.38), transparent 70%),
-    radial-gradient(50% 40% at 75% 30%, rgba(39, 214, 245, 0.26), transparent 70%),
-    radial-gradient(60% 45% at 50% 95%, rgba(141, 255, 63, 0.2), transparent 70%),
-    radial-gradient(70% 60% at 50% 50%, rgba(138, 63, 252, 0.3), transparent 75%),
+    radial-gradient(55% 45% at 30% 25%, rgba(255, 45, 149, 0.38), transparent 70%),
+    radial-gradient(50% 40% at 75% 30%, rgba(0, 187, 255, 0.26), transparent 70%),
+    radial-gradient(60% 45% at 50% 95%, rgba(0, 230, 118, 0.2), transparent 70%),
+    radial-gradient(70% 60% at 50% 50%, rgba(124, 58, 237, 0.3), transparent 75%),
     rgba(5, 5, 6, 0.94);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
@@ -1096,7 +1097,7 @@ html.is-gated {
   padding: 3rem var(--gutter);
   text-align: center;
   background:
-    radial-gradient(60% 45% at 50% 30%, rgba(255, 46, 154, 0.12), transparent 70%),
+    radial-gradient(60% 45% at 50% 30%, rgba(255, 45, 149, 0.12), transparent 70%),
     radial-gradient(45% 35% at 50% 26%, rgba(255, 210, 63, 0.1), transparent 70%), var(--ink-950);
 }
 
@@ -1330,7 +1331,7 @@ html.is-gated {
   display: grid;
   place-items: center;
   background:
-    radial-gradient(45% 35% at 50% 45%, rgba(255, 210, 63, 0.12), rgba(255, 46, 154, 0.07) 50%, transparent 75%), var(--ink-1000);
+    radial-gradient(45% 35% at 50% 45%, rgba(255, 210, 63, 0.12), rgba(255, 45, 149, 0.07) 50%, transparent 75%), var(--ink-1000);
   pointer-events: none;
   animation: intro-lift 520ms var(--ease-in-out) 780ms both;
 }

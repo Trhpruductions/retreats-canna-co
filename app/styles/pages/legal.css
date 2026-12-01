@@ -17,7 +17,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(55% 70% at 85% 0%, rgba(39, 214, 245, 0.2), transparent 70%);
+  background: radial-gradient(55% 70% at 85% 0%, rgba(0, 187, 255, 0.2), transparent 70%);
   pointer-events: none;
 }
 
@@ -169,7 +169,7 @@
 
 .legal-prose a {
   color: var(--legal-accent);
-  text-decoration-color: rgba(39, 214, 245, 0.4);
+  text-decoration-color: rgba(0, 187, 255, 0.4);
   overflow-wrap: anywhere;
   transition: color var(--dur-2) var(--ease-out);
 }

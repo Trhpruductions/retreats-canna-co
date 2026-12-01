@@ -157,7 +157,7 @@ ol {
 /* A raised band: a soft surface lit from above by the brand spray. */
 .section--char {
   background:
-    radial-gradient(60% 50% at 50% 0%, rgba(138, 63, 252, 0.09), transparent 70%),
+    radial-gradient(60% 50% at 50% 0%, rgba(124, 58, 237, 0.09), transparent 70%),
     var(--bg-2);
   border-block: 1px solid var(--line);
 }
@@ -329,7 +329,7 @@ ol {
   height: 0.45rem;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 12px rgba(141, 255, 63, 0.8);
+  box-shadow: 0 0 12px rgba(0, 230, 118, 0.8);
 }
 
 .eyebrow--plain::before {
@@ -465,7 +465,7 @@ a.tile:hover {
 
 /* Colour-filled tiles: the emblem's neons as surfaces. */
 .tile--neon {
-  background: linear-gradient(140deg, #b6ff7a, #8dff3f 45%, #4fd12a);
+  background: linear-gradient(140deg, #69f0ae, #00e676 45%, #4fd12a);
   color: #050506;
   border-color: transparent;
 }
@@ -483,7 +483,7 @@ a.tile:hover {
 }
 
 .tile--cyan {
-  background: linear-gradient(140deg, #7eeaff, #27d6f5 50%, #0fa3c2);
+  background: linear-gradient(140deg, #7eeaff, #00bbff 50%, #0fa3c2);
   color: #050506;
   border-color: transparent;
 }
@@ -548,12 +548,12 @@ a.tile:hover {
 
 .chip--gold {
   color: var(--sun);
-  border-color: rgba(255, 176, 32, 0.35);
+  border-color: rgba(255, 215, 0, 0.35);
 }
 
 .chip--neon {
   color: var(--green);
-  border-color: rgba(141, 255, 63, 0.4);
+  border-color: rgba(0, 230, 118, 0.4);
 }
 
 .chip--plain::before {

@@ -23,34 +23,34 @@
   --text-2: #b4b4bd; /* 9.6:1 on --bg */
   --text-3: #85858f; /* 5.4:1 on --bg, captions only */
 
-  /* Brand neons, sampled from the emblem */
-  --green: #8dff3f;
-  --green-2: #b6ff7a;
-  --magenta: #ff2e9a;
-  --violet: #8a3ffc;
-  --cyan: #27d6f5;
-  --sun: #ffb020;
-  --ember: #ff6a1a;
+  /* Brand colours, from the official Retreats Canna Co. brand board */
+  --green: #00e676;
+  --green-2: #69f0ae;
+  --magenta: #ff2d95;
+  --violet: #7c3aed;
+  --cyan: #00bbff;
+  --sun: #ffd700;
+  --ember: #ff8a00;
   --gold: #e9c46a;
 
   /* Signature gradients */
-  --spray: linear-gradient(100deg, #ff2e9a 0%, #b04bff 32%, #27d6f5 66%, #8dff3f 100%);
-  --sunset: linear-gradient(100deg, #ffb020 0%, #ff6a1a 30%, #ff2e9a 62%, #8a3ffc 100%);
-  --spray-soft: linear-gradient(100deg, rgba(255, 46, 154, 0.18), rgba(138, 63, 252, 0.16) 35%, rgba(39, 214, 245, 0.14) 68%, rgba(141, 255, 63, 0.14));
+  --spray: linear-gradient(100deg, #ff2d95 0%, #b04bff 32%, #00bbff 66%, #00e676 100%);
+  --sunset: linear-gradient(100deg, #ffd700 0%, #ff8a00 30%, #ff2d95 62%, #7c3aed 100%);
+  --spray-soft: linear-gradient(100deg, rgba(255, 45, 149, 0.18), rgba(124, 58, 237, 0.16) 35%, rgba(0, 187, 255, 0.14) 68%, rgba(0, 230, 118, 0.14));
   /* Full-strength fills for big colour moments (the emblem's sky and smoke). */
   --aurora:
-    radial-gradient(60% 80% at 15% 20%, rgba(255, 46, 154, 0.95), transparent 60%),
-    radial-gradient(55% 75% at 85% 25%, rgba(39, 214, 245, 0.85), transparent 60%),
-    radial-gradient(60% 80% at 50% 100%, rgba(141, 255, 63, 0.8), transparent 60%),
-    radial-gradient(70% 90% at 60% 40%, rgba(138, 63, 252, 0.95), transparent 70%),
+    radial-gradient(60% 80% at 15% 20%, rgba(255, 45, 149, 0.95), transparent 60%),
+    radial-gradient(55% 75% at 85% 25%, rgba(0, 187, 255, 0.85), transparent 60%),
+    radial-gradient(60% 80% at 50% 100%, rgba(0, 230, 118, 0.8), transparent 60%),
+    radial-gradient(70% 90% at 60% 40%, rgba(124, 58, 237, 0.95), transparent 70%),
     #120622;
-  --sky: linear-gradient(180deg, #0b0416 0%, #2a0a3d 34%, #8a1e6b 58%, #ff6a1a 80%, #ffb020 100%);
+  --sky: linear-gradient(180deg, #0b0416 0%, #2a0a3d 34%, #8a1e6b 58%, #ff8a00 80%, #ffd700 100%);
 
   /* Glows */
-  --glow-green: 0 0 0 1px rgba(141, 255, 63, 0.55), 0 12px 48px -12px rgba(141, 255, 63, 0.65);
-  --glow-magenta: 0 20px 80px -30px rgba(255, 46, 154, 0.6);
-  --glow-cyan: 0 20px 80px -30px rgba(39, 214, 245, 0.55);
-  --glow-violet: 0 20px 90px -25px rgba(138, 63, 252, 0.75);
+  --glow-green: 0 0 0 1px rgba(0, 230, 118, 0.55), 0 12px 48px -12px rgba(0, 230, 118, 0.65);
+  --glow-magenta: 0 20px 80px -30px rgba(255, 45, 149, 0.6);
+  --glow-cyan: 0 20px 80px -30px rgba(0, 187, 255, 0.55);
+  --glow-violet: 0 20px 90px -25px rgba(124, 58, 237, 0.75);
 
   /* Feedback */
   --ok: var(--green);
@@ -62,6 +62,8 @@
   --font-body: "Geist Variable", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Consolas, monospace;
   --font-brush: "Permanent Marker", "Segoe Print", cursive;
+  /* The brand board's secondary font: tall capitals for short labels only. */
+  --font-label: "Bebas Neue", "Oswald", "Arial Narrow", sans-serif;
 
   --step--1: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
   --step-0: clamp(1rem, 0.97rem + 0.14vw, 1.0625rem);
@@ -142,7 +144,7 @@
   --gold-600: #b9740a;
   --gold-metal: var(--sunset);
   --gold-line: var(--spray);
-  --line-gold: rgba(255, 176, 32, 0.32);
+  --line-gold: rgba(255, 215, 0, 0.32);
   --line-strong: var(--line-2);
   --neon-300: var(--green-2);
   --neon-400: var(--green);

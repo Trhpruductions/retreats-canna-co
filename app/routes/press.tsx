@@ -176,12 +176,12 @@ const FILES = [
 
 /** The palette, sampled from the emblem. `ink` is the text colour that reads on the swatch. */
 const COLOURS = [
-  { name: "Neon green", hex: "#8DFF3F", fill: "var(--green)", ink: "dark", role: "The main action, and the number 42." },
-  { name: "Magenta", hex: "#FF2E9A", fill: "var(--magenta)", ink: "dark", role: "Spray colour: glows and colour tiles." },
-  { name: "Violet", hex: "#8A3FFC", fill: "var(--violet)", ink: "light", role: "Spray colour: glows and colour tiles." },
-  { name: "Cyan", hex: "#27D6F5", fill: "var(--cyan)", ink: "dark", role: "Spray colour: glows and colour tiles." },
-  { name: "Sun", hex: "#FFB020", fill: "var(--sun)", ink: "dark", role: "The sunset in the emblem's sky." },
-  { name: "Ember", hex: "#FF6A1A", fill: "var(--ember)", ink: "dark", role: "The sunset in the emblem's sky." },
+  { name: "Neon green", hex: "#00e676", fill: "var(--green)", ink: "dark", role: "The main action, and the number 42." },
+  { name: "Magenta", hex: "#ff2d95", fill: "var(--magenta)", ink: "dark", role: "Spray colour: glows and colour tiles." },
+  { name: "Violet", hex: "#7c3aed", fill: "var(--violet)", ink: "light", role: "Spray colour: glows and colour tiles." },
+  { name: "Cyan", hex: "#00bbff", fill: "var(--cyan)", ink: "dark", role: "Spray colour: glows and colour tiles." },
+  { name: "Sun", hex: "#ffd700", fill: "var(--sun)", ink: "dark", role: "The sunset in the emblem's sky." },
+  { name: "Ember", hex: "#ff8a00", fill: "var(--ember)", ink: "dark", role: "The sunset in the emblem's sky." },
   { name: "Gold", hex: "#E9C46A", fill: "var(--gold)", ink: "dark", role: "Small echoes of the emblem's ring." },
   { name: "Black", hex: "#050506", fill: "var(--bg)", ink: "light", role: "The canvas. Colour reads as neon on it." },
 ] as const;

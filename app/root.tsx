@@ -10,6 +10,7 @@ import "@fontsource-variable/bricolage-grotesque/index.css";
 import "@fontsource-variable/geist/wght.css";
 import "@fontsource-variable/geist-mono/wght.css";
 import "@fontsource/permanent-marker/latin-400.css";
+import "@fontsource/bebas-neue/latin-400.css";
 
 import "./styles/tokens.css";
 import "./styles/base.css";

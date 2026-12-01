@@ -12,8 +12,8 @@
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(50% 70% at 10% 10%, rgba(141, 255, 63, 0.3), transparent 70%),
-    radial-gradient(55% 80% at 92% 20%, rgba(255, 46, 154, 0.45), transparent 70%);
+    radial-gradient(50% 70% at 10% 10%, rgba(0, 230, 118, 0.3), transparent 70%),
+    radial-gradient(55% 80% at 92% 20%, rgba(255, 45, 149, 0.45), transparent 70%);
   pointer-events: none;
 }
 
@@ -163,7 +163,7 @@
 }
 
 .careers-group--neon {
-  background: linear-gradient(140deg, #b6ff7a, #8dff3f 50%, #4fd12a);
+  background: linear-gradient(140deg, #69f0ae, #00e676 50%, #4fd12a);
   color: #050506;
 }
 

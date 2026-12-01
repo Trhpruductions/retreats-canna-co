@@ -71,7 +71,7 @@
   z-index: -1;
   background:
     radial-gradient(30% 30% at 30% 40%, rgba(255, 255, 255, 0.18), transparent 70%),
-    radial-gradient(25% 25% at 70% 60%, rgba(141, 255, 63, 0.28), transparent 70%);
+    radial-gradient(25% 25% at 70% 60%, rgba(0, 230, 118, 0.28), transparent 70%);
   animation: closing-drift 22s ease-in-out infinite alternate;
 }
 
@@ -229,7 +229,7 @@ select.field__input option {
   outline: none;
   border-color: var(--neon-400);
   background: rgba(255, 255, 255, 0.055);
-  box-shadow: 0 0 0 3px rgba(141, 255, 63, 0.18);
+  box-shadow: 0 0 0 3px rgba(0, 230, 118, 0.18);
 }
 
 .field__input[aria-invalid="true"] {
@@ -294,8 +294,8 @@ select.field__input option {
 }
 
 .form-status--ok {
-  border-color: rgba(141, 255, 63, 0.45);
-  background: rgba(141, 255, 63, 0.07);
+  border-color: rgba(0, 230, 118, 0.45);
+  background: rgba(0, 230, 118, 0.07);
   color: var(--text);
 }
 
@@ -321,7 +321,7 @@ select.field__input option {
   padding: clamp(1.5rem, 1rem + 2.4vw, 3rem);
   background:
     linear-gradient(var(--surface), var(--surface)) padding-box,
-    linear-gradient(160deg, rgba(255, 46, 154, 0.55), rgba(138, 63, 252, 0.35) 35%, var(--line) 60%) border-box;
+    linear-gradient(160deg, rgba(255, 45, 149, 0.55), rgba(124, 58, 237, 0.35) 35%, var(--line) 60%) border-box;
   border: 1px solid transparent;
   border-radius: var(--r-l);
   box-shadow: 0 40px 100px -50px rgba(0, 0, 0, 0.95);

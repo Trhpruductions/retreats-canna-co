@@ -11,11 +11,11 @@
   border: 1px solid transparent;
   border-radius: var(--r-l);
   background:
-    radial-gradient(80% 60% at 100% 0%, rgba(255, 46, 154, 0.16), transparent 70%),
-    radial-gradient(70% 60% at 0% 100%, rgba(39, 214, 245, 0.12), transparent 70%),
+    radial-gradient(80% 60% at 100% 0%, rgba(255, 45, 149, 0.16), transparent 70%),
+    radial-gradient(70% 60% at 0% 100%, rgba(0, 187, 255, 0.12), transparent 70%),
     linear-gradient(var(--surface), var(--surface)) padding-box,
     var(--spray) border-box;
-  box-shadow: 0 50px 120px -60px rgba(138, 63, 252, 0.8);
+  box-shadow: 0 50px 120px -60px rgba(124, 58, 237, 0.8);
   text-align: left;
 }
 
@@ -32,7 +32,7 @@
   gap: 0.5rem;
   padding: 0.35rem 0.8rem;
   border-radius: var(--r-pill);
-  background: rgba(141, 255, 63, 0.12);
+  background: rgba(0, 230, 118, 0.12);
   font-family: var(--font-mono);
   font-weight: 500;
   font-size: 0.8125rem;
@@ -128,7 +128,7 @@
 
 .launch__topic:has(:checked) {
   border-color: var(--green);
-  background: rgba(141, 255, 63, 0.1);
+  background: rgba(0, 230, 118, 0.1);
 }
 
 /* The consent line: a full-width tick box with the exact wording beside it. */
@@ -248,9 +248,9 @@
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(50% 55% at 10% 15%, rgba(255, 46, 154, 0.32), transparent 70%),
-    radial-gradient(45% 55% at 90% 20%, rgba(138, 63, 252, 0.35), transparent 70%),
-    radial-gradient(45% 45% at 60% 100%, rgba(141, 255, 63, 0.22), transparent 70%);
+    radial-gradient(50% 55% at 10% 15%, rgba(255, 45, 149, 0.32), transparent 70%),
+    radial-gradient(45% 55% at 90% 20%, rgba(124, 58, 237, 0.35), transparent 70%),
+    radial-gradient(45% 45% at 60% 100%, rgba(0, 230, 118, 0.22), transparent 70%);
 }
 
 .launch-page__grid {

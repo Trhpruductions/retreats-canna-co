@@ -58,7 +58,7 @@ export function ConceptFigure({
             draggable={false}
           />
         </a>
-        <span className="concept__badge mono">Concept art · not produced</span>
+        <span className="concept__badge">Concept art · not produced</span>
       </div>
       <figcaption className="concept__caption">
         <strong className="concept__title">{c.title}</strong>

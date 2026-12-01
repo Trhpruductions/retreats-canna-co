@@ -14,9 +14,9 @@
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(55% 60% at 8% 10%, rgba(255, 46, 154, 0.55), transparent 70%),
-    radial-gradient(60% 80% at 92% 20%, rgba(138, 63, 252, 0.65), transparent 70%),
-    radial-gradient(50% 50% at 50% 110%, rgba(255, 46, 154, 0.3), transparent 70%);
+    radial-gradient(55% 60% at 8% 10%, rgba(255, 45, 149, 0.55), transparent 70%),
+    radial-gradient(60% 80% at 92% 20%, rgba(124, 58, 237, 0.65), transparent 70%),
+    radial-gradient(50% 50% at 50% 110%, rgba(255, 45, 149, 0.3), transparent 70%);
   pointer-events: none;
 }
 
@@ -41,7 +41,7 @@
 .community-hero__emblem {
   width: min(100%, 30rem);
   margin-inline: auto;
-  filter: drop-shadow(0 0 60px rgba(255, 46, 154, 0.45)) drop-shadow(0 0 90px rgba(138, 63, 252, 0.5));
+  filter: drop-shadow(0 0 60px rgba(255, 45, 149, 0.45)) drop-shadow(0 0 90px rgba(124, 58, 237, 0.5));
 }
 
 .community-hero__emblem img {

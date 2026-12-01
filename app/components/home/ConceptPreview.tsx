@@ -8,7 +8,7 @@ export function ConceptPreview() {
     <section id="first-look" className="section home-concepts" aria-labelledby="first-look-title">
       <div className="container">
         <div className="home-concepts__head">
-          <p className="mono home-concepts__kicker" data-reveal>
+          <p className="home-concepts__kicker" data-reveal>
             Concept art · in development
           </p>
           <h2 id="first-look-title" className="display-m" data-reveal>

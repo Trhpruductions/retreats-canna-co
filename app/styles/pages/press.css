@@ -17,9 +17,9 @@
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(55% 60% at 5% 15%, rgba(255, 46, 154, 0.32), transparent 70%),
-    radial-gradient(50% 60% at 95% 25%, rgba(39, 214, 245, 0.3), transparent 70%),
-    radial-gradient(40% 40% at 50% 100%, rgba(138, 63, 252, 0.25), transparent 70%);
+    radial-gradient(55% 60% at 5% 15%, rgba(255, 45, 149, 0.32), transparent 70%),
+    radial-gradient(50% 60% at 95% 25%, rgba(0, 187, 255, 0.3), transparent 70%),
+    radial-gradient(40% 40% at 50% 100%, rgba(124, 58, 237, 0.25), transparent 70%);
 }
 
 .press-hero__grid {
@@ -73,7 +73,7 @@
 }
 
 .press-kit__item a:hover {
-  background: rgba(255, 46, 154, 0.14);
+  background: rgba(255, 45, 149, 0.14);
   transform: translateX(3px);
 }
 
@@ -114,8 +114,8 @@
 
 .press-section--band {
   background:
-    radial-gradient(60% 70% at 100% 0%, rgba(39, 214, 245, 0.1), transparent 70%),
-    radial-gradient(50% 70% at 0% 100%, rgba(255, 46, 154, 0.1), transparent 70%),
+    radial-gradient(60% 70% at 100% 0%, rgba(0, 187, 255, 0.1), transparent 70%),
+    radial-gradient(50% 70% at 0% 100%, rgba(255, 45, 149, 0.1), transparent 70%),
     var(--bg-2);
   border-block: 1px solid var(--line);
 }
@@ -330,7 +330,7 @@
   content: "";
   position: absolute;
   inset: clamp(0.75rem, 0.5rem + 2.5vw, 2.5rem);
-  border: 2px dotted rgba(39, 214, 245, 0.45);
+  border: 2px dotted rgba(0, 187, 255, 0.45);
   border-radius: var(--r-m);
   pointer-events: none;
 }
@@ -626,16 +626,16 @@ ul.press-files {
 
 .press-rules__col--do {
   background:
-    radial-gradient(80% 70% at 100% 0%, rgba(141, 255, 63, 0.22), transparent 70%),
+    radial-gradient(80% 70% at 100% 0%, rgba(0, 230, 118, 0.22), transparent 70%),
     linear-gradient(var(--surface), var(--surface)) padding-box,
-    linear-gradient(140deg, var(--green), rgba(141, 255, 63, 0.1) 60%) border-box;
+    linear-gradient(140deg, var(--green), rgba(0, 230, 118, 0.1) 60%) border-box;
 }
 
 .press-rules__col--dont {
   background:
-    radial-gradient(80% 70% at 100% 0%, rgba(255, 46, 154, 0.24), transparent 70%),
+    radial-gradient(80% 70% at 100% 0%, rgba(255, 45, 149, 0.24), transparent 70%),
     linear-gradient(var(--surface), var(--surface)) padding-box,
-    linear-gradient(140deg, var(--magenta), rgba(255, 46, 154, 0.1) 60%) border-box;
+    linear-gradient(140deg, var(--magenta), rgba(255, 45, 149, 0.1) 60%) border-box;
 }
 
 .press-rules__title {
@@ -706,8 +706,8 @@ ul.press-files {
   border: 1px solid transparent;
   border-radius: var(--r-l);
   background:
-    radial-gradient(70% 90% at 0% 0%, rgba(255, 46, 154, 0.22), transparent 70%),
-    radial-gradient(60% 90% at 100% 100%, rgba(39, 214, 245, 0.22), transparent 70%),
+    radial-gradient(70% 90% at 0% 0%, rgba(255, 45, 149, 0.22), transparent 70%),
+    radial-gradient(60% 90% at 100% 100%, rgba(0, 187, 255, 0.22), transparent 70%),
     linear-gradient(var(--surface), var(--surface)) padding-box,
     linear-gradient(120deg, var(--magenta), var(--cyan)) border-box;
 }

@@ -65,7 +65,7 @@
 
 .co-widget {
   --co-accent: var(--green);
-  --co-glow: rgba(141, 255, 63, 0.35);
+  --co-glow: rgba(0, 230, 118, 0.35);
   position: relative;
   padding: clamp(1.1rem, 0.9rem + 1vw, 1.6rem);
   border-radius: var(--r-l);

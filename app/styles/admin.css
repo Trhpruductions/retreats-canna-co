@@ -383,7 +383,7 @@ select.adm-input option {
 .adm-input:focus {
   outline: none;
   border-color: var(--neon-400);
-  box-shadow: 0 0 0 3px rgba(141, 255, 63, 0.18);
+  box-shadow: 0 0 0 3px rgba(0, 230, 118, 0.18);
 }
 
 .adm-input[aria-invalid="true"] {
@@ -506,7 +506,7 @@ select.adm-input option {
 }
 
 .adm-badge--green {
-  border-color: rgba(141, 255, 63, 0.45);
+  border-color: rgba(0, 230, 118, 0.45);
   color: var(--neon-400);
 }
 
@@ -521,7 +521,7 @@ select.adm-input option {
 }
 
 .adm-badge--blue {
-  border-color: rgba(39, 214, 245, 0.45);
+  border-color: rgba(0, 187, 255, 0.45);
   color: var(--cyan);
 }
 
@@ -543,8 +543,8 @@ select.adm-input option {
 }
 
 .adm-flash--ok {
-  border-color: rgba(141, 255, 63, 0.4);
-  background: rgba(141, 255, 63, 0.06);
+  border-color: rgba(0, 230, 118, 0.4);
+  background: rgba(0, 230, 118, 0.06);
 }
 
 .adm-flash--ok svg {
@@ -840,7 +840,7 @@ select.adm-input option {
   place-items: center;
   padding: 1.5rem;
   background:
-    radial-gradient(60% 45% at 50% 20%, rgba(255, 46, 154, 0.1), transparent 70%),
+    radial-gradient(60% 45% at 50% 20%, rgba(255, 45, 149, 0.1), transparent 70%),
     radial-gradient(45% 35% at 50% 16%, rgba(255, 210, 63, 0.08), transparent 70%), var(--ink-950);
 }
 

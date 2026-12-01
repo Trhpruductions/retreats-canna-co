@@ -5,10 +5,10 @@
 
 .about-page .scene--band .scene__sky {
   background:
-    radial-gradient(45% 60% at 12% 30%, rgba(255, 46, 154, 0.55), transparent 70%),
-    radial-gradient(40% 55% at 48% 18%, rgba(138, 63, 252, 0.6), transparent 70%),
-    radial-gradient(40% 55% at 80% 55%, rgba(255, 176, 32, 0.45), transparent 70%),
-    radial-gradient(50% 45% at 70% 95%, rgba(141, 255, 63, 0.3), transparent 70%),
+    radial-gradient(45% 60% at 12% 30%, rgba(255, 45, 149, 0.55), transparent 70%),
+    radial-gradient(40% 55% at 48% 18%, rgba(124, 58, 237, 0.6), transparent 70%),
+    radial-gradient(40% 55% at 80% 55%, rgba(255, 215, 0, 0.45), transparent 70%),
+    radial-gradient(50% 45% at 70% 95%, rgba(0, 230, 118, 0.3), transparent 70%),
     linear-gradient(180deg, #050208 0%, #14062a 55%, #2a0b45 100%);
 }
 
@@ -52,11 +52,11 @@
   z-index: -1;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 50% 40%, rgba(255, 176, 32, 0.75), transparent 50%),
-    radial-gradient(circle at 25% 40%, rgba(255, 46, 154, 0.7), transparent 55%),
-    radial-gradient(circle at 75% 35%, rgba(39, 214, 245, 0.55), transparent 55%),
-    radial-gradient(circle at 50% 85%, rgba(141, 255, 63, 0.6), transparent 55%),
-    radial-gradient(circle at 50% 50%, rgba(138, 63, 252, 0.8), transparent 65%);
+    radial-gradient(circle at 50% 40%, rgba(255, 215, 0, 0.75), transparent 50%),
+    radial-gradient(circle at 25% 40%, rgba(255, 45, 149, 0.7), transparent 55%),
+    radial-gradient(circle at 75% 35%, rgba(0, 187, 255, 0.55), transparent 55%),
+    radial-gradient(circle at 50% 85%, rgba(0, 230, 118, 0.6), transparent 55%),
+    radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.8), transparent 65%);
   filter: blur(50px);
   opacity: 0.85;
   animation: about-breathe 9s ease-in-out infinite alternate;
@@ -121,8 +121,8 @@
   width: 46%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 45%, #fff6c2 0%, #ffd23f 35%, #ffb020 60%, #ff6a1a 100%);
-  box-shadow: 0 0 80px 20px rgba(255, 176, 32, 0.55), 0 0 160px 60px rgba(255, 106, 26, 0.35);
+  background: radial-gradient(circle at 50% 45%, #fff6c2 0%, #ffd23f 35%, #ffd700 60%, #ff8a00 100%);
+  box-shadow: 0 0 80px 20px rgba(255, 215, 0, 0.55), 0 0 160px 60px rgba(255, 138, 0, 0.35);
   transform: translateX(-50%);
   animation: about-rise 10s var(--ease-out) infinite alternate;
 }
@@ -248,8 +248,8 @@
   inset: 10% -10%;
   z-index: -1;
   background:
-    radial-gradient(35% 45% at 20% 50%, rgba(255, 46, 154, 0.22), transparent 70%),
-    radial-gradient(35% 45% at 80% 50%, rgba(39, 214, 245, 0.18), transparent 70%);
+    radial-gradient(35% 45% at 20% 50%, rgba(255, 45, 149, 0.22), transparent 70%),
+    radial-gradient(35% 45% at 80% 50%, rgba(0, 187, 255, 0.18), transparent 70%);
 }
 
 .about-mission__inner {
@@ -311,7 +311,7 @@
 
 /* The emblem's sun as a fill, light enough to keep dark text readable. */
 .about-value--sun {
-  background: linear-gradient(140deg, #ffd23f 0%, #ffb020 45%, #ff8a1a 100%);
+  background: linear-gradient(140deg, #ffd23f 0%, #ffd700 45%, #ff8a1a 100%);
   border-color: transparent;
   color: #050506;
 }
@@ -337,8 +337,8 @@
   inset: 0 20% 30% 0;
   z-index: -1;
   background:
-    radial-gradient(closest-side at 40% 50%, rgba(141, 255, 63, 0.4), transparent),
-    radial-gradient(closest-side at 70% 80%, rgba(255, 176, 32, 0.3), transparent);
+    radial-gradient(closest-side at 40% 50%, rgba(0, 230, 118, 0.4), transparent),
+    radial-gradient(closest-side at 70% 80%, rgba(255, 215, 0, 0.3), transparent);
   filter: blur(30px);
 }
 
@@ -349,7 +349,7 @@
   line-height: 0.78;
   letter-spacing: -0.06em;
   color: var(--green);
-  text-shadow: 0 0 60px rgba(141, 255, 63, 0.45);
+  text-shadow: 0 0 60px rgba(0, 230, 118, 0.45);
 }
 
 .about-vision__words {
@@ -425,7 +425,7 @@
   height: 1.15rem;
   border-radius: 50%;
   background: var(--sun);
-  box-shadow: 0 0 0 5px rgba(255, 176, 32, 0.2), 0 0 22px rgba(255, 176, 32, 0.9);
+  box-shadow: 0 0 0 5px rgba(255, 215, 0, 0.2), 0 0 22px rgba(255, 215, 0, 0.9);
   animation: co-pulse 2.4s ease-in-out infinite;
 }
 
