@@ -5,6 +5,7 @@ import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { ArrowUpRight } from "lucide-react";
 
 import type { Route } from "./+types/two-step";
+import { recordAuthEvent } from "~/lib/log.server";
 import { AccountShell, Field, Status } from "~/components/account/AccountUI";
 import { confirmMemberPassword, requireMember } from "~/lib/members.server";
 import { beginEnrolment, confirmEnrolment, groupedKey, otpauthUri, pendingSecret, qrDataUrl } from "~/lib/twofactor.server";
@@ -12,11 +13,13 @@ import { SITE } from "~/lib/site";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const member = await requireMember(request, { setup: true });
-  if (member.twoStepEnabled) throw redirect("/account");
+  // Already on (for example right after setup, while the recovery codes are
+  // on screen): no new secret, and the page shows the codes or a link onward.
+  if (member.twoStepEnabled) return { done: true as const, qr: "", key: "" };
   // A fresh secret the first time this page opens; the same one after that until it is confirmed.
   const secret = (await pendingSecret(member.id, "member")) ?? (await beginEnrolment(member.id, "member"));
   if (!secret) throw redirect("/account");
-  return { qr: qrDataUrl(otpauthUri(secret, member.email)), key: groupedKey(secret) };
+  return { done: false as const, qr: qrDataUrl(otpauthUri(secret, member.email)), key: groupedKey(secret) };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -27,8 +30,10 @@ export async function action({ request }: Route.ActionArgs) {
   if (!confirmed.ok) return data({ errors: { password: confirmed.message } as Record<string, string> }, { status: 400 });
   const codes = await confirmEnrolment(member.id, String(form.get("code") ?? "").trim().slice(0, 20), "member");
   if (!codes) {
+    await recordAuthEvent("member", "twostep_setup", false, "wrong code");
     return data({ errors: { code: "That code did not match. Check your phone's time is set automatically, then try the newest code." } as Record<string, string> }, { status: 400 });
   }
+  await recordAuthEvent("member", "twostep_setup", true);
   return data({ recoveryCodes: codes });
 }
 
@@ -60,6 +65,19 @@ export default function TwoStep({ loaderData, actionData }: Route.ComponentProps
         <p className="acct__links">
           <Link to="/account" className="btn btn--neon">
             I saved them, continue <ArrowUpRight aria-hidden="true" />
+          </Link>
+        </p>
+      </AccountShell>
+    );
+  }
+
+  if (loaderData.done) {
+    return (
+      <AccountShell title="Two-step sign-in is on">
+        <Status kind="ok">Your account is protected with your authenticator app.</Status>
+        <p className="acct__links">
+          <Link to="/account" className="btn btn--neon">
+            Go to your account <ArrowUpRight aria-hidden="true" />
           </Link>
         </p>
       </AccountShell>

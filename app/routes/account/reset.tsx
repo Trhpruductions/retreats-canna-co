@@ -3,6 +3,7 @@
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import type { Route } from "./+types/reset";
+import { recordAuthEvent } from "~/lib/log.server";
 import { AccountShell, Field, Status } from "~/components/account/AccountUI";
 import { linkIsValid, resetNeedsCode, resetPassword } from "~/lib/members.server";
 import { PASSWORD_MIN_LENGTH } from "~/lib/security.server";
@@ -16,7 +17,11 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const result = await resetPassword(request, String(form.get("token") ?? ""), String(form.get("password") ?? ""), String(form.get("confirm") ?? ""), String(form.get("code") ?? ""));
-  if (!result.ok) return data({ errors: result.errors }, { status: result.status });
+  if (!result.ok) {
+    await recordAuthEvent("member", "reset", false, result.errors.form ? "invalid, expired or used link" : result.errors.code ? "wrong or missing Authy code" : "password rejected");
+    return data({ errors: result.errors }, { status: result.status });
+  }
+  await recordAuthEvent("member", "reset", true);
   return redirect("/account?reset=1", { headers: { "Set-Cookie": result.cookie } });
 }
 

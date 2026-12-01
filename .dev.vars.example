@@ -8,3 +8,19 @@ SESSION_SECRET=""
 # A one-time code you choose. It is asked for when the first owner account is
 # created at /admin/setup, so nobody else can claim a fresh site.
 ADMIN_SETUP_TOKEN=""
+
+# ── Email ──────────────────────────────────────────────────────────────────
+# Leave SMTP_* OUT of .dev.vars. In development every email the app sends goes
+# to Mailpit on this computer (SMTP 127.0.0.1:1025, inbox http://localhost:8025),
+# so no test email can ever reach a real person. Start it with: npm run dev:stack
+# To turn that off:  DEV_MAIL="off"
+#
+# Production uses these Cloudflare secrets instead (never put real values here):
+#   SMTP_USER  the Gmail address the site sends from
+#   SMTP_PASS  a 16-letter Gmail app password
+#   (optional) SMTP_HOST, SMTP_PORT, SMTP_FROM
+#
+# ── Monitoring ─────────────────────────────────────────────────────────────
+# Optional production secret: lets uptime monitors and `npm run release:check`
+# read the detailed /health/all checks. At least 24 random characters.
+#   npx wrangler secret put HEALTH_TOKEN

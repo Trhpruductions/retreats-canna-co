@@ -6,6 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { Route } from "./+types/sign-up";
 import { AccountShell, CheckField, Field, FormGuards, Status } from "~/components/account/AccountUI";
 import { getMember, signUp } from "~/lib/members.server";
+import { recordAuthEvent } from "~/lib/log.server";
 import { PASSWORD_MIN_LENGTH } from "~/lib/security.server";
 import { SITE } from "~/lib/site";
 
@@ -28,7 +29,11 @@ export async function action({ request }: Route.ActionArgs) {
     formToken: form.get("formToken"),
     trap: text("fax_number"),
   });
-  if (!result.ok) return data({ errors: result.errors, values: { name: text("name"), email: text("email") } }, { status: result.status });
+  if (!result.ok) {
+    await recordAuthEvent("member", "register", false, Object.keys(result.errors).join(", "));
+    return data({ errors: result.errors, values: { name: text("name"), email: text("email") } }, { status: result.status });
+  }
+  await recordAuthEvent("member", "register", true, result.emailSent ? "confirmation email sent" : "confirmation email FAILED");
   return data({ done: true as const, email: result.email, emailSent: result.emailSent });
 }
 

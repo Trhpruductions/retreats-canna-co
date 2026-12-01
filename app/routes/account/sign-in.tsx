@@ -4,6 +4,7 @@ import { data, Form, Link, redirect, useNavigation, useSearchParams } from "reac
 import { ArrowUpRight } from "lucide-react";
 
 import type { Route } from "./+types/sign-in";
+import { recordAuthEvent } from "~/lib/log.server";
 import { AccountShell, Field, Status } from "~/components/account/AccountUI";
 import { afterMemberSignIn, getMember, resendConfirmation, signInMember } from "~/lib/members.server";
 import { SITE } from "~/lib/site";
@@ -22,7 +23,11 @@ export async function action({ request }: Route.ActionArgs) {
     return data({ resent: sent.ok, message: sent.ok ? undefined : sent.message, email });
   }
   const result = await signInMember(request, email, String(form.get("password") ?? ""), String(form.get("next") ?? ""));
-  if (!result.ok) return data({ message: result.message, unconfirmed: result.unconfirmed ?? false, email }, { status: result.status });
+  if (!result.ok) {
+    await recordAuthEvent("member", "login", false, result.status === 429 ? "rate limited" : result.unconfirmed ? "email not confirmed" : "wrong email or password");
+    return data({ message: result.message, unconfirmed: result.unconfirmed ?? false, email }, { status: result.status });
+  }
+  await recordAuthEvent("member", "login", true, result.step === "code" ? "password ok, code next" : "password ok, Authy setup next");
   // Right password: on to the code from the app (not signed in yet).
   if (result.step === "code") return redirect("/account/sign-in/code", { headers: { "Set-Cookie": result.cookie } });
   return redirect("/account/two-step", { headers: { "Set-Cookie": result.cookie } });

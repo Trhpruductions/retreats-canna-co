@@ -74,3 +74,14 @@ export default async function handleRequest(
   responseHeaders.set("Content-Security-Policy", contentSecurityPolicy(nonce, dev));
   return new Response(body, { headers: responseHeaders, status: responseStatusCode });
 }
+
+/**
+ * Errors thrown while loading data or drawing a page (the visitor sees the
+ * error page). Recorded with the request id; aborted requests are not errors.
+ */
+export function handleError(error: unknown, { request }: { request: Request }) {
+  if (request.signal.aborted) return;
+  void import("~/lib/log.server").then(({ captureError }) =>
+    captureError(error, { severity: "critical", category: "render", status: 500, endpoint: new URL(request.url).pathname, method: request.method }),
+  );
+}

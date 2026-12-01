@@ -3,6 +3,8 @@
 import { createRequestHandler } from "react-router";
 
 import { crossSiteWriteRefusal, withSecurityHeaders } from "../app/lib/http.server";
+import { captureError, log, newRequestId, runWithRequest } from "../app/lib/log.server";
+import { ipHash } from "../app/lib/security.server";
 
 const requestHandler = createRequestHandler(
   () => import("virtual:react-router/server-build"),
@@ -29,11 +31,46 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
-    // Refuse form posts and other writes that did not start on this site.
-    const refused = crossSiteWriteRefusal(request);
-    if (refused) return withSecurityHeaders(request, refused);
-
-    const response = await requestHandler(request);
-    return withSecurityHeaders(request, response);
+    // Every request gets an id: in every log line, on every recorded error,
+    // and in the X-Request-Id response header, so a failure seen in the
+    // browser can be found in the logs and on the monitoring page.
+    const requestId = newRequestId(request);
+    const ctx = { requestId, method: request.method, path: url.pathname, ipHash: await ipHash(request).catch(() => "") };
+    return runWithRequest(ctx, async () => {
+      const started = Date.now();
+      let response: Response;
+      // Refuse form posts and other writes that did not start on this site.
+      const refused = crossSiteWriteRefusal(request);
+      if (refused) {
+        response = refused;
+      } else {
+        try {
+          response = await requestHandler(request);
+        } catch (error) {
+          await captureError(error, { severity: "critical", category: "server", status: 500 });
+          response = new Response(`Something went wrong. Reference: ${requestId}`, { status: 500, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+        }
+      }
+      const status = response.status;
+      const ms = Date.now() - started;
+      if (status >= 500) {
+        await captureError(new Error(`HTTP ${status} on ${request.method} ${url.pathname}`), { severity: "critical", category: "http", status });
+      } else if (status === 401 || status === 403 || status === 409 || status === 422 || status === 429) {
+        await captureError(new Error(`HTTP ${status} on ${request.method} ${url.pathname}`), { severity: "warning", category: "http", status });
+      }
+      if (!/^\/(assets|brand|media|fonts)\//.test(url.pathname) && url.pathname !== "/favicon.ico") {
+        log(status >= 500 ? "error" : status >= 400 ? "warn" : "info", "request", { status, ms });
+      }
+      const secured = withSecurityHeaders(request, response);
+      try {
+        secured.headers.set("X-Request-Id", requestId);
+        return secured;
+      } catch {
+        // Immutable headers (rare): copy once.
+        const copy = new Response(secured.body, secured);
+        copy.headers.set("X-Request-Id", requestId);
+        return copy;
+      }
+    });
   },
 } satisfies ExportedHandler<Env>;

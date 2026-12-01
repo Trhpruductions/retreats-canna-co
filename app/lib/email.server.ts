@@ -1,94 +1,157 @@
-// Outgoing email through Cloudflare Email Service (the EMAIL binding in
-// wrangler.jsonc), always from no-reply@retreatscannaco.com. Used only for
-// account messages a person asked for: confirming their email, resetting a
-// password, and telling them about changes to their account. Never marketing.
+// Outgoing email. Three ways out, chosen in this order:
 //
-// On the Workers Free plan Cloudflare delivers only to verified destination
-// addresses; to anyone else the send fails. Callers treat a failure as
-// "could not send right now" and never reveal more than that.
+//   1. SMTP_USER + SMTP_PASS set (production: the company Gmail with an app
+//      password) → that mailbox, over SMTP. Gmail allows about 500 a day.
+//   2. Running in development (npm run dev / the dev stack) → Mailpit on this
+//      computer (127.0.0.1:1025, inbox at http://localhost:8025). Nothing
+//      leaves the machine, so no test email can reach a real person.
+//   3. Otherwise the Cloudflare EMAIL binding (free plan: verified addresses only).
+//
+// Every attempt is recorded (email_events) and every failure is captured with
+// its cause (error_events), so a broken mailbox shows up on the monitoring
+// page instead of silently swallowing sign-up and reset emails.
 
 import { env } from "~/lib/env.server";
+import { captureError, recordEmailEvent } from "~/lib/log.server";
 import { SITE } from "~/lib/site";
 
 export const FROM_ADDRESS = "no-reply@retreatscannaco.com";
 
-export type OutgoingEmail = { to: string; subject: string; text: string; html: string; replyTo?: string };
+export type EmailKind = "verify" | "already-registered" | "reset" | "password-changed" | "account-deleted" | "inquiry" | "test" | "other";
+export type OutgoingEmail = { to: string; subject: string; text: string; html: string; replyTo?: string; kind?: EmailKind };
 
 export type SendOutcome = { sent: true } | { sent: false; code: string };
 
-type SmtpConfig = { host: string; port: number; user: string; pass: string; from: string };
+export type SmtpConfig = { host: string; port: number; user: string; pass: string; from: string; transport: "smtp" | "mailpit" };
 
-/**
- * The owner's own mailbox (for example Gmail with an app password), used when
- * these Cloudflare secrets are set: SMTP_USER and SMTP_PASS, and optionally
- * SMTP_HOST (default smtp.gmail.com), SMTP_PORT (default 465) and SMTP_FROM
- * (default SMTP_USER). Mail then goes out from that address to anyone,
- * without Cloudflare's paid plan. Gmail allows about 500 messages a day.
- */
-function smtpConfig(): SmtpConfig | null {
+const isDevelopment = () => import.meta.env.MODE === "development";
+
+/** The SMTP server to use, if any (see the order above). */
+export function smtpConfig(): SmtpConfig | null {
   const vars = env as unknown as Record<string, unknown>;
-  const user = typeof vars.SMTP_USER === "string" ? vars.SMTP_USER.trim() : "";
+  const str = (k: string) => (typeof vars[k] === "string" ? (vars[k] as string).trim() : "");
+  const user = str("SMTP_USER");
   const pass = typeof vars.SMTP_PASS === "string" ? vars.SMTP_PASS.replace(/\s+/g, "") : "";
-  if (!user || !pass) return null;
-  const host = typeof vars.SMTP_HOST === "string" && vars.SMTP_HOST.trim() ? vars.SMTP_HOST.trim() : "smtp.gmail.com";
-  const port = Number(vars.SMTP_PORT) || 465;
-  const from = typeof vars.SMTP_FROM === "string" && vars.SMTP_FROM.trim() ? vars.SMTP_FROM.trim() : user;
-  return { host, port, user, pass, from };
+  if (user && pass) {
+    const host = str("SMTP_HOST") || "smtp.gmail.com";
+    const port = Number(vars.SMTP_PORT) || 465;
+    const transport = host === "127.0.0.1" || host === "localhost" ? "mailpit" : "smtp";
+    return { host, port, user, pass, from: str("SMTP_FROM") || user, transport };
+  }
+  if (isDevelopment() && str("DEV_MAIL") !== "off") {
+    return {
+      host: str("MAILPIT_SMTP_HOST") || "127.0.0.1",
+      port: Number(vars.MAILPIT_SMTP_PORT) || 1025,
+      user: "dev",
+      pass: "dev",
+      from: "dev-no-reply@retreatscannaco.test",
+      transport: "mailpit",
+    };
+  }
+  return null;
 }
 
+export type EmailTransport = "smtp" | "mailpit" | "cloudflare" | "none";
+export function emailTransport(): EmailTransport {
+  const smtp = smtpConfig();
+  if (smtp) return smtp.transport;
+  return (env as unknown as { EMAIL?: unknown }).EMAIL ? "cloudflare" : "none";
+}
 export const emailDeliveryMode = (): "own-mailbox" | "cloudflare" => (smtpConfig() ? "own-mailbox" : "cloudflare");
+
+function mailerOptions(config: SmtpConfig) {
+  const secure = config.port === 465;
+  return {
+    host: config.host,
+    port: config.port,
+    secure,
+    startTls: !secure,
+    credentials: { username: config.user, password: config.pass },
+    authType: ["plain", "login"] as ("plain" | "login")[],
+    socketTimeoutMs: 15_000,
+    responseTimeoutMs: 15_000,
+  };
+}
 
 async function sendWithSmtp(config: SmtpConfig, message: OutgoingEmail): Promise<SendOutcome> {
   try {
     // Loaded only when used: it needs the Workers sockets API.
     const { WorkerMailer } = await import("worker-mailer");
-    await WorkerMailer.send(
-      {
-        host: config.host,
-        port: config.port,
-        secure: config.port === 465,
-        startTls: config.port !== 465,
-        credentials: { username: config.user, password: config.pass },
-        authType: ["plain", "login"],
-        socketTimeoutMs: 15_000,
-        responseTimeoutMs: 15_000,
-      },
-      {
-        from: { name: SITE.name, email: config.from },
-        to: message.to,
-        ...(message.replyTo ? { reply: message.replyTo } : {}),
-        subject: message.subject,
-        text: message.text,
-        html: message.html,
-      },
-    );
-    return { sent: true };
-  } catch (error) {
-    console.error("email not sent (own mailbox)", (error as Error).message);
-    return { sent: false, code: "E_SMTP" };
-  }
-}
-
-export async function sendEmail(message: OutgoingEmail): Promise<SendOutcome> {
-  const smtp = smtpConfig();
-  if (smtp) return sendWithSmtp(smtp, message);
-  const binding = (env as unknown as { EMAIL?: SendEmail }).EMAIL;
-  if (!binding) return { sent: false, code: "E_NO_BINDING" };
-  try {
-    await binding.send({
-      from: { email: FROM_ADDRESS, name: SITE.name },
+    await WorkerMailer.send(mailerOptions(config), {
+      from: { name: SITE.name, email: config.from },
       to: message.to,
-      ...(message.replyTo ? { replyTo: message.replyTo } : {}),
+      ...(message.replyTo ? { reply: message.replyTo } : {}),
       subject: message.subject,
       text: message.text,
       html: message.html,
     });
     return { sent: true };
   } catch (error) {
-    const code = (error as { code?: string }).code ?? "E_UNKNOWN";
-    console.error("email not sent", code, (error as Error).message);
-    return { sent: false, code };
+    await captureError(error, {
+      severity: "critical",
+      category: "smtp",
+      context: { transport: config.transport, host: config.host, port: config.port, kind: message.kind ?? "other" },
+    });
+    return { sent: false, code: config.transport === "mailpit" ? "E_MAILPIT" : "E_SMTP" };
   }
+}
+
+/** Connects and logs in to the mail server without sending anything (health check). */
+export async function checkSmtpConnection(): Promise<{ ok: boolean; transport: EmailTransport; detail: string }> {
+  const config = smtpConfig();
+  const transport = emailTransport();
+  if (!config) return { ok: transport === "cloudflare", transport, detail: transport === "cloudflare" ? "Cloudflare EMAIL binding (verified addresses only on the free plan)" : "No email transport configured" };
+  try {
+    const { WorkerMailer } = await import("worker-mailer");
+    const mailer = await WorkerMailer.connect(mailerOptions(config));
+    await mailer.close();
+    return { ok: true, transport, detail: `Logged in to ${config.host}:${config.port}` };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await captureError(error, { severity: "critical", category: "smtp", context: { check: "health", transport, host: config.host, port: config.port } });
+    return { ok: false, transport, detail: message.slice(0, 300) };
+  }
+}
+
+export async function sendEmail(message: OutgoingEmail): Promise<SendOutcome> {
+  const kind = message.kind ?? "other";
+  const smtp = smtpConfig();
+  let outcome: SendOutcome;
+  let transport: EmailTransport;
+  if (smtp) {
+    transport = smtp.transport;
+    outcome = await sendWithSmtp(smtp, message);
+  } else {
+    transport = "cloudflare";
+    const binding = (env as unknown as { EMAIL?: SendEmail }).EMAIL;
+    if (!binding) {
+      transport = "none";
+      outcome = { sent: false, code: "E_NO_TRANSPORT" };
+      await captureError(new Error("No email transport is configured (no SMTP_USER/SMTP_PASS and no EMAIL binding)"), {
+        severity: "critical",
+        category: "config",
+        rootCause: "Set SMTP_USER and SMTP_PASS (Gmail app password) as Worker secrets, or run the dev stack so Mailpit is used.",
+      });
+    } else {
+      try {
+        await binding.send({
+          from: { email: FROM_ADDRESS, name: SITE.name },
+          to: message.to,
+          ...(message.replyTo ? { replyTo: message.replyTo } : {}),
+          subject: message.subject,
+          text: message.text,
+          html: message.html,
+        });
+        outcome = { sent: true };
+      } catch (error) {
+        const code = (error as { code?: string }).code ?? "E_UNKNOWN";
+        await captureError(error, { severity: "critical", category: "email", context: { transport: "cloudflare", kind, errorCode: code } });
+        outcome = { sent: false, code };
+      }
+    }
+  }
+  await recordEmailEvent({ kind, to: message.to, transport, sent: outcome.sent, code: outcome.sent ? undefined : outcome.code });
+  return outcome;
 }
 
 // ── Templates ────────────────────────────────────────────────────────────────
@@ -125,6 +188,7 @@ ${footnote ? `<tr><td style="padding:0 28px 20px;font-size:13px;color:#85858f">$
 
 export function verifyEmailMessage(to: string, name: string, url: string): OutgoingEmail {
   return {
+    kind: "verify",
     to,
     subject: `Confirm your email for ${SITE.name}`,
     ...layout(
@@ -138,6 +202,7 @@ export function verifyEmailMessage(to: string, name: string, url: string): Outgo
 
 export function alreadyRegisteredMessage(to: string, signInUrl: string, resetUrl: string): OutgoingEmail {
   return {
+    kind: "already-registered",
     to,
     subject: `Someone tried to sign up with your email`,
     ...layout(
@@ -154,6 +219,7 @@ export function alreadyRegisteredMessage(to: string, signInUrl: string, resetUrl
 
 export function resetPasswordMessage(to: string, url: string): OutgoingEmail {
   return {
+    kind: "reset",
     to,
     subject: `Reset your ${SITE.name} password`,
     ...layout(
@@ -167,6 +233,7 @@ export function resetPasswordMessage(to: string, url: string): OutgoingEmail {
 
 export function passwordChangedMessage(to: string, resetUrl: string): OutgoingEmail {
   return {
+    kind: "password-changed",
     to,
     subject: `Your ${SITE.name} password was changed`,
     ...layout(
@@ -179,6 +246,7 @@ export function passwordChangedMessage(to: string, resetUrl: string): OutgoingEm
 
 export function accountDeletedMessage(to: string): OutgoingEmail {
   return {
+    kind: "account-deleted",
     to,
     subject: `Your ${SITE.name} account was deleted`,
     ...layout("Your account was deleted", [
@@ -199,6 +267,7 @@ export function newInquiryMessage(
   const oneLine = (v: string) => v.replace(/\s+/g, " ").slice(0, 120);
   const name = input.fields.find((f) => f.label.toLowerCase().includes("name"))?.value ?? "";
   return {
+    kind: "inquiry",
     to,
     replyTo: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.senderEmail) ? input.senderEmail : undefined,
     subject: oneLine(`New ${input.formTitle.toLowerCase()}${name ? ` from ${name}` : ""}`),

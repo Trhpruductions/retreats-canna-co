@@ -5,6 +5,7 @@ import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { ArrowUpRight } from "lucide-react";
 
 import type { Route } from "./+types/sign-in-code";
+import { recordAuthEvent } from "~/lib/log.server";
 import { AccountShell, Field, Status } from "~/components/account/AccountUI";
 import { completeMemberSignIn } from "~/lib/members.server";
 import { codeAttemptAllowed, endChallenge, failChallenge, readChallenge, verifySecondStep } from "~/lib/twofactor.server";
@@ -29,10 +30,12 @@ export async function action({ request }: Route.ActionArgs) {
 
   const method = await verifySecondStep(challenge.userId, String(form.get("code") ?? "").trim().slice(0, 40), "member");
   if (!method) {
+    await recordAuthEvent("member", "login_code", false, "wrong code");
     const left = await failChallenge(challenge);
     if (left === 0) throw redirect("/account/sign-in?expired=1", { headers: { "Set-Cookie": await endChallenge(request, null, "member") } });
     return data({ message: `That code did not work. ${left} ${left === 1 ? "try" : "tries"} left.` }, { status: 400 });
   }
+  await recordAuthEvent("member", "login_code", true, method === "recovery" ? "recovery code" : "app code");
   const cleared = await endChallenge(request, challenge);
   const cookie = await completeMemberSignIn(request, challenge.userId);
   if (!cookie) throw redirect("/account/sign-in", { headers: { "Set-Cookie": cleared } });

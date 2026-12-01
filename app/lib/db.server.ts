@@ -863,6 +863,60 @@ const MIGRATIONS: Migration[] = [
       s(`CREATE INDEX user_tokens_user ON user_tokens(user_id)`),
     ],
   },
+  {
+    id: 11,
+    name: "monitoring: errors, email and sign-in events",
+    statements: [
+      // Errors, grouped: the same problem in the same place is one row with a
+      // count, so a flood of one error cannot bury the others. Context is
+      // sanitised before it gets here (no passwords, tokens, cookies, codes).
+      s(`CREATE TABLE error_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        fingerprint TEXT NOT NULL UNIQUE,
+        severity TEXT NOT NULL CHECK (severity IN ('critical','error','warning')),
+        category TEXT NOT NULL,
+        message TEXT NOT NULL,
+        location TEXT NOT NULL DEFAULT '',
+        endpoint TEXT NOT NULL DEFAULT '',
+        method TEXT NOT NULL DEFAULT '',
+        status INTEGER,
+        environment TEXT NOT NULL DEFAULT '',
+        stack TEXT NOT NULL DEFAULT '',
+        context TEXT NOT NULL DEFAULT '{}',
+        root_cause TEXT NOT NULL DEFAULT '',
+        count INTEGER NOT NULL DEFAULT 1,
+        first_seen TEXT NOT NULL,
+        last_seen TEXT NOT NULL,
+        last_request_id TEXT NOT NULL DEFAULT ''
+      )`),
+      s(`CREATE INDEX error_events_seen ON error_events(last_seen)`),
+      // Every email the site tries to send: what kind, to whom (masked), how, and what happened.
+      s(`CREATE TABLE email_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        recipient TEXT NOT NULL,
+        transport TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('sent','failed')),
+        error_code TEXT NOT NULL DEFAULT '',
+        error_detail TEXT NOT NULL DEFAULT '',
+        request_id TEXT NOT NULL DEFAULT ''
+      )`),
+      s(`CREATE INDEX email_events_created ON email_events(created_at)`),
+      // Sign-up, sign-in, verification and reset events for members and the team.
+      s(`CREATE TABLE auth_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        account_type TEXT NOT NULL CHECK (account_type IN ('member','team')),
+        event TEXT NOT NULL,
+        outcome TEXT NOT NULL CHECK (outcome IN ('ok','fail')),
+        detail TEXT NOT NULL DEFAULT '',
+        ip_hash TEXT NOT NULL DEFAULT '',
+        request_id TEXT NOT NULL DEFAULT ''
+      )`),
+      s(`CREATE INDEX auth_events_created ON auth_events(created_at)`),
+    ],
+  },
 ];
 
 // ── Access ───────────────────────────────────────────────────────────────────
@@ -871,8 +925,10 @@ let ready: Promise<void> | null = null;
 
 /** The database, guaranteed to have every table. Await this before any query. */
 export async function database(): Promise<D1Database> {
-  ready ??= migrate().catch((error) => {
+  ready ??= migrate().catch(async (error) => {
     ready = null;
+    const { captureError } = await import("~/lib/log.server");
+    await captureError(error, { severity: "critical", category: "migration" });
     throw error;
   });
   await ready;
@@ -912,6 +968,21 @@ async function migrate(): Promise<void> {
   }
 }
 
+/** Which schema steps the code has, and which the database has applied (health checks). */
+export async function migrationStatus(): Promise<{ expected: number[]; applied: number[]; missing: number[] }> {
+  const db = await database();
+  const applied = [...(await appliedIds(db))].sort((a, b) => a - b);
+  const expected = MIGRATIONS.map((m) => m.id);
+  return { expected, applied, missing: expected.filter((id) => !applied.includes(id)) };
+}
+
+/** Records a failed query (with the SQL shape, never the values), then lets the error continue. */
+async function failedQuery(error: unknown, sql: string): Promise<never> {
+  const { captureError } = await import("~/lib/log.server");
+  await captureError(error, { severity: "error", category: "database", context: { sql: sql.replace(/\s+/g, " ").slice(0, 300) } });
+  throw error;
+}
+
 /** For tests: forget that the schema was checked, so a new database is set up again. */
 export function resetDatabaseState(): void {
   ready = null;
@@ -922,21 +993,33 @@ export const nowIso = (): string => new Date().toISOString();
 /** Runs one statement and returns every row. */
 export async function all<T>(sql: string, ...args: unknown[]): Promise<T[]> {
   const db = await database();
-  const { results } = await db.prepare(sql).bind(...args).all<T>();
-  return results;
+  try {
+    const { results } = await db.prepare(sql).bind(...args).all<T>();
+    return results;
+  } catch (error) {
+    return failedQuery(error, sql);
+  }
 }
 
 /** Runs one statement and returns the first row, or null. */
 export async function first<T>(sql: string, ...args: unknown[]): Promise<T | null> {
   const db = await database();
-  return db.prepare(sql).bind(...args).first<T>();
+  try {
+    return await db.prepare(sql).bind(...args).first<T>();
+  } catch (error) {
+    return failedQuery(error, sql);
+  }
 }
 
 /** Runs one statement that changes data. Returns the new row id and how many rows changed. */
 export async function run(sql: string, ...args: unknown[]): Promise<{ id: number; changes: number }> {
   const db = await database();
-  const result = await db.prepare(sql).bind(...args).run();
-  return { id: Number(result.meta.last_row_id ?? 0), changes: Number(result.meta.changes ?? 0) };
+  try {
+    const result = await db.prepare(sql).bind(...args).run();
+    return { id: Number(result.meta.last_row_id ?? 0), changes: Number(result.meta.changes ?? 0) };
+  } catch (error) {
+    return failedQuery(error, sql);
+  }
 }
 
 /** Runs several statements as one all-or-nothing unit. */

@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 
 import type { Route } from "./+types/root";
 import { Emblem, EMBLEM_ALT } from "~/components/Emblem";
+import { installClientErrorReporting, reportClientError } from "~/lib/client-errors";
 import { publicSiteUrl } from "~/lib/env.server";
 import { SITE } from "~/lib/site";
 
@@ -53,6 +55,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  useEffect(() => installClientErrorReporting(), []);
   return <Outlet />;
 }
 
@@ -72,6 +75,13 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   } else if (import.meta.env.DEV && error instanceof Error) {
     detail = error.stack ?? error.message;
   }
+
+  useEffect(() => {
+    // Page crashes are reported (404s and 403s are ordinary answers, not crashes).
+    if (isRouteErrorResponse(error) && error.status < 500) return;
+    const err = error instanceof Error ? error : new Error(isRouteErrorResponse(error) ? `${error.status} ${error.statusText}` : String(error));
+    reportClientError({ kind: "react", message: err.message, stack: err.stack });
+  }, [error]);
 
   return (
     <main className="error-page">

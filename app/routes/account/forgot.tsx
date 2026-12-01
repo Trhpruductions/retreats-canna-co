@@ -3,6 +3,7 @@
 import { data, Form, Link, useNavigation } from "react-router";
 
 import type { Route } from "./+types/forgot";
+import { recordAuthEvent } from "~/lib/log.server";
 import { AccountShell, Field, Status } from "~/components/account/AccountUI";
 import { requestPasswordReset } from "~/lib/members.server";
 import { SITE } from "~/lib/site";
@@ -10,7 +11,11 @@ import { SITE } from "~/lib/site";
 export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const result = await requestPasswordReset(request, String(form.get("email") ?? ""));
-  if (!result.ok) return data({ sent: false, message: result.message }, { status: 400 });
+  if (!result.ok) {
+    await recordAuthEvent("member", "reset_request", false, result.message);
+    return data({ sent: false, message: result.message }, { status: 400 });
+  }
+  await recordAuthEvent("member", "reset_request", true);
   return data({ sent: true, message: "" });
 }
 

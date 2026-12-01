@@ -1,0 +1,25 @@
+# Optional: Mailpit in Docker, for a computer that has Docker.
+# This project does not need Docker: the app runs in Cloudflare's own local
+# runtime (workerd) with a local D1 database, and `npm run dev:stack` starts
+# the native Mailpit binary. Use this file only if you prefer Docker for Mailpit:
+#   docker compose -f devstack/docker-compose.yml up -d
+# Then run the app with `npm run dev` (it sends to 127.0.0.1:1025 either way).
+
+services:
+  mailpit:
+    image: axllent/mailpit:v1.33.1
+    container_name: retreats-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025" # inbox UI and API
+      - "127.0.0.1:1025:1025" # SMTP
+    environment:
+      MP_MAX_MESSAGES: 2000
+      MP_DATABASE: /data/mailpit.db
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    volumes:
+      - mailpit-data:/data
+
+volumes:
+  mailpit-data:

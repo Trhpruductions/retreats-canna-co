@@ -4,6 +4,7 @@
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import type { Route } from "./+types/reset";
+import { recordAuthEvent } from "~/lib/log.server";
 import { Emblem } from "~/components/Emblem";
 import { Flash, TextField } from "~/components/admin/ui";
 import { resetTeamPassword, teamResetLinkValid } from "~/lib/admin/password-reset.server";
@@ -21,7 +22,11 @@ export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const text = (k: string) => String(form.get(k) ?? "");
   const result = await resetTeamPassword(request, { token: text("token"), code: text("code"), password: text("password"), confirm: text("confirm") });
-  if (!result.ok) return data({ errors: result.errors }, { status: result.status });
+  if (!result.ok) {
+    await recordAuthEvent("team", "reset", false, result.errors.form ? "invalid, expired or used link" : result.errors.code ? "wrong or missing Authy code" : "password rejected");
+    return data({ errors: result.errors }, { status: result.status });
+  }
+  await recordAuthEvent("team", "reset", true);
   return redirect("/admin/login?reset=1");
 }
 

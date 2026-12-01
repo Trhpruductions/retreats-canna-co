@@ -1301,3 +1301,52 @@ select.adm-input option {
 }
 
 
+
+/* System page (monitoring) */
+.adm-sys-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.adm-sys-stat .adm-count {
+  margin: 0;
+}
+.adm-count--red {
+  color: #ff6b6b;
+}
+.adm-count--gold {
+  color: #ffd166;
+}
+.adm-sys-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+}
+.adm-sys-errors {
+  display: grid;
+  gap: 0.5rem;
+}
+.adm-sys-error {
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+}
+.adm-sys-error summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.adm-sys-pre {
+  margin: 0.6rem 0;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 24rem;
+  overflow: auto;
+}

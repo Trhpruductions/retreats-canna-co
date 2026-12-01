@@ -24,3 +24,7 @@ worker-configuration.d.ts
 
 # Local dev test accounts
 /.local-test-accounts
+
+# Local dev stack (Mailpit binary, logs, reports, local data)
+/.tools
+/.devstack

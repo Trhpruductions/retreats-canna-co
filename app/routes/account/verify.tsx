@@ -5,6 +5,7 @@
 import { Form, Link, redirect, useNavigation } from "react-router";
 
 import type { Route } from "./+types/verify";
+import { recordAuthEvent } from "~/lib/log.server";
 import { AccountShell, Status } from "~/components/account/AccountUI";
 import { confirmEmail, linkIsValid } from "~/lib/members.server";
 import { SITE } from "~/lib/site";
@@ -17,7 +18,11 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const result = await confirmEmail(request, String(form.get("token") ?? ""));
-  if (!result.ok) return { failed: true };
+  if (!result.ok) {
+    await recordAuthEvent("member", "verify", false, "invalid, expired or used link");
+    return { failed: true };
+  }
+  await recordAuthEvent("member", "verify", true);
   return redirect("/account?welcome=1", { headers: { "Set-Cookie": result.cookie } });
 }
 

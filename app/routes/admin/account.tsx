@@ -5,6 +5,7 @@
 import { data, Form, redirect, useSearchParams } from "react-router";
 
 import type { Route } from "./+types/account";
+import { recordAuthEvent } from "~/lib/log.server";
 import { AdminPage, Flash, FormMessages, Panel, SaveButton, TextField } from "~/components/admin/ui";
 import { ROLE_LABELS, ROLE_NOTES } from "~/lib/admin/labels";
 import { changeOwnPassword, confirmOwnPassword, updateOwnName } from "~/lib/admin/people.server";
@@ -76,7 +77,11 @@ export async function action({ request, context }: Route.ActionArgs) {
     const confirmed = await confirmOwnPassword(user, text("password"));
     if (!confirmed.ok) return fail({ setupPassword: confirmed.message });
     const codes = await confirmEnrolment(user.id, text("code").trim().slice(0, 20));
-    if (!codes) return fail({ appCode: "That code did not match. Check the time on your phone is set automatically, then try the newest code." });
+    if (!codes) {
+      await recordAuthEvent("team", "twostep_setup", false, "wrong code");
+      return fail({ appCode: "That code did not match. Check the time on your phone is set automatically, then try the newest code." });
+    }
+    await recordAuthEvent("team", "twostep_setup", true);
     await recordActivity(request, user, "two-step on", "user", String(user.id), `${user.name} set up two-step sign-in with an authenticator app.`);
     return data<ActionResult>({ recoveryCodes: codes });
   }

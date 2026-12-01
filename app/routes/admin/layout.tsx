@@ -113,6 +113,7 @@ const NAV: { group: string; items: NavEntry[] }[] = [
     items: [
       { to: "/admin/users", label: "Users", icon: Users, needs: "users.manage" },
       { to: "/admin/settings", label: "Settings", icon: Settings, needs: "settings.manage" },
+      { to: "/admin/system", label: "System", icon: Activity, needs: "settings.manage" },
       { to: "/admin/activity", label: "Activity log", icon: Activity, needs: "activity.read" },
       { to: "/admin/account", label: "My account", icon: UserCircle, needs: "content.read" },
     ],

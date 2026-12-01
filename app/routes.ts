@@ -91,9 +91,15 @@ export default [
     route("users/:id", "routes/admin/users.tsx", { id: "admin-user" }),
     route("account", "routes/admin/account.tsx"),
     route("settings", "routes/admin/settings.tsx"),
+    route("system", "routes/admin/system.tsx"),
     route("activity", "routes/admin/activity.tsx"),
     route("export", "routes/admin/export.ts"),
   ]),
+
+  // ── Health checks and error reports ──────────────────────────────────────
+  route("health", "routes/health.ts", { id: "health" }),
+  route("health/:check", "routes/health.ts", { id: "health-check" }),
+  route("api/client-error", "routes/api/client-error.ts"),
 
   // ── Files and feeds ───────────────────────────────────────────────────────
   route("media/:file", "routes/media.ts"),

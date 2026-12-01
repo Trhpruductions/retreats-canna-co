@@ -3,6 +3,7 @@
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 
 import type { Route } from "./+types/login";
+import { recordAuthEvent } from "~/lib/log.server";
 import { Emblem } from "~/components/Emblem";
 import { Flash, TextField } from "~/components/admin/ui";
 import { afterSignIn, getUser, needsSetup, signIn } from "~/lib/auth.server";
@@ -24,7 +25,11 @@ export async function action({ request }: Route.ActionArgs) {
   const password = String(form.get("password") ?? "");
   const next = afterSignIn(form.get("next"));
   const result = await signIn(request, email, password, next);
-  if (!result.ok) return data({ message: result.message, email }, { status: result.status });
+  if (!result.ok) {
+    await recordAuthEvent("team", "login", false, result.status === 429 ? "rate limited" : "wrong email or password");
+    return data({ message: result.message, email }, { status: result.status });
+  }
+  await recordAuthEvent("team", "login", true, result.step === "code" ? "password ok, code next" : "password ok");
   // Password right, two-step on: on to the code page (not signed in yet).
   if (result.step === "code") return redirect("/admin/login/code", { headers: { "Set-Cookie": result.cookie } });
   return redirect(next, { headers: { "Set-Cookie": result.cookie } });

@@ -3,6 +3,7 @@
 import { data, Form, Link, useNavigation } from "react-router";
 
 import type { Route } from "./+types/forgot";
+import { recordAuthEvent } from "~/lib/log.server";
 import { Emblem } from "~/components/Emblem";
 import { Flash, TextField } from "~/components/admin/ui";
 import { requestTeamReset } from "~/lib/admin/password-reset.server";
@@ -13,7 +14,11 @@ import "~/styles/admin.css";
 export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const result = await requestTeamReset(request, String(form.get("email") ?? ""));
-  if (!result.ok) return data({ message: result.message }, { status: 400 });
+  if (!result.ok) {
+    await recordAuthEvent("team", "reset_request", false, result.message);
+    return data({ message: result.message }, { status: 400 });
+  }
+  await recordAuthEvent("team", "reset_request", true);
   return data({ sent: true as const });
 }
 

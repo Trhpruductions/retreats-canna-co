@@ -374,7 +374,14 @@ export async function resetPassword(
   const tokenRow = await first<{ member_id: number }>("SELECT member_id FROM member_tokens WHERE token_hash = ?", await sha256Hex(token));
   const member = tokenRow ? await first<{ email: string; totp_enabled: number }>("SELECT email, totp_enabled FROM members WHERE id = ?", tokenRow.member_id) : null;
 
-  // The emailed link alone is not enough: the code from the app (or a
+  const errors: Errors = {};
+  const weak = passwordProblem(password, member?.email ?? "");
+  if (weak) errors.password = weak;
+  else if (password !== confirm) errors.confirm = "The two passwords do not match.";
+  if (Object.keys(errors).length) return { ok: false, status: 400, errors };
+
+  // Checked after the new password, so a typo there never uses up a
+  // recovery code. The emailed link alone is not enough: the code from the app (or a
   // recovery code) proves it is really the owner of the account.
   if (member && tokenRow && member.totp_enabled === 1) {
     const { codeAttemptAllowed, verifySecondStep } = await import("~/lib/twofactor.server");
@@ -386,12 +393,6 @@ export async function resetPassword(
       return { ok: false, status: 400, errors: { code: "That code did not work. Use the newest code from your app, or a recovery code." } };
     }
   }
-  const errors: Errors = {};
-  const weak = passwordProblem(password, member?.email ?? "");
-  if (weak) errors.password = weak;
-  else if (password !== confirm) errors.confirm = "The two passwords do not match.";
-  if (Object.keys(errors).length) return { ok: false, status: 400, errors };
-
   const memberId = await consumeLink(token, "reset");
   if (!memberId || !member) return { ok: false, status: 400, errors: { form: "This reset link has expired or was already used. Ask for a new one." } };
   const now = nowIso();
