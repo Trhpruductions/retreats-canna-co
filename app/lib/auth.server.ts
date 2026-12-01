@@ -41,8 +41,9 @@ export type AdminUser = {
   disabled: boolean;
   createdAt: string;
   lastLoginAt: string | null;
+  /** Someone else set this password; the person must choose their own before doing anything else. */
+  mustChangePassword: boolean;
 };
-
 
 /** Stops the request with "403 Not allowed" unless the user's role includes the capability. */
 export function assertCan(user: AdminUser, capability: Capability): void {
@@ -68,6 +69,10 @@ export function actorFrom(context: Readonly<RouterContextProvider>): AdminUser {
 // ── Sessions ─────────────────────────────────────────────────────────────────
 
 const SESSION_DAYS = 7;
+/** A session not used for this long ends, even before its 7 days are up. */
+export const SESSION_IDLE_MINUTES = 60;
+/** How often "last used" is written back, so every click does not cost a database write. */
+const TOUCH_EVERY_MS = 60_000;
 
 /** "__Host-" pins the cookie to this exact site over HTTPS. Plain HTTP (local development) cannot use it. */
 const sessionCookieName = (request: Request) => (isHttps(request) ? "__Host-rcc_session" : "rcc_session");
@@ -80,6 +85,7 @@ type UserRow = {
   disabled: number;
   created_at: string;
   last_login_at: string | null;
+  must_change_password?: number;
 };
 
 export const toAdminUser = (row: UserRow): AdminUser => ({
@@ -90,19 +96,35 @@ export const toAdminUser = (row: UserRow): AdminUser => ({
   disabled: row.disabled === 1,
   createdAt: row.created_at,
   lastLoginAt: row.last_login_at,
+  mustChangePassword: row.must_change_password === 1,
 });
 
-/** The signed-in user, or null. Expired sessions and disabled accounts count as signed out. */
+/**
+ * The signed-in user, or null. Expired sessions, sessions idle for more than
+ * SESSION_IDLE_MINUTES, and disabled accounts all count as signed out.
+ */
 export async function getUser(request: Request): Promise<AdminUser | null> {
   const token = readCookie(request, sessionCookieName(request));
   if (!token || token.length < 20) return null;
-  const row = await first<UserRow & { expires_at: string }>(
-    `SELECT u.id, u.email, u.name, u.role, u.disabled, u.created_at, u.last_login_at, s.expires_at
+  const tokenHash = await sha256Hex(token);
+  const row = await first<UserRow & { expires_at: string; session_created_at: string; last_seen_at: string | null }>(
+    `SELECT u.id, u.email, u.name, u.role, u.disabled, u.created_at, u.last_login_at, u.must_change_password,
+            s.expires_at, s.created_at AS session_created_at, s.last_seen_at
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ?`,
-    await sha256Hex(token),
+    tokenHash,
   );
   if (!row || row.disabled === 1 || row.expires_at <= nowIso()) return null;
+
+  const now = Date.now();
+  const lastSeen = Date.parse(row.last_seen_at ?? row.session_created_at);
+  if (!Number.isFinite(lastSeen) || now - lastSeen > SESSION_IDLE_MINUTES * 60_000) {
+    await run("DELETE FROM sessions WHERE token_hash = ?", tokenHash);
+    return null;
+  }
+  if (now - lastSeen > TOUCH_EVERY_MS) {
+    await run("UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?", new Date(now).toISOString(), tokenHash);
+  }
   return toAdminUser(row);
 }
 
@@ -127,9 +149,10 @@ async function startSession(request: Request, userId: number): Promise<string> {
   const now = new Date();
   const expires = new Date(now.getTime() + SESSION_DAYS * 24 * 60 * 60 * 1000);
   await run(
-    "INSERT INTO sessions (token_hash, user_id, created_at, expires_at, ip_hash, user_agent) VALUES (?, ?, ?, ?, ?, ?)",
+    "INSERT INTO sessions (token_hash, user_id, created_at, last_seen_at, expires_at, ip_hash, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?)",
     await sha256Hex(token),
     userId,
+    now.toISOString(),
     now.toISOString(),
     expires.toISOString(),
     await ipHash(request),
@@ -172,30 +195,38 @@ export async function signIn(request: Request, emailInput: string, password: str
   const email = emailInput.trim().toLowerCase();
   const visitor = await ipHash(request);
 
+  const shownEmail = email.slice(0, 120) || "(no email)";
+
+  // Two limits: per connection, and per account *from that connection*. The
+  // second is keyed on both, so a stranger hammering the owner's email locks
+  // out only themselves, never the owner signing in from elsewhere.
   const perVisitor = await rateLimit("login-ip", visitor, 10, 15 * 60);
-  if (!perVisitor.allowed) {
-    return { ok: false, status: 429, message: `Too many sign-in attempts. Try again ${waitText(perVisitor.retryAfterSeconds)}.` };
-  }
-  const perAccount = await rateLimit("login-account", email || "(empty)", 6, 15 * 60);
-  if (!perAccount.allowed) {
-    return { ok: false, status: 429, message: `Too many sign-in attempts. Try again ${waitText(perAccount.retryAfterSeconds)}.` };
+  const perAccount = perVisitor.allowed ? await rateLimit("login-account", `${email || "(empty)"}|${visitor}`, 6, 15 * 60) : perVisitor;
+  if (!perVisitor.allowed || !perAccount.allowed) {
+    // Logged once per connection per window, so a flood cannot fill the log.
+    if ((await rateLimit("login-blocked-log", visitor, 1, 15 * 60)).allowed) {
+      await recordActivity(request, { id: null, email: shownEmail }, "sign-in blocked", "user", null, "Too many sign-in attempts from one connection; further attempts were refused for 15 minutes.");
+    }
+    const wait = (perVisitor.allowed ? perAccount : perVisitor).retryAfterSeconds;
+    return { ok: false, status: 429, message: `Too many sign-in attempts. Try again ${waitText(wait)}.` };
   }
 
   const row = email
     ? await first<UserRow & { password_hash: string }>(
-        "SELECT id, email, name, role, disabled, created_at, last_login_at, password_hash FROM users WHERE email = ?",
+        "SELECT id, email, name, role, disabled, created_at, last_login_at, must_change_password, password_hash FROM users WHERE email = ?",
         email,
       )
     : null;
   const matches = await verifyPassword(password, row?.password_hash ?? DUMMY_PASSWORD_HASH);
   if (!row || !matches || row.disabled === 1) {
-    if (row) await recordActivity(request, { id: row.id, email: row.email }, "sign-in failed", "user", String(row.id), "A sign-in attempt failed.");
+    const why = !row ? "No account uses this email." : row.disabled === 1 ? "The account is disabled." : "Wrong password.";
+    await recordActivity(request, { id: row?.id ?? null, email: row?.email ?? shownEmail }, "sign-in failed", "user", row ? String(row.id) : null, `A sign-in attempt failed. ${why}`);
     return { ok: false, status: 401, message: BAD_LOGIN };
   }
 
   const cookie = await startSession(request, row.id);
   await run("UPDATE users SET last_login_at = ? WHERE id = ?", nowIso(), row.id);
-  await clearRateLimit("login-account", email);
+  await clearRateLimit("login-account", `${email}|${visitor}`);
   const user = toAdminUser(row);
   await recordActivity(request, user, "signed in", "user", String(user.id), `${user.name} signed in.`);
   return { ok: true, cookie, user };
@@ -250,6 +281,7 @@ export async function createFirstOwner(
     };
   }
   if (!timingSafeEqual(input.setupCode.trim(), expected)) {
+    await recordActivity(request, { id: null, email: input.email.trim().toLowerCase().slice(0, 120) || "(no email)" }, "setup failed", "user", null, "Someone tried to create the first owner account with a wrong setup code.");
     return { ok: false, status: 403, errors: { setupCode: "That setup code is not correct." } };
   }
   const errors = accountProblems(input);
@@ -296,7 +328,7 @@ export type ActivityEntry = {
 /** Writes one line to the activity log: who did what to which thing. */
 export async function recordActivity(
   request: Request,
-  user: Pick<AdminUser, "id" | "email">,
+  user: { id: number | null; email: string },
   action: string,
   entityType: string,
   entityId: string | null,

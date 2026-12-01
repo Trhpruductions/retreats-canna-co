@@ -12,13 +12,13 @@ import { actorFrom } from "~/lib/auth.server";
 import { INQUIRY_FORMS } from "~/lib/inquiries";
 import { SITE } from "~/lib/site";
 
-export async function loader({ params, context }: Route.LoaderArgs) {
+export async function loader({ request, params, context }: Route.LoaderArgs) {
   const user = actorFrom(context);
   const id = idOrNull(params.id);
   const inquiry = id ? await getInquiry(user, id) : null;
   if (!inquiry || !id) throw data(null, { status: 404 });
   if (inquiry.status === "new") {
-    await markInquiryRead(user, id);
+    await markInquiryRead(request, user, id);
     inquiry.status = "read";
   }
   return { inquiry, answers: inquiryAnswers(inquiry), canWrite: can(user, "inquiries.write") };

@@ -3,10 +3,10 @@
 import { data, Form, Link, redirect, useSearchParams } from "react-router";
 
 import type { Route } from "./+types/users";
-import { ActionButton, AdminPage, Badge, Checkbox, formatDateTime, FormMessages, Panel, SaveButton, SelectField, TextField } from "~/components/admin/ui";
+import { ActionButton, AdminPage, Badge, Checkbox, Flash, formatDateTime, FormMessages, Panel, SaveButton, SelectField, TextField } from "~/components/admin/ui";
 import { bool, idOrNull, str } from "~/lib/admin/forms";
 import { ROLE_LABELS, ROLE_NOTES, ROLES } from "~/lib/admin/labels";
-import { assignableRoles, createUser, deleteUser, getUserById, listUsers, updateUser } from "~/lib/admin/people.server";
+import { assignableRoles, canManageAccount, createUser, deleteUser, getUserById, listUsers, updateUser } from "~/lib/admin/people.server";
 import { actorFrom } from "~/lib/auth.server";
 import { PASSWORD_MIN_LENGTH } from "~/lib/security.server";
 
@@ -16,7 +16,14 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const id = params.id ? idOrNull(params.id) : null;
   const editing = id ? await getUserById(user, id) : null;
   if (params.id && !editing) throw data(null, { status: 404 });
-  return { users, editing, me: user.id, roles: assignableRoles(user), minLength: PASSWORD_MIN_LENGTH };
+  return {
+    users,
+    editing,
+    canEditTarget: editing ? canManageAccount(user, editing) : false,
+    me: user.id,
+    roles: assignableRoles(user),
+    minLength: PASSWORD_MIN_LENGTH,
+  };
 }
 
 export async function action({ request, params, context }: Route.ActionArgs) {
@@ -49,7 +56,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 }
 
 export default function Users({ loaderData, actionData }: Route.ComponentProps) {
-  const { users, editing, me, roles, minLength } = loaderData;
+  const { users, editing, canEditTarget, me, roles, minLength } = loaderData;
   const [params] = useSearchParams();
   const errors = actionData?.errors;
   const roleOptions = (editing && !roles.includes(editing.role) ? [...roles, editing.role] : roles).map((r) => ({ value: r, label: ROLE_LABELS[r] }));
@@ -97,7 +104,17 @@ export default function Users({ loaderData, actionData }: Route.ComponentProps) 
           </Panel>
         </div>
 
-        {editing ? (
+        {editing && !canEditTarget ? (
+          <Panel title={editing.name}>
+            <p className="adm-sub">{editing.email}</p>
+            <Flash kind="info">
+              Only an owner can change {editing.role === "owner" ? "an owner's" : "an admin's"} account.
+            </Flash>
+            <div className="adm-form__actions">
+              <Link to="/admin/users" className="adm-btn adm-btn--quiet">Back to people</Link>
+            </div>
+          </Panel>
+        ) : editing ? (
           <Panel title={`Edit ${editing.name}`}>
             <Form method="post" className="adm-form" key={editing.id}>
               <p className="adm-sub">{editing.email}</p>
@@ -111,7 +128,7 @@ export default function Users({ loaderData, actionData }: Route.ComponentProps) 
                   type="password"
                   autoComplete="new-password"
                   errors={errors}
-                  help={`Optional. At least ${minLength} characters. Give it to the person privately; they can change it under My account.`}
+                  help={`Optional. At least ${minLength} characters. Give it to the person privately; they will be asked to choose their own at their next sign-in.`}
                 />
               ) : null}
               <div className="adm-form__actions">
@@ -143,7 +160,7 @@ export default function Users({ loaderData, actionData }: Route.ComponentProps) 
                 autoComplete="new-password"
                 errors={errors}
                 required
-                help={`At least ${minLength} characters. Share it privately; they should change it after signing in.`}
+                help={`At least ${minLength} characters. Share it privately; they will be asked to choose their own the first time they sign in.`}
               />
               <div className="adm-form__actions">
                 <SaveButton>Add person</SaveButton>

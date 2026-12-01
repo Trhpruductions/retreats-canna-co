@@ -1,11 +1,14 @@
 // Admin: the accounts that can sign in, and each person's own password.
 //
 // Guard rails that always hold:
-//   • Only an owner can create, change or disable another owner.
+//   • Only an owner can create, change or disable an owner or an admin, or
+//     hand out those roles. Admins manage editors, relations and viewers.
 //   • Nobody can change their own role or disable themselves.
 //   • There is always at least one active owner.
 //   • Changing a password, a role, or disabling an account signs that person
 //     out everywhere.
+//   • A password chosen by someone else must be replaced by its owner at their
+//     next sign-in, so nobody keeps knowing another person's password.
 
 import { type FormErrors, type SaveResult } from "~/lib/admin/forms";
 import {
@@ -20,10 +23,18 @@ import {
   type Role,
 } from "~/lib/auth.server";
 import { all, first, nowIso, run } from "~/lib/db.server";
+import { rateLimit, waitText } from "~/lib/ratelimit.server";
 import { hashPassword, passwordProblem, verifyPassword } from "~/lib/security.server";
 
 type UserRow = Parameters<typeof toAdminUser>[0];
-const USER_COLUMNS = "id, email, name, role, disabled, created_at, last_login_at";
+const USER_COLUMNS = "id, email, name, role, disabled, created_at, last_login_at, must_change_password";
+
+/** Roles only an owner may manage or hand out. */
+const SENIOR_ROLES: readonly Role[] = ["owner", "admin"];
+const canManageRole = (actor: AdminUser, role: Role) => actor.role === "owner" || !SENIOR_ROLES.includes(role);
+
+/** Keeps at least one active owner: the change only happens if another active owner remains. */
+const ANOTHER_ACTIVE_OWNER = "(SELECT COUNT(*) FROM users WHERE role = 'owner' AND disabled = 0 AND id <> ?) > 0";
 
 export async function listUsers(actor: AdminUser): Promise<AdminUser[]> {
   assertCan(actor, "users.manage");
@@ -37,9 +48,14 @@ export async function getUserById(actor: AdminUser, id: number): Promise<AdminUs
   return row ? toAdminUser(row) : null;
 }
 
-/** The roles this person is allowed to hand out. Only owners can make owners. */
+/** The roles this person is allowed to hand out. Only owners can make owners or admins. */
 export function assignableRoles(actor: AdminUser): Role[] {
-  return ROLES.filter((role) => role !== "owner" || actor.role === "owner");
+  return ROLES.filter((role) => canManageRole(actor, role));
+}
+
+/** Whether this person may change or remove the target's account at all. */
+export function canManageAccount(actor: AdminUser, target: AdminUser): boolean {
+  return canManageRole(actor, target.role);
 }
 
 async function activeOwnerCount(excludingId?: number): Promise<number> {
@@ -64,7 +80,7 @@ export async function createUser(request: Request, actor: AdminUser, input: NewU
 
   const now = nowIso();
   const { id } = await run(
-    "INSERT INTO users (email, name, role, password_hash, disabled, created_at, updated_at) VALUES (?, ?, ?, ?, 0, ?, ?)",
+    "INSERT INTO users (email, name, role, password_hash, disabled, must_change_password, created_at, updated_at) VALUES (?, ?, ?, ?, 0, 1, ?, ?)",
     email,
     input.name.trim(),
     input.role,
@@ -94,11 +110,11 @@ export async function updateUser(
   if (!(ROLES as readonly string[]).includes(input.role)) errors.role = "Choose a role.";
   const role = input.role as Role;
 
-  if (target.role === "owner" && actor.role !== "owner") {
-    errors.form = "Only an owner can change an owner's account.";
+  if (!canManageRole(actor, target.role)) {
+    errors.form = `Only an owner can change ${target.role === "owner" ? "an owner's" : "an admin's"} account.`;
   }
-  if (role === "owner" && target.role !== "owner" && actor.role !== "owner") {
-    errors.role = "Only an owner can make someone an owner.";
+  if (role !== target.role && !canManageRole(actor, role)) {
+    errors.role = `Only an owner can make someone ${role === "owner" ? "an owner" : "an admin"}.`;
   }
   if (target.id === actor.id) {
     if (role !== target.role) errors.role = "You cannot change your own role. Ask another owner.";
@@ -116,9 +132,25 @@ export async function updateUser(
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const now = nowIso();
-  await run("UPDATE users SET name = ?, role = ?, disabled = ?, updated_at = ? WHERE id = ?", name, role, input.disabled ? 1 : 0, now, id);
+  // The owner check is repeated inside the write itself, so two owners
+  // demoting each other at the same moment cannot leave the site with none.
+  const updated = await run(
+    `UPDATE users SET name = ?, role = ?, disabled = ?, updated_at = ? WHERE id = ?${losesOwner ? ` AND ${ANOTHER_ACTIVE_OWNER}` : ""}`,
+    name,
+    role,
+    input.disabled ? 1 : 0,
+    now,
+    id,
+    ...(losesOwner ? [id] : []),
+  );
+  if (!updated.changes) return { ok: false, errors: { form: "There must always be at least one active owner." } };
   if (input.newPassword) {
-    await run("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", await hashPassword(input.newPassword), now, id);
+    await run(
+      "UPDATE users SET password_hash = ?, must_change_password = 1, updated_at = ? WHERE id = ?",
+      await hashPassword(input.newPassword),
+      now,
+      id,
+    );
   }
   if (input.newPassword || role !== target.role || input.disabled !== target.disabled) await endAllSessions(id);
 
@@ -138,13 +170,15 @@ export async function deleteUser(request: Request, actor: AdminUser, id: number)
   const target = await getUserById(actor, id);
   if (!target) return { ok: false, errors: { form: "This account no longer exists." } };
   if (target.id === actor.id) return { ok: false, errors: { form: "You cannot delete your own account." } };
-  if (target.role === "owner" && actor.role !== "owner") {
-    return { ok: false, errors: { form: "Only an owner can delete an owner's account." } };
+  if (!canManageRole(actor, target.role)) {
+    return { ok: false, errors: { form: `Only an owner can delete ${target.role === "owner" ? "an owner's" : "an admin's"} account.` } };
   }
-  if (target.role === "owner" && !target.disabled && (await activeOwnerCount(target.id)) === 0) {
+  const losesOwner = target.role === "owner" && !target.disabled;
+  if (losesOwner && (await activeOwnerCount(target.id)) === 0) {
     return { ok: false, errors: { form: "There must always be at least one active owner." } };
   }
-  await run("DELETE FROM users WHERE id = ?", id);
+  const deleted = await run(`DELETE FROM users WHERE id = ?${losesOwner ? ` AND ${ANOTHER_ACTIVE_OWNER}` : ""}`, id, ...(losesOwner ? [id] : []));
+  if (!deleted.changes) return { ok: false, errors: { form: "There must always be at least one active owner." } };
   await recordActivity(request, actor, "deleted", "user", String(id), `Deleted the account ${target.email}.`);
   return { ok: true, id };
 }
@@ -155,6 +189,11 @@ export async function changeOwnPassword(
   actor: AdminUser,
   input: { current: string; next: string; confirm: string },
 ): Promise<SaveResult> {
+  // Guessing the current password from a borrowed session is limited too.
+  const limit = await rateLimit("password-change", String(actor.id), 5, 15 * 60);
+  if (!limit.allowed) {
+    return { ok: false, errors: { form: `Too many attempts. Try again ${waitText(limit.retryAfterSeconds)}.` } };
+  }
   const errors: FormErrors = {};
   const row = await first<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", actor.id);
   if (!row || !(await verifyPassword(input.current, row.password_hash))) errors.current = "That is not your current password.";
@@ -164,7 +203,12 @@ export async function changeOwnPassword(
   if (input.next !== input.confirm) errors.confirm = "The two new passwords do not match.";
   if (Object.keys(errors).length) return { ok: false, errors };
 
-  await run("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", await hashPassword(input.next), nowIso(), actor.id);
+  await run(
+    "UPDATE users SET password_hash = ?, must_change_password = 0, updated_at = ? WHERE id = ?",
+    await hashPassword(input.next),
+    nowIso(),
+    actor.id,
+  );
   await recordActivity(request, actor, "updated", "user", String(actor.id), `${actor.name} changed their password.`);
   return { ok: true, id: actor.id };
 }

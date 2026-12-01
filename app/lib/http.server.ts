@@ -128,7 +128,10 @@ export function withSecurityHeaders(request: Request, response: Response): Respo
       "Content-Security-Policy",
       [
         "default-src 'self'",
-        `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+        // Pages rendered by the app carry their own stricter, nonce-based policy
+        // (entry.server.tsx). This fallback covers any other HTML and allows
+        // no inline script in production.
+        dev ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" : "script-src 'self'",
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob:",
         "font-src 'self' data:",

@@ -136,9 +136,11 @@ export async function getInquiry(actor: AdminUser, id: number): Promise<Inquiry 
 }
 
 /** Opening a new inquiry marks it as read. */
-export async function markInquiryRead(actor: AdminUser, id: number): Promise<void> {
+/** Opening a new inquiry marks it read. The first time is recorded, so it is clear who saw it. */
+export async function markInquiryRead(request: Request, actor: AdminUser, id: number): Promise<void> {
   assertCan(actor, "inquiries.read");
-  await run("UPDATE inquiries SET status = 'read', updated_at = ? WHERE id = ? AND status = 'new'", nowIso(), id);
+  const result = await run("UPDATE inquiries SET status = 'read', updated_at = ? WHERE id = ? AND status = 'new'", nowIso(), id);
+  if (result.changes) await recordActivity(request, actor, "read", "inquiry", String(id), `${actor.name} opened a new inquiry.`);
 }
 
 export async function updateInquiry(

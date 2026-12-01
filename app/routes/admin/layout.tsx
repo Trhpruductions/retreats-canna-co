@@ -3,7 +3,7 @@
 // signed in gets past it, and each screen then checks its own permission.
 
 import { useEffect, useState } from "react";
-import { Form, Link, NavLink, Outlet, useLocation } from "react-router";
+import { Form, Link, NavLink, Outlet, redirect, useLocation } from "react-router";
 import {
   Activity,
   FileText,
@@ -36,7 +36,12 @@ import "~/styles/admin.css";
 
 export const middleware: Route.MiddlewareFunction[] = [
   async ({ request, context }) => {
-    context.set(adminUserContext, await requireUser(request));
+    const user = await requireUser(request);
+    // A password someone else chose must be replaced before anything else.
+    if (user.mustChangePassword && new URL(request.url).pathname !== "/admin/account") {
+      throw redirect("/admin/account?required=1");
+    }
+    context.set(adminUserContext, user);
   },
 ];
 

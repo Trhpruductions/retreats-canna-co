@@ -3,10 +3,10 @@
 import { data, Form, useSearchParams } from "react-router";
 
 import type { Route } from "./+types/account";
-import { AdminPage, FormMessages, Panel, SaveButton, TextField } from "~/components/admin/ui";
+import { AdminPage, Flash, FormMessages, Panel, SaveButton, TextField } from "~/components/admin/ui";
 import { ROLE_LABELS, ROLE_NOTES } from "~/lib/admin/labels";
 import { changeOwnPassword, updateOwnName } from "~/lib/admin/people.server";
-import { actorFrom, endAllSessions, signOut } from "~/lib/auth.server";
+import { actorFrom, endAllSessions, recordActivity, signOut } from "~/lib/auth.server";
 import { PASSWORD_MIN_LENGTH } from "~/lib/security.server";
 import { redirect } from "react-router";
 
@@ -37,6 +37,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
   if (intent === "everywhere") {
     await endAllSessions(user.id);
+    await recordActivity(request, user, "signed out everywhere", "user", String(user.id), `${user.name} signed out on every device.`);
     return redirect("/admin/login", { headers: { "Set-Cookie": await signOut(request) } });
   }
   return data({ errors: { form: "Unknown request." } as Record<string, string> }, { status: 400 });
@@ -48,6 +49,11 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
   const errors = actionData?.errors;
   return (
     <AdminPage title="My account" description={`${user.email} · ${roleLabel}: ${roleNote}`}>
+      {user.mustChangePassword ? (
+        <Flash kind="warn">
+          Your password was set by someone else. Choose your own password below before using the rest of the admin area.
+        </Flash>
+      ) : null}
       <FormMessages errors={errors} saved={params.get("saved") === "1"} />
       <div className="adm-grid adm-grid--2">
         <Panel title="Name">

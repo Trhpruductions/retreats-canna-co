@@ -210,6 +210,31 @@ const MIGRATIONS: Migration[] = [
       s(`CREATE INDEX launch_recent ON launch_signups(created_at)`),
     ],
   },
+  {
+    id: 4,
+    name: "session idle timeout, forced password change, protected activity log",
+    statements: [
+      // When a session was last used, so an idle session can expire.
+      s(`ALTER TABLE sessions ADD COLUMN last_seen_at TEXT`),
+      // Set when someone else chose this person's password; they must pick their own.
+      s(`ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0`),
+      // The activity log is a record, not a document: nothing may rewrite or
+      // remove a line. The one change allowed is the one the database makes
+      // itself when an account is deleted (user_id becomes empty; the email
+      // stays, so the history still says who did it).
+      s(`CREATE TRIGGER activity_log_no_delete BEFORE DELETE ON activity_log
+         BEGIN SELECT RAISE(ABORT, 'The activity log cannot be changed.'); END`),
+      s(`CREATE TRIGGER activity_log_no_update BEFORE UPDATE ON activity_log
+         WHEN NOT (
+           NEW.user_id IS NULL AND OLD.user_id IS NOT NULL
+           AND NEW.id = OLD.id AND NEW.user_email = OLD.user_email AND NEW.action = OLD.action
+           AND NEW.entity_type = OLD.entity_type AND NEW.entity_id IS OLD.entity_id
+           AND NEW.summary = OLD.summary AND NEW.ip_hash IS OLD.ip_hash AND NEW.created_at = OLD.created_at
+         )
+         BEGIN SELECT RAISE(ABORT, 'The activity log cannot be changed.'); END`),
+      s(`CREATE INDEX activity_entity ON activity_log(entity_type, entity_id)`),
+    ],
+  },
 ];
 
 // ── Access ───────────────────────────────────────────────────────────────────

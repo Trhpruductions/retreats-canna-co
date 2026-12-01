@@ -19,7 +19,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 export async function action({ request, context }: Route.ActionArgs) {
   const user = actorFrom(context);
   // Refuse oversized uploads before reading them into memory.
-  const length = Number(request.headers.get("Content-Length") ?? "0");
+  // A request that does not say its size up front is refused too: it could be
+  // any size, and reading it to find out is exactly what this check avoids.
+  const length = Number(request.headers.get("Content-Length") ?? "NaN");
+  if (!Number.isFinite(length)) {
+    return data({ errors: { file: "The upload did not say how large it is. Try again from the upload form." } as Record<string, string> }, { status: 411 });
+  }
   if (length > MAX_UPLOAD_BYTES + 64 * 1024) {
     return data({ errors: { file: "That file is larger than the 5 MB limit." } as Record<string, string> }, { status: 413 });
   }

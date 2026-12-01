@@ -24,7 +24,8 @@ export async function action({ request, context }: Route.ActionArgs) {
   const fail = (error: string, status = 400) => data<Result>({ check: null, csv: "", fileName: "", error }, { status });
 
   // Refuse oversized requests before reading them into memory.
-  const length = Number(request.headers.get("Content-Length") ?? "0");
+  const length = Number(request.headers.get("Content-Length") ?? "NaN");
+  if (!Number.isFinite(length)) return fail("The upload did not say how large it is. Try again from the import form.", 411);
   if (length > IMPORT_MAX_BYTES * 2 + 64 * 1024) return fail("That file is larger than 1 MB.", 413);
 
   const form = await request.formData();
