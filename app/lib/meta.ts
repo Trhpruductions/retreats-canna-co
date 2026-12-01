@@ -39,7 +39,27 @@ export function absoluteUrl(siteUrl: string, pathOrUrl: string): string {
   return `${siteUrl}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
 }
 
-export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
+/** Search & sharing text an editor set for this page (Admin → SEO & sharing), from any route's loader data. */
+type SeoOverride = { title?: string; description?: string; imageUrl?: string | null; imageAlt?: string } | null | undefined;
+function seoOverride(matches: PageMetaInput["matches"]): SeoOverride {
+  for (let i = matches.length - 1; i >= 0; i--) {
+    const data = matches[i]?.loaderData as { seo?: SeoOverride } | undefined;
+    if (data?.seo) return data.seo;
+  }
+  return null;
+}
+
+export function pageMeta(baseInput: PageMetaInput): MetaDescriptor[] {
+  const seo = seoOverride(baseInput.matches);
+  const input: PageMetaInput = seo
+    ? {
+        ...baseInput,
+        title: seo.title || baseInput.title,
+        description: seo.description || baseInput.description,
+        image: seo.imageUrl || baseInput.image,
+        imageAlt: seo.imageUrl ? seo.imageAlt || baseInput.imageAlt : baseInput.imageAlt,
+      }
+    : baseInput;
   const siteUrl = siteUrlFrom(input.matches);
   const fullTitle = input.title ? `${input.title} | ${SITE.name}` : `${SITE.name} | ${SITE.slogan}`;
   const description = input.description ?? SITE.description;

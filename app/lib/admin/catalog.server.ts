@@ -1,6 +1,7 @@
 // Admin: the product catalog and its categories.
 // Every function checks the signed-in user's permission before doing anything.
 
+import { recordRevision } from "~/lib/admin/content-workflow.server";
 import { complianceWarnings, required, tooLong, type FormErrors, type SaveResult } from "~/lib/admin/forms";
 import { assertCan, recordActivity, type AdminUser } from "~/lib/auth.server";
 import { PRODUCT_SELECT, toProduct, type ProductRow } from "~/lib/data.server";
@@ -217,6 +218,7 @@ export async function saveProduct(
     String(savedId),
     `${id === null ? "Added" : "Updated"} product “${input.name}” (${input.published ? "published" : "hidden"}).`,
   );
+  await recordRevision(actor, "product", String(savedId), id === null ? "created" : "saved");
   return {
     ok: true,
     id: savedId as number,
@@ -228,6 +230,7 @@ export async function deleteProduct(request: Request, actor: AdminUser, id: numb
   assertCan(actor, "content.write");
   const row = await first<{ name: string }>("SELECT name FROM products WHERE id = ?", id);
   if (!row) return false;
+  await recordRevision(actor, "product", String(id), "deleted");
   await run("DELETE FROM products WHERE id = ?", id);
   await recordActivity(request, actor, "deleted", "product", String(id), `Deleted product “${row.name}”.`);
   return true;
@@ -244,6 +247,7 @@ export async function setProductPublished(
   const row = await first<{ name: string }>("SELECT name FROM products WHERE id = ?", id);
   if (!row) return false;
   await run("UPDATE products SET published = ?, updated_at = ? WHERE id = ?", published ? 1 : 0, nowIso(), id);
+  await recordRevision(actor, "product", String(id), published ? "published" : "hidden");
   await recordActivity(
     request,
     actor,

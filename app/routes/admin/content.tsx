@@ -3,11 +3,13 @@
 import { data, Form, Link, redirect, useSearchParams } from "react-router";
 
 import type { Route } from "./+types/content";
-import { AdminPage, Badge, Flash, FormMessages, Panel, SaveButton, TextArea, TextField } from "~/components/admin/ui";
+import { AdminPage, Badge, Flash, formatDateTime, FormMessages, Panel, SaveButton, TextArea, TextField } from "~/components/admin/ui";
 import { complianceWarnings } from "~/lib/admin/forms";
 import { can } from "~/lib/admin/labels";
 import type { ContentField } from "~/lib/content";
 import { getContentForEdit, listContentPages, saveContent } from "~/lib/admin/publishing.server";
+import { discardDraft, lastChange, publishDraft } from "~/lib/admin/content-workflow.server";
+
 import { actorFrom } from "~/lib/auth.server";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
@@ -16,13 +18,32 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   if (!params.page) return { pages, current: null, canWrite: can(user, "content.write"), warnings: [] as string[] };
   const current = await getContentForEdit(user, params.page);
   if (!current) throw data(null, { status: 404 });
-  return { pages, current, canWrite: can(user, "content.write"), warnings: complianceWarnings(...Object.values(current.values)) };
+  return {
+    pages,
+    current,
+    canWrite: can(user, "content.write"),
+    warnings: complianceWarnings(...Object.values(current.values)),
+    lastPublished: await lastChange("page", params.page),
+    publicPath: PUBLIC_PATHS[params.page] ?? null,
+  };
 }
+
+/** Where each editable page appears on the website (for Preview). */
+const PUBLIC_PATHS: Record<string, string> = { home: "/", about: "/about", press: "/press", partnerships: "/partnerships" };
 
 export async function action({ request, params, context }: Route.ActionArgs) {
   const user = actorFrom(context);
   if (!params.page) return data({ errors: { form: "Choose a page first." } as Record<string, string> }, { status: 400 });
   const form = await request.formData();
+  if (form.get("intent") === "publish") {
+    const r = await publishDraft(request, user, params.page);
+    if (!r.ok) return data({ errors: { form: r.error } as Record<string, string> }, { status: 400 });
+    return redirect(`/admin/content/${params.page}?published=1`);
+  }
+  if (form.get("intent") === "discard") {
+    await discardDraft(request, user, params.page);
+    return redirect(`/admin/content/${params.page}?discarded=1`);
+  }
   const submitted: Record<string, string> = {};
   for (const [key, value] of form.entries()) {
     if (typeof value === "string" && key !== "intent") submitted[key] = value.replace(/\r\n?/g, "\n").trim();
@@ -38,6 +59,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 export default function Content({ loaderData, actionData }: Route.ComponentProps) {
   const { pages, current, canWrite, warnings } = loaderData;
+  const lastPublished = "lastPublished" in loaderData ? loaderData.lastPublished : null;
+  const publicPath = "publicPath" in loaderData ? loaderData.publicPath : null;
   const [params] = useSearchParams();
   const errors = actionData?.errors;
 
@@ -80,7 +103,52 @@ export default function Content({ loaderData, actionData }: Route.ComponentProps
         </div>
       ) : (
         <>
-          <FormMessages errors={errors} warnings={warnings} saved={params.get("saved") === "1"} />
+          <FormMessages errors={errors} warnings={warnings} />
+          {params.get("saved") === "1" ? <Flash kind="ok">Draft saved. Nothing has changed on the website yet: preview it, then publish.</Flash> : null}
+          {params.get("published") === "1" ? <Flash kind="ok">Published. The website now shows this text.</Flash> : null}
+          {params.get("discarded") === "1" ? <Flash kind="ok">Unpublished changes discarded.</Flash> : null}
+          {params.get("restored") === "1" ? <Flash kind="ok">The earlier version is loaded as a draft. Preview it, then publish to put it live.</Flash> : null}
+          <Panel
+            title={current.draft ? `Unpublished changes (${current.draft.changed.length})` : "Published"}
+            aside={<Link to={`/admin/history?type=page&key=${current.definition.page}`}>History</Link>}
+          >
+            {current.draft ? (
+              <>
+                <p className="adm-sub">
+                  Draft saved {formatDateTime(current.draft.updatedAt)}
+                  {current.draft.updatedBy ? ` by ${current.draft.updatedBy}` : ""}. Visitors still see the published text.
+                </p>
+                <div className="adm-form__actions">
+                  {publicPath ? (
+                    <a className="adm-btn" href={`${publicPath}?preview=draft`} target="_blank" rel="noreferrer">
+                      Preview on the website
+                    </a>
+                  ) : null}
+                  {canWrite ? (
+                    <Form method="post" style={{ display: "contents" }}>
+                      <button type="submit" name="intent" value="publish" className="adm-btn adm-btn--primary">Publish changes</button>
+                      <button
+                        type="submit"
+                        name="intent"
+                        value="discard"
+                        className="adm-btn adm-btn--quiet"
+                        onClick={(event) => {
+                          if (!window.confirm("Throw away the unpublished changes and go back to the published text?")) event.preventDefault();
+                        }}
+                      >
+                        Discard changes
+                      </button>
+                    </Form>
+                  ) : null}
+                </div>
+              </>
+            ) : (
+              <p className="adm-sub">
+                The website shows exactly this text.
+                {lastPublished ? ` Last change: ${lastPublished.action} by ${lastPublished.userName}, ${formatDateTime(lastPublished.createdAt)}.` : ""}
+              </p>
+            )}
+          </Panel>
           {!canWrite ? <Flash kind="info">Your role can read this text but not change it.</Flash> : null}
           <Form method="post">
             <fieldset disabled={!canWrite} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
@@ -96,7 +164,7 @@ export default function Content({ loaderData, actionData }: Route.ComponentProps
                           rows={Math.min(10, Math.max(3, Math.ceil(current.values[key].length / 90)))}
                           defaultValue={current.values[key]}
                           errors={errors}
-                          help={[field.help, current.edited.includes(key) ? "Edited." : null].filter(Boolean).join(" ") || undefined}
+                          help={[field.help, current.draft?.changed.includes(key) ? "Changed in the draft (not live yet)." : current.edited.includes(key) ? "Edited." : null].filter(Boolean).join(" ") || undefined}
                         />
                       ) : (
                         <TextField
@@ -105,7 +173,7 @@ export default function Content({ loaderData, actionData }: Route.ComponentProps
                           label={field.label}
                           defaultValue={current.values[key]}
                           errors={errors}
-                          help={[field.help, current.edited.includes(key) ? "Edited." : null].filter(Boolean).join(" ") || undefined}
+                          help={[field.help, current.draft?.changed.includes(key) ? "Changed in the draft (not live yet)." : current.edited.includes(key) ? "Edited." : null].filter(Boolean).join(" ") || undefined}
                         />
                       ),
                     )}
@@ -114,14 +182,14 @@ export default function Content({ loaderData, actionData }: Route.ComponentProps
               ))}
               {canWrite ? (
                 <div className="adm-form__actions">
-                  <SaveButton>Save page text</SaveButton>
+                  <SaveButton>Save draft</SaveButton>
                   <button
                     type="submit"
                     name="intent"
                     value="reset"
                     className="adm-btn adm-btn--quiet"
                     onClick={(event) => {
-                      if (!window.confirm("Put every piece of text on this page back to its original wording?")) event.preventDefault();
+                      if (!window.confirm("Put every piece of text on this page back to its original wording (as a draft you can publish)?")) event.preventDefault();
                     }}
                   >
                     Restore original wording

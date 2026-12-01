@@ -431,6 +431,31 @@ async function teamFlow(app) {
   o("Event appears on the week view", cal.text.includes("E2E insurance renewal") && cal.text.includes("10:30"));
   const assetCsv = await b.get("/admin/operations/export/assets.csv");
   o("Asset CSV downloads", assetCsv.status === 200 && assetCsv.text.includes("Asset ID"));
+
+  // Content workflow (Phase 6): draft → preview → publish, history, SEO.
+  const cw = S("Content publishing");
+  const marker = `E2E draft line ${randomBytes(3).toString("hex")}`;
+  const visitor = new Browser();
+  const editPage = await b.get("/admin/content/about");
+  cw("Page text editor opens", editPage.status === 200);
+  const saved = await b.post("/admin/content/about", { heroLede: marker });
+  cw("Saving page text keeps it as a draft", saved.status === 302 && saved.location.includes("saved=1"), saved.location);
+  cw("Visitors do NOT see the draft", !(await visitor.get("/about")).text.includes(marker));
+  cw("Visitors cannot preview it either", !(await visitor.get("/about?preview=draft")).text.includes(marker));
+  const prev = await b.get("/about?preview=draft");
+  cw("The editor's preview shows the draft with a banner", prev.text.includes(marker) && prev.text.includes("Preview: unpublished changes"));
+  const pub = await b.post("/admin/content/about", { intent: "publish" });
+  cw("Publish", pub.status === 302 && pub.location.includes("published=1"), pub.location);
+  cw("Visitors now see the published text", (await visitor.get("/about")).text.includes(marker));
+  const hist = await b.get("/admin/history?type=page&key=about");
+  cw("History lists the published version", hist.status === 200 && hist.text.includes("published"));
+  const seoSave = await b.post("/admin/seo", { page: "/press", seoTitle: "Press kit and brand files", seoDescription: "Approved descriptions and emblem files.", seoImage: "", seoImageAlt: "" });
+  cw("Search & sharing text saved", seoSave.status === 302, seoSave.location);
+  cw("…and used in the page's meta tags", (await visitor.get("/press")).text.includes("Approved descriptions and emblem files."));
+  const draftPost = await b.post("/admin/news/new", { title: "E2E draft article", slug: "e2e-draft-article", category: "business", excerpt: "Not public yet.", body: "This article is a draft for the end-to-end test of previews.", status: "draft", publishedAt: "", intent: "save" });
+  cw("Draft article saved", draftPost.status === 302, draftPost.location);
+  cw("Draft article is hidden from visitors", (await visitor.get("/news/e2e-draft-article")).status === 404);
+  cw("…but the editor can preview it", (await b.get("/news/e2e-draft-article?preview=draft")).text.includes("E2E draft article"));
   const staleSession = new Browser();
   staleSession.jar = new Map(b.jar);
   app.sql("UPDATE sessions SET last_seen_at = '2000-01-01T00:00:00.000Z'");

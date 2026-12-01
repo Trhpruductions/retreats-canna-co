@@ -6,8 +6,10 @@ import type { ContentDefinition } from "~/lib/content";
 import { aboutContent } from "./about";
 import { companyContent } from "./company";
 import { homeContent } from "./home";
+import { partnershipsContent } from "./partnerships";
+import { pressContent } from "./press";
 
-export const EDITABLE_CONTENT: ContentDefinition[] = [homeContent, aboutContent, companyContent];
+export const EDITABLE_CONTENT: ContentDefinition[] = [homeContent, aboutContent, pressContent, partnershipsContent, companyContent];
 
 export function findContent(page: string): ContentDefinition | undefined {
   return EDITABLE_CONTENT.find((definition) => definition.page === page);

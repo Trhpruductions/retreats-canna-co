@@ -10,6 +10,9 @@ import { ArrowDown, ArrowUpRight, Ban, CircleCheck, Copy, Download } from "lucid
 
 import type { Route } from "./+types/press";
 import { breadcrumbJsonLd, pageMeta, siteUrlFrom } from "~/lib/meta";
+import { RichLine } from "~/components/blocks";
+import { pressContent } from "~/content/press";
+import { getPageContent } from "~/lib/content.server";
 import { SITE } from "~/lib/site";
 
 import "~/styles/pages/press.css";
@@ -33,9 +36,15 @@ export function meta({ matches }: Route.MetaArgs) {
 
 // ── The approved descriptions ────────────────────────────────────────────────
 
-const SHORT_COPY = `${SITE.name} is a hemp and cannabis brand in development, part of the Retreats family. It is planning ${SITE.plannedProducts} products and building industry connections.`;
-
-const LONG_COPY = `${SITE.name} is a hemp and cannabis brand in development and part of the Retreats family, a community built around gaming, streaming, entertainment and lifestyle. The company is planning ${SITE.plannedProducts} products with a wellness-focused direction. Its final operating location and production plans are under evaluation while it monitors pending Texas legislation, and nothing is for sale. It is inviting conversations with manufacturers, suppliers and laboratories, alongside its community, Retreats Fam and Tree Fam.`;
+/** A title where *asterisked* words get the spray-paint treatment. */
+function SprayLine({ text }: { text: string }) {
+  const parts = text.split(/(\*[^*]+\*)/g).filter(Boolean);
+  return (
+    <>
+      {parts.map((part, i) => (part.startsWith("*") && part.endsWith("*") ? <span key={i} className="spray">{part.slice(1, -1)}</span> : <span key={i}>{part}</span>))}
+    </>
+  );
+}
 
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
@@ -217,7 +226,12 @@ const FOCUS = [
   "Industry networking",
 ];
 
-export default function Press() {
+export async function loader({ request }: Route.LoaderArgs) {
+  return { content: await getPageContent(pressContent, request) };
+}
+
+export default function Press({ loaderData }: Route.ComponentProps) {
+  const c = loaderData.content;
   return (
     <>
       <section className="press-hero" aria-labelledby="press-title">
@@ -225,11 +239,9 @@ export default function Press() {
         <div className="container press-hero__grid">
           <div className="press-hero__copy">
             <h1 id="press-title" className="display-xl press-hero__title">
-              Press <span className="spray">kit.</span>
+              <SprayLine text={c.heroTitle} />
             </h1>
-            <p className="lead press-hero__lede">
-              Approved words, true facts and the official emblem files. Missing something? Ask us.
-            </p>
+            <p className="lead press-hero__lede">{c.heroLede}</p>
             <div className="btn-row btn-row--stack">
               <Link to={MEDIA_INQUIRY} className="btn btn--neon" viewTransition>
                 Send a media inquiry
@@ -248,13 +260,13 @@ export default function Press() {
         <div className="container">
           <div className="press-head">
             <h2 id="about-copy-title" className="display-m" data-reveal>
-              Describe us in our own words.
+              <RichLine text={c.copyTitle} />
             </h2>
-            <p className="lead">Use either as written. If you shorten one, keep the words “in development”.</p>
+            <p className="lead">{c.copyNote}</p>
           </div>
           <div className="press-copy">
-            <CopyBlock name="Short" text={SHORT_COPY} />
-            <CopyBlock name="Long" text={LONG_COPY} long />
+            <CopyBlock name="Short" text={c.shortCopy} />
+            <CopyBlock name="Long" text={c.longCopy} long />
           </div>
         </div>
       </section>
@@ -457,11 +469,9 @@ export default function Press() {
           <div className="press-inquiry__panel" data-reveal>
             <div>
               <h2 id="press-inquiry-title" className="display-m">
-                Writing about us?
+                <RichLine text={c.inquiryTitle} />
               </h2>
-              <p className="lead press-inquiry__text">
-                Media inquiries go through our contact form. Tell us who you write for and what you need.
-              </p>
+              <p className="lead press-inquiry__text">{c.inquiryText}</p>
             </div>
             <div className="btn-row btn-row--stack press-inquiry__actions">
               <Link to={MEDIA_INQUIRY} className="btn btn--neon" viewTransition>

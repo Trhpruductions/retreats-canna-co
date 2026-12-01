@@ -8,23 +8,26 @@ import { NewsCategories } from "~/components/news/NewsCategories";
 import { ArticleBody } from "~/components/news/ArticleBody";
 import { NewsCard } from "~/components/news/NewsCard";
 import { NewsCover } from "~/components/news/NewsCover";
-import { getPublishedNewsPost, listPublishedNews } from "~/lib/data.server";
+import { getNewsPostForPreview, getPublishedNewsPost, listPublishedNews } from "~/lib/data.server";
+import { getSeo, previewAllowed } from "~/lib/admin/content-workflow.server";
 import { breadcrumbJsonLd, pageMeta, siteUrlFrom } from "~/lib/meta";
 import { SITE } from "~/lib/site";
 import { NEWS_CATEGORIES, NEWS_CATEGORY_LABELS, formatDate, type NewsCategory } from "~/lib/types";
 
 import "~/styles/pages/news.css";
 
-export async function loader({ params }: Route.LoaderArgs) {
-  const post = await getPublishedNewsPost(params.slug);
+export async function loader({ params, request }: Route.LoaderArgs) {
+  // Editors can preview a draft or scheduled article with ?preview=draft.
+  const post = (await getPublishedNewsPost(params.slug)) ?? ((await previewAllowed(request)) ? await getNewsPostForPreview(params.slug) : null);
   if (!post) throw data(null, { status: 404 });
+  const seo = await getSeo("news", String(post.id));
   const all = await listPublishedNews(100);
   const more = all.filter((p) => p.id !== post.id).slice(0, 2);
   const hasSameCategory = all.some((p) => p.id !== post.id && p.category === post.category);
   const categoryCounts = Object.fromEntries(
     NEWS_CATEGORIES.map((c) => [c, all.filter((p) => p.category === c).length]),
   ) as Record<NewsCategory, number>;
-  return { post, more, hasSameCategory, categoryCounts };
+  return { post, more, hasSameCategory, categoryCounts, seo };
 }
 
 export function meta({ matches, loaderData }: Route.MetaArgs) {

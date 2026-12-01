@@ -1481,3 +1481,24 @@ select.adm-input option {
     border-left-width: 0.4rem;
   }
 }
+
+/* Search & sharing preview */
+.adm-seo-preview {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  background: #fff;
+  color: #202124;
+  font-family: Arial, sans-serif;
+}
+.adm-seo-preview__title {
+  color: #1a0dab;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+.adm-seo-preview__desc {
+  color: #4d5156;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}

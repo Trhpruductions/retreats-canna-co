@@ -1,4 +1,4 @@
-import { Outlet } from "react-router";
+import { Outlet, type ShouldRevalidateFunctionArgs } from "react-router";
 
 import type { Route } from "./+types/site";
 import { AgeGate } from "~/components/AgeGate";
@@ -18,8 +18,13 @@ export async function loader({ request }: Route.LoaderArgs) {
   return loadSiteChrome(request);
 }
 
+/** Per-page search & sharing text and the preview banner depend on the page, so reload the frame's data on every page change. */
+export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  return currentUrl.pathname !== nextUrl.pathname || currentUrl.search !== nextUrl.search || defaultShouldRevalidate;
+}
+
 export default function SiteLayout({ loaderData }: Route.ComponentProps) {
-  const { ageVerified, contactEmail, social, announcement, status, memberName } = loaderData;
+  const { ageVerified, contactEmail, social, announcement, status, memberName, preview } = loaderData;
 
   return (
     <>
@@ -31,6 +36,11 @@ export default function SiteLayout({ loaderData }: Route.ComponentProps) {
 
       <div className="site" inert={ageVerified ? undefined : true}>
         <SiteHeader memberName={memberName} />
+        {preview ? (
+          <div className="preview-banner" role="status">
+            Preview: unpublished changes are shown. Visitors still see the published version. <a href="/admin/content">Back to editing</a>
+          </div>
+        ) : null}
         <main id="main" className="page" tabIndex={-1}>
           <Outlet />
         </main>

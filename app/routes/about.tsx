@@ -21,8 +21,8 @@ import { SITE } from "~/lib/site";
 import "~/components/company/company.css";
 import "~/styles/pages/about.css";
 
-export async function loader(_: Route.LoaderArgs) {
-  return { content: await getPageContent(aboutContent) };
+export async function loader({ request }: Route.LoaderArgs) {
+  return { content: await getPageContent(aboutContent, request) };
 }
 
 export function meta({ matches }: Route.MetaArgs) {

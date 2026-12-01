@@ -6,6 +6,7 @@ import type { CompanyStatus } from "~/components/StatusStrip";
 import { getCatalogSummary, getPublicSettings, listActiveAnnouncements, listPublishedNews } from "~/lib/data.server";
 import { isAgeVerified } from "~/lib/http.server";
 import { getMember } from "~/lib/members.server";
+import { getSeo, previewAllowed, type Seo } from "~/lib/admin/content-workflow.server";
 import { issueFormToken } from "~/lib/security.server";
 import type { Announcement, SocialLink } from "~/lib/types";
 
@@ -22,16 +23,23 @@ export type SiteChrome = {
   status: CompanyStatus;
   /** The signed-in member's first name, for the header's account link. */
   memberName: string | null;
+  /** Search & sharing text an editor set for this page, if any (used by pageMeta). */
+  seo: Seo | null;
+  /** A signed-in editor is previewing unpublished changes. */
+  preview: boolean;
 };
 
 export async function loadSiteChrome(request: Request): Promise<SiteChrome> {
-  const [settings, announcements, formToken, catalog, latest, member] = await Promise.all([
+  const path = new URL(request.url).pathname.replace(/\/+$/, "") || "/";
+  const [settings, announcements, formToken, catalog, latest, member, seo, preview] = await Promise.all([
     getPublicSettings(),
     listActiveAnnouncements(),
     issueFormToken(),
     getCatalogSummary(),
     listPublishedNews(1),
     getMember(request),
+    getSeo("page", path),
+    previewAllowed(request),
   ]);
   return {
     // The age check asks visitors to agree to the Terms and Privacy Policy, so
@@ -43,6 +51,8 @@ export async function loadSiteChrome(request: Request): Promise<SiteChrome> {
     announcement: announcements[0] ?? null,
     formToken,
     memberName: member ? member.name.split(" ")[0] : null,
+    seo,
+    preview,
     status: {
       published: catalog.published,
       planned: catalog.planned,

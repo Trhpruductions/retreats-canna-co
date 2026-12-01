@@ -10,6 +10,8 @@ import { can } from "~/lib/admin/labels";
 import { listMedia } from "~/lib/admin/media.server";
 import { deleteNewsPost, getNewsAdmin, saveNewsPost } from "~/lib/admin/publishing.server";
 import { actorFrom } from "~/lib/auth.server";
+import { SeoPanel } from "~/components/admin/SeoPanel";
+import { getSeo, lastChange, saveSeo } from "~/lib/admin/content-workflow.server";
 import { NEWS_CATEGORIES, NEWS_CATEGORY_LABELS } from "~/lib/types";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
@@ -19,8 +21,12 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const post = id ? await getNewsAdmin(user, id) : null;
   if (!isNew && !post) throw data(null, { status: 404 });
   const media = await listMedia(user);
+  const [seo, last] = post ? await Promise.all([getSeo("news", String(post.id)), lastChange("news", String(post.id))]) : [null, null];
   return {
     post,
+    seo,
+    last,
+    seoImages: media.filter((m) => m.contentType.startsWith("image/")).map((m) => ({ id: m.id, label: m.filename })),
     images: media.map((m) => ({ id: m.id, url: m.url, filename: m.filename, alt: m.alt })),
     canWrite: can(user, "content.write"),
     warnings: post ? complianceWarnings(post.title, post.excerpt, post.body) : [],
@@ -34,6 +40,16 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   if (form.get("intent") === "delete" && id) {
     await deleteNewsPost(request, user, id);
     return redirect("/admin/news?deleted=1");
+  }
+  if (form.get("intent") === "seo" && id) {
+    const r = await saveSeo(request, user, "news", String(id), {
+      title: str(form, "seoTitle"),
+      description: str(form, "seoDescription"),
+      imageMediaId: str(form, "seoImage"),
+      imageAlt: str(form, "seoImageAlt"),
+    });
+    if (!r.ok) return data({ errors: r.errors }, { status: 400 });
+    return redirect(`/admin/news/${id}?saved=1`);
   }
   const publishedAt = str(form, "publishedAt");
   const result = await saveNewsPost(request, user, id, {
@@ -52,7 +68,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 }
 
 export default function NewsEdit({ loaderData, actionData }: Route.ComponentProps) {
-  const { post, images, canWrite, warnings } = loaderData;
+  const { post, images, canWrite, warnings, seo, last, seoImages } = loaderData;
   const errors = actionData?.errors;
   const [params] = useSearchParams();
   const published = post?.status === "published";
@@ -61,10 +77,22 @@ export default function NewsEdit({ loaderData, actionData }: Route.ComponentProp
     <AdminPage
       title={post ? post.title : "Write an article"}
       description={
-        published && post ? (
-          <a href={`/news/${post.slug}`} target="_blank" rel="noopener noreferrer">
-            View on the website<span className="visually-hidden"> (opens in a new tab)</span>
-          </a>
+        post ? (
+          <>
+            {published ? (
+              <a href={`/news/${post.slug}`} target="_blank" rel="noopener noreferrer">
+                View on the website<span className="visually-hidden"> (opens in a new tab)</span>
+              </a>
+            ) : (
+              <>
+                Draft: not shown on the website until published.{" "}
+                <a href={`/news/${post.slug}?preview=draft`} target="_blank" rel="noopener noreferrer">Preview</a>
+              </>
+            )}
+            {" · "}
+            <Link to={`/admin/history?type=news&key=${post.id}`}>History</Link>
+            {last ? ` · last ${last.action} by ${last.userName}, ${new Date(last.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}` : ""}
+          </>
         ) : (
           "Draft: not shown on the website until published."
         )
@@ -129,6 +157,16 @@ export default function NewsEdit({ loaderData, actionData }: Route.ComponentProp
           </Panel>
         </fieldset>
       </Form>
+      {post ? (
+        <SeoPanel
+          seo={seo}
+          images={seoImages}
+          canWrite={canWrite}
+          errors={errors}
+          fallbackTitle={post.title}
+          fallbackDescription={post.excerpt || "(the article summary)"}
+        />
+      ) : null}
       {post && canWrite ? (
         <Panel title="Delete">
           <ActionButton intent="delete" label="Delete this article" tone="danger" confirm={`Delete “${post.title}” permanently? This cannot be undone.`} />

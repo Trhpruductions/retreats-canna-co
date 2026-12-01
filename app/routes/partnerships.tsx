@@ -5,6 +5,8 @@
 // Lead colours: cyan and green. Gradient text appears twice only: the page
 // title and "Tell us what you do". The page ends with the forms.
 
+import { partnershipsContent } from "~/content/partnerships";
+import { getPageContent } from "~/lib/content.server";
 import { Link } from "react-router";
 import {
   ArrowDown,
@@ -20,7 +22,7 @@ import {
 } from "lucide-react";
 
 import type { Route } from "./+types/partnerships";
-import { PageHero } from "~/components/blocks";
+import { PageHero, RichLine } from "~/components/blocks";
 import { LatestUpdate, pickRelatedPost, type LatestPost } from "~/components/company/LatestUpdate";
 import { InquiryTabs } from "~/components/InquiryTabs";
 import { listPublishedNews } from "~/lib/data.server";
@@ -33,10 +35,10 @@ import "~/styles/pages/partnerships.css";
 
 const FORM_KINDS: InquiryKind[] = ["manufacturer", "supplier", "general"];
 
-export async function loader(_: Route.LoaderArgs) {
+export async function loader({ request }: Route.LoaderArgs) {
   // Only partnership or business news belongs beside the forms; nothing otherwise.
-  const news = await listPublishedNews(20);
-  return { related: pickRelatedPost(news, ["partnership", "business"]) };
+  const [news, content] = await Promise.all([listPublishedNews(20), getPageContent(partnershipsContent, request)]);
+  return { related: pickRelatedPost(news, ["partnership", "business"]), content };
 }
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -128,11 +130,12 @@ const FIT = [
 ];
 
 export default function Partnerships({ loaderData }: Route.ComponentProps) {
+  const c = loaderData.content;
   return (
     <div className="co-page partners-page">
       <PageHero
-        title="Built with the *right people.*"
-        lede={`${SITE.plannedProducts} planned products, and the businesses that could one day help make them real. Tell us what you do.`}
+        title={c.heroTitle}
+        lede={c.heroLede}
         aside={<FormPicker related={loaderData.related} />}
       >
         <div className="partners-hero__extra">
@@ -145,7 +148,7 @@ export default function Partnerships({ loaderData }: Route.ComponentProps) {
               Investor inquiries
             </Link>
           </div>
-          <p className="partners-hero__note">Nothing here is an agreement or a commitment by either side.</p>
+          <p className="partners-hero__note">{c.heroNote}</p>
         </div>
       </PageHero>
 
@@ -154,10 +157,10 @@ export default function Partnerships({ loaderData }: Route.ComponentProps) {
         <div className="container">
           <header className="co-head">
             <h2 id="partners-who-title" className="display-m" data-reveal>
-              Who we want to meet.
+              <RichLine text={c.whoTitle} />
             </h2>
             <p className="lead" data-reveal style={{ "--reveal-i": 1 } as React.CSSProperties}>
-              We are not buying, selling or contracting today. We are learning who does this work well.
+              {c.whoText}
             </p>
           </header>
           <ul className="partners-types" aria-label="Who we want to meet">
@@ -259,10 +262,10 @@ export default function Partnerships({ loaderData }: Route.ComponentProps) {
         <div className="container partners-inquiry__grid">
           <div className="partners-inquiry__intro">
             <h2 id="partners-inquiry-title" className="display-m" data-reveal>
-              Tell us <em>what you do.</em>
+              <RichLine text={c.inquiryTitle} />
             </h2>
             <p className="lead" data-reveal style={{ "--reveal-i": 1 } as React.CSSProperties}>
-              Pick the form closest to your business. If none fits, use General.
+              {c.inquiryText}
             </p>
             <dl className="partners-which" data-reveal>
               <div>

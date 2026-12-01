@@ -1113,6 +1113,48 @@ const MIGRATIONS: Migration[] = [
       s(`CREATE INDEX incidents_date ON incidents(occurred_on)`),
     ],
   },
+  {
+    id: 14,
+    name: "content workflow: revisions, page-text drafts, SEO and sharing",
+    statements: [
+      // Every save, publish, hide and delete of public content, with a full
+      // copy of the record, so any earlier version can be seen and restored.
+      s(`CREATE TABLE content_revisions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        entity_type TEXT NOT NULL,
+        entity_key TEXT NOT NULL,
+        action TEXT NOT NULL,
+        title TEXT NOT NULL DEFAULT '',
+        snapshot TEXT NOT NULL,
+        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        user_name TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX content_revisions_entity ON content_revisions(entity_type, entity_key, id)`),
+      // Unpublished edits to page text. The live text stays in content_overrides
+      // until someone presses Publish.
+      s(`CREATE TABLE content_drafts (
+        page TEXT NOT NULL,
+        key TEXT NOT NULL,
+        value TEXT NOT NULL,
+        updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (page, key)
+      )`),
+      // Search and sharing text for a page, article or product (empty = the built-in text).
+      s(`CREATE TABLE seo_overrides (
+        entity_type TEXT NOT NULL CHECK (entity_type IN ('page','news','product')),
+        entity_key TEXT NOT NULL,
+        title TEXT NOT NULL DEFAULT '',
+        description TEXT NOT NULL DEFAULT '',
+        image_media_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
+        image_alt TEXT NOT NULL DEFAULT '',
+        updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (entity_type, entity_key)
+      )`),
+    ],
+  },
 ];
 
 // ── Access ───────────────────────────────────────────────────────────────────

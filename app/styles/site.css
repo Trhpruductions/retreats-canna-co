@@ -1498,3 +1498,19 @@ html.is-gated {
 .scene--band[data-live="true"] .scene__live {
   opacity: 0.62;
 }
+
+/* Editors previewing unpublished changes */
+.preview-banner {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  padding: 0.6rem 1rem;
+  background: #ffd700;
+  color: #111;
+  font-weight: 600;
+  text-align: center;
+}
+.preview-banner a {
+  color: #111;
+  text-decoration: underline;
+}

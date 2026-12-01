@@ -303,3 +303,17 @@ export async function listPublishedFaqs(): Promise<Faq[]> {
     published: row.published === 1,
   }));
 }
+
+// ── Previews (signed-in editors only; the callers check previewAllowed) ───────
+
+/** An article whatever its state (draft, scheduled), for an editor's preview. */
+export async function getNewsPostForPreview(slug: string): Promise<NewsPost | null> {
+  const row = await first<NewsRow>(`${NEWS_SELECT} WHERE n.slug = ?`, slug);
+  return row ? toNewsPost(row) : null;
+}
+
+/** A product even if it is hidden, for an editor's preview. */
+export async function getProductForPreview(slug: string): Promise<Product | null> {
+  const [row, authorized] = await Promise.all([first<ProductRow>(`${PRODUCT_SELECT} WHERE p.slug = ?`, slug), salesAuthorized()]);
+  return row ? toProduct(row, authorized) : null;
+}

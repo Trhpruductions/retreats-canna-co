@@ -123,7 +123,9 @@ export function withSecurityHeaders(request: Request, response: Response): Respo
   // The admin area and member accounts are private: never indexed,
   // and never kept by the browser's back-button cache or any shared cache.
   const path = new URL(request.url).pathname;
-  if (path === "/admin" || path.startsWith("/admin/") || path === "/account" || path.startsWith("/account/")) {
+  // Previews of unpublished content are private too.
+  const preview = new URL(request.url).searchParams.get("preview") === "draft";
+  if (preview || path === "/admin" || path.startsWith("/admin/") || path === "/account" || path.startsWith("/account/")) {
     headers.set("X-Robots-Tag", "noindex, nofollow");
     headers.set("Cache-Control", "no-store");
   }

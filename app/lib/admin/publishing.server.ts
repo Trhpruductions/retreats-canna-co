@@ -12,6 +12,7 @@ import {
 } from "~/lib/admin/forms";
 import { assertCan, recordActivity, type AdminUser } from "~/lib/auth.server";
 import { defaultsOf, type ContentDefinition } from "~/lib/content";
+import { getDraft, recordRevision } from "~/lib/admin/content-workflow.server";
 import { NEWS_SELECT, toAnnouncement, toNewsPost, type NewsRow } from "~/lib/data.server";
 import { all, first, nowIso, run, transaction, type Statement } from "~/lib/db.server";
 import { NEWS_CATEGORIES, slugify, type Announcement, type Faq, type NewsCategory, type NewsPost } from "~/lib/types";
@@ -156,6 +157,8 @@ export async function saveNewsPost(
     String(savedId),
     `${id === null ? "Wrote" : "Updated"} article “${input.title}” (${input.status}).`,
   );
+  const wasLive = existing?.status === "published";
+  await recordRevision(actor, "news", String(savedId), id === null ? "created" : input.status === "published" && !wasLive ? "published" : input.status !== "published" && wasLive ? "hidden" : "saved");
   return { ok: true, id: savedId as number, warnings: complianceWarnings(input.title, input.excerpt, input.body) };
 }
 
@@ -163,6 +166,7 @@ export async function deleteNewsPost(request: Request, actor: AdminUser, id: num
   assertCan(actor, "content.write");
   const row = await first<{ title: string }>("SELECT title FROM news_posts WHERE id = ?", id);
   if (!row) return false;
+  await recordRevision(actor, "news", String(id), "deleted");
   await run("DELETE FROM news_posts WHERE id = ?", id);
   await recordActivity(request, actor, "deleted", "news", String(id), `Deleted article “${row.title}”.`);
   return true;
@@ -247,6 +251,7 @@ export async function saveAnnouncement(
     String(savedId),
     `${id === null ? "Added" : "Updated"} announcement “${input.title}” (${input.active ? "on" : "off"}).`,
   );
+  await recordRevision(actor, "announcement", String(savedId), id === null ? "created" : "saved");
   return { ok: true, id: savedId as number, warnings: complianceWarnings(input.title, input.message) };
 }
 
@@ -254,6 +259,7 @@ export async function deleteAnnouncement(request: Request, actor: AdminUser, id:
   assertCan(actor, "content.write");
   const row = await first<{ title: string }>("SELECT title FROM announcements WHERE id = ?", id);
   if (!row) return false;
+  await recordRevision(actor, "announcement", String(id), "deleted");
   await run("DELETE FROM announcements WHERE id = ?", id);
   await recordActivity(request, actor, "deleted", "announcement", String(id), `Deleted announcement “${row.title}”.`);
   return true;
@@ -320,6 +326,7 @@ export async function saveFaq(request: Request, actor: AdminUser, id: number | n
     String(savedId),
     `${id === null ? "Added" : "Updated"} FAQ “${input.question}”.`,
   );
+  await recordRevision(actor, "faq", String(savedId), id === null ? "created" : "saved");
   return { ok: true, id: savedId as number, warnings: complianceWarnings(input.question, input.answer) };
 }
 
@@ -327,6 +334,7 @@ export async function deleteFaq(request: Request, actor: AdminUser, id: number):
   assertCan(actor, "content.write");
   const row = await first<{ question: string }>("SELECT question FROM faqs WHERE id = ?", id);
   if (!row) return false;
+  await recordRevision(actor, "faq", String(id), "deleted");
   await run("DELETE FROM faqs WHERE id = ?", id);
   await recordActivity(request, actor, "deleted", "faq", String(id), `Deleted FAQ “${row.question}”.`);
   return true;
@@ -351,10 +359,14 @@ export async function listContentPages(actor: AdminUser): Promise<ContentPageSum
 
 export type ContentForEdit = {
   definition: ContentDefinition;
-  /** Current wording of every field (edits laid over the built-in wording). */
+  /** Wording to edit: the draft if there is one, otherwise the live text. */
   values: Record<string, string>;
-  /** Keys whose wording has been changed from the built-in. */
+  /** The live (published) wording of every field. */
+  live: Record<string, string>;
+  /** Keys whose live wording differs from the built-in. */
   edited: string[];
+  /** Unpublished changes, if any: which fields differ from the live text, and when/who. */
+  draft: { changed: string[]; updatedAt: string; updatedBy: string | null } | null;
 };
 
 export async function getContentForEdit(actor: AdminUser, page: string): Promise<ContentForEdit | null> {
@@ -362,23 +374,29 @@ export async function getContentForEdit(actor: AdminUser, page: string): Promise
   const definition = findContent(page);
   if (!definition) return null;
   const rows = await all<{ key: string; value: string }>("SELECT key, value FROM content_overrides WHERE page = ?", page);
-  const values: Record<string, string> = defaultsOf(definition);
+  const live: Record<string, string> = defaultsOf(definition);
   const edited: string[] = [];
   for (const row of rows) {
     if (row.key in definition.fields) {
-      values[row.key] = row.value;
+      live[row.key] = row.value;
       edited.push(row.key);
     }
   }
-  return { definition, values, edited };
+  const draft = await getDraft(page);
+  const values = draft ? { ...live, ...Object.fromEntries(Object.entries(draft.values).filter(([k]) => k in definition.fields)) } : { ...live };
+  const changed = draft ? Object.keys(definition.fields).filter((k) => (values[k] || definition.fields[k].default) !== live[k]) : [];
+  return { definition, values, live, edited, draft: draft && changed.length ? { changed, updatedAt: draft.updatedAt, updatedBy: draft.updatedBy } : null };
 }
 
 const CONTENT_LIMIT = { line: 300, block: 4000 };
 
+/** Single-line fields lose their line breaks; long text keeps them. */
+const oneLine = (multiline: boolean | undefined, value: string) => (multiline ? value : value.replace(/\s*\n\s*/g, " "));
+
 /**
- * Saves a page's text. A field left equal to its built-in wording (or emptied)
- * is stored as "no edit", so later improvements to the built-in wording show
- * through. All changes to the page are saved together or not at all.
+ * Saves a page's text AS A DRAFT. Nothing changes on the website until the
+ * draft is published (content-workflow.server.ts publishDraft). An emptied
+ * field means "use the built-in wording". All changes are saved together.
  */
 export async function saveContent(
   request: Request,
@@ -395,28 +413,36 @@ export async function saveContent(
   const texts: string[] = [];
   const now = nowIso();
 
+  const current = await getContentForEdit(actor, page);
   for (const [key, field] of Object.entries(definition.fields)) {
     if (!(key in submitted)) continue;
-    const value = field.multiline ? submitted[key] : submitted[key].replace(/\s*\n\s*/g, " ");
+    const value = oneLine(field.multiline, submitted[key]);
     const max = field.multiline ? CONTENT_LIMIT.block : CONTENT_LIMIT.line;
     if (value.length > max) {
       errors[key] = `${field.label} must be ${max} characters or fewer (it is ${value.length}).`;
       continue;
     }
-    if (!value || value === field.default) {
-      statements.push({ sql: "DELETE FROM content_overrides WHERE page = ? AND key = ?", args: [page, key] });
-    } else {
-      texts.push(value);
-      statements.push({
-        sql: `INSERT INTO content_overrides (page, key, value, updated_by, updated_at) VALUES (?, ?, ?, ?, ?)
-              ON CONFLICT (page, key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
-        args: [page, key, value, actor.id, now],
-      });
-    }
+    if (value) texts.push(value);
   }
-  if (Object.keys(errors).length) return { ok: false, errors };
+  if (Object.keys(errors).length || !current) return { ok: false, errors };
 
+  // The draft holds every field, so a preview shows the whole page as it will be.
+  statements.push({ sql: "DELETE FROM content_drafts WHERE page = ?", args: [page] });
+  for (const [key, field] of Object.entries(definition.fields)) {
+    const raw = key in submitted ? oneLine(field.multiline, submitted[key]) : current.values[key];
+    statements.push({
+      sql: "INSERT INTO content_drafts (page, key, value, updated_by, updated_at) VALUES (?, ?, ?, ?, ?)",
+      args: [page, key, raw || field.default, actor.id, now],
+    });
+  }
   await transaction(statements);
-  await recordActivity(request, actor, "updated", "content", page, `Edited the text of “${definition.title}”.`);
-  return { ok: true, changed: statements.length, warnings: complianceWarnings(...texts) };
+  const after = await getContentForEdit(actor, page);
+  if (after && !after.draft) {
+    // Nothing differs from the live text: no draft to keep.
+    await run("DELETE FROM content_drafts WHERE page = ?", page);
+  } else {
+    await recordRevision(actor, "page", page, "draft", after?.values ?? {}, definition.title);
+  }
+  await recordActivity(request, actor, "updated", "content", page, `Saved a draft of the “${definition.title}” text (not published yet).`);
+  return { ok: true, changed: after?.draft?.changed.length ?? 0, warnings: complianceWarnings(...texts) };
 }

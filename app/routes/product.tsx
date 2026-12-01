@@ -12,7 +12,8 @@ import type { Route } from "./+types/product";
 import { Paragraphs, StageNotice } from "~/components/blocks";
 import { ProductImage } from "~/components/catalog/ProductImage";
 import { StatusChip } from "~/components/catalog/StageLegend";
-import { getPublishedProduct, listPublishedProducts } from "~/lib/data.server";
+import { getPublishedProduct, listPublishedProducts, getProductForPreview } from "~/lib/data.server";
+import { getSeo, previewAllowed } from "~/lib/admin/content-workflow.server";
 import { getMember, savedProductSlugs } from "~/lib/members.server";
 import { breadcrumbJsonLd, pageMeta, siteUrlFrom } from "~/lib/meta";
 import { SITE } from "~/lib/site";
@@ -29,12 +30,15 @@ import "~/components/company/company.css";
 import "~/styles/pages/products.css";
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const [product, all, member] = await Promise.all([getPublishedProduct(params.slug), listPublishedProducts(), getMember(request)]);
+  const [published, all, member] = await Promise.all([getPublishedProduct(params.slug), listPublishedProducts(), getMember(request)]);
+  // Editors can preview a hidden product with ?preview=draft.
+  const product = published ?? ((await previewAllowed(request)) ? await getProductForPreview(params.slug) : null);
   if (!product) throw data(null, { status: 404 });
+  const seo = await getSeo("product", String(product.id));
   // The plot this product fills on the catalog's 51-plot grid (catalog order, from 01).
   const plot = all.findIndex((p) => p.slug === product.slug) + 1;
   const saved = member ? (await savedProductSlugs(member.id)).includes(product.slug) : false;
-  return { product, plot, planned: Math.max(SITE.plannedProducts, all.length), saved };
+  return { product, plot, planned: Math.max(SITE.plannedProducts, all.length), saved, seo };
 }
 
 export function meta({ matches, loaderData }: Route.MetaArgs) {

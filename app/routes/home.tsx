@@ -29,9 +29,9 @@ import { SITE } from "~/lib/site";
 
 import "~/styles/pages/home.css";
 
-export async function loader(_: Route.LoaderArgs) {
+export async function loader({ request }: Route.LoaderArgs) {
   const [content, summary, products, news] = await Promise.all([
-    getPageContent(homeContent),
+    getPageContent(homeContent, request),
     getCatalogSummary(),
     listPublishedProducts(),
     listPublishedNews(3),

@@ -1,7 +1,7 @@
 // Building blocks for the admin screens: page frame, form fields, messages.
 // Styles are in styles/admin.css.
 
-import { useId, type ReactNode } from "react";
+import { useId, type ChangeEvent, type ReactNode } from "react";
 import { Form, useNavigation } from "react-router";
 import { AlertTriangle, CircleCheck, Info } from "lucide-react";
 
@@ -127,7 +127,9 @@ export function TextField({
   placeholder,
   autoComplete,
   inputMode,
+  onChange,
 }: FieldBase & {
+  onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
   defaultValue?: string | number | null;
   type?: "text" | "email" | "password" | "url" | "number" | "datetime-local" | "date" | "search" | "tel" | "time";
   maxLength?: number;
@@ -149,6 +151,7 @@ export function TextField({
         placeholder={placeholder}
         autoComplete={autoComplete}
         inputMode={inputMode}
+        onChange={onChange}
         required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, help, error)}

@@ -11,6 +11,8 @@ import { deleteProduct, getProductAdmin, listCategoriesAdmin, saveProduct } from
 import { listMedia } from "~/lib/admin/media.server";
 import { getSettings } from "~/lib/admin/settings.server";
 import { actorFrom } from "~/lib/auth.server";
+import { SeoPanel } from "~/components/admin/SeoPanel";
+import { getSeo, lastChange, saveSeo } from "~/lib/admin/content-workflow.server";
 import { AVAILABILITIES, AVAILABILITY_LABELS, DEV_STATUS_LABELS, DEV_STATUS_NOTES, DEV_STATUSES, STRAIN_TYPE_LABELS, STRAIN_TYPES } from "~/lib/types";
 
 export async function loader({ params, context }: Route.LoaderArgs) {
@@ -20,8 +22,12 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const product = id ? await getProductAdmin(user, id) : null;
   if (!isNew && !product) throw data(null, { status: 404 });
   const [categories, media, settings] = await Promise.all([listCategoriesAdmin(user), listMedia(user), getSettings(user)]);
+  const [seo, last] = product ? await Promise.all([getSeo("product", String(product.id)), lastChange("product", String(product.id))]) : [null, null];
   return {
     product,
+    seo,
+    last,
+    seoImages: media.filter((m) => m.contentType.startsWith("image/")).map((m) => ({ id: m.id, label: m.filename })),
     categories: categories.map((c) => ({ value: c.id, label: c.name })),
     images: media.filter((m) => m.contentType.startsWith("image/")).map((m) => ({ id: m.id, url: m.url, filename: m.filename, alt: m.alt })),
     documents: media
@@ -41,6 +47,16 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   if (form.get("intent") === "delete" && id) {
     await deleteProduct(request, user, id);
     return redirect("/admin/products?deleted=1");
+  }
+  if (form.get("intent") === "seo" && id) {
+    const r = await saveSeo(request, user, "product", String(id), {
+      title: str(form, "seoTitle"),
+      description: str(form, "seoDescription"),
+      imageMediaId: str(form, "seoImage"),
+      imageAlt: str(form, "seoImageAlt"),
+    });
+    if (!r.ok) return data({ errors: r.errors }, { status: 400 });
+    return redirect(`/admin/products/${id}?saved=1`);
   }
 
   const result = await saveProduct(request, user, id, {
@@ -67,7 +83,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 }
 
 export default function ProductEdit({ loaderData, actionData }: Route.ComponentProps) {
-  const { product, categories, images, documents, salesAuthorized, canWrite, warnings } = loaderData;
+  const { product, categories, images, documents, salesAuthorized, canWrite, warnings, seo, last, seoImages } = loaderData;
   const errors = actionData?.errors;
   const [params] = useSearchParams();
 
@@ -82,8 +98,14 @@ export default function ProductEdit({ loaderData, actionData }: Route.ComponentP
                 View on the website<span className="visually-hidden"> (opens in a new tab)</span>
               </a>
             ) : (
-              "Hidden: not shown on the website."
+              <>
+                Hidden: not shown on the website.{" "}
+                <a href={`/products/${product.slug}?preview=draft`} target="_blank" rel="noopener noreferrer">Preview</a>
+              </>
             )}
+            {" · "}
+            <Link to={`/admin/history?type=product&key=${product.id}`}>History</Link>
+            {last ? ` · last ${last.action} by ${last.userName}, ${new Date(last.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}` : ""}
           </>
         ) : (
           "Use only finalized, accurate information. No health claims, potency figures or prices."
@@ -183,6 +205,16 @@ export default function ProductEdit({ loaderData, actionData }: Route.ComponentP
         </fieldset>
       </Form>
 
+      {product ? (
+        <SeoPanel
+          seo={seo}
+          images={seoImages}
+          canWrite={canWrite}
+          errors={errors}
+          fallbackTitle={product.name}
+          fallbackDescription={product.summary || "(the product summary)"}
+        />
+      ) : null}
       {product && canWrite ? (
         <Panel title="Delete">
           <p className="adm-sub" style={{ marginBottom: "0.75rem" }}>

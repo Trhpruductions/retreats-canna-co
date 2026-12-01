@@ -30,7 +30,9 @@ import {
   Menu,
   Newspaper,
   Package,
+  History,
   PenLine,
+  Search,
   Settings,
   Truck,
   UserCircle,
@@ -102,6 +104,8 @@ const NAV: { group: string; items: NavEntry[] }[] = [
     group: "Website content",
     items: [
       { to: "/admin/content", label: "Page text", icon: PenLine, needs: "content.read" },
+      { to: "/admin/seo", label: "Search & sharing", icon: Search, needs: "content.read" },
+      { to: "/admin/history", label: "Content history", icon: History, needs: "content.read" },
       { to: "/admin/news", label: "News", icon: Newspaper, needs: "content.read" },
       { to: "/admin/announcements", label: "Announcements", icon: Megaphone, needs: "content.read" },
       { to: "/admin/faqs", label: "FAQs", icon: HelpCircle, needs: "content.read" },

@@ -66,6 +66,8 @@ export default [
     route("faqs", "routes/admin/faqs.tsx"),
     route("content", "routes/admin/content.tsx", { id: "admin-content" }),
     route("content/:page", "routes/admin/content.tsx", { id: "admin-content-page" }),
+    route("history", "routes/admin/history.tsx"),
+    route("seo", "routes/admin/seo.tsx"),
     route("inbox", "routes/admin/inbox.tsx"),
     route("inbox/:id", "routes/admin/inbox-item.tsx"),
     route("launch-list", "routes/admin/launch.tsx"),
