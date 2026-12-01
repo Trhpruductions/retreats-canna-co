@@ -28,7 +28,7 @@ import { clearTwoStep } from "~/lib/twofactor.server";
 import { hashPassword, passwordProblem, verifyPassword } from "~/lib/security.server";
 
 type UserRow = Parameters<typeof toAdminUser>[0];
-const USER_COLUMNS = "id, email, name, role, disabled, created_at, last_login_at, must_change_password, totp_enabled, email_2fa, sms_2fa, discord_2fa";
+const USER_COLUMNS = "id, email, name, role, disabled, created_at, last_login_at, must_change_password, totp_enabled";
 
 /** Roles only an owner may manage or hand out. */
 const SENIOR_ROLES: readonly Role[] = ["owner", "admin"];
@@ -241,7 +241,7 @@ export async function updateOwnName(request: Request, actor: AdminUser, nameInpu
 
 /**
  * Confirms a person's own password before a sensitive change to their
- * account (turning off a two-step method, new recovery codes). Limited, like
+ * account (setting up two-step sign-in, new recovery codes). Limited, like
  * every password check, so a borrowed session cannot be used to guess it.
  */
 export async function confirmOwnPassword(actor: AdminUser, password: string): Promise<{ ok: true } | { ok: false; message: string }> {

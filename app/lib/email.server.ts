@@ -177,24 +177,6 @@ export function passwordChangedMessage(to: string, resetUrl: string): OutgoingEm
   };
 }
 
-export function twoStepCodeMessage(to: string, name: string, code: string, signingIn: boolean): OutgoingEmail {
-  return {
-    to,
-    subject: signingIn ? `${code} is your ${SITE.name} sign-in code` : `${code} is your ${SITE.name} verification code`,
-    ...layout(
-      signingIn ? "Your sign-in code" : "Confirm email codes for two-step sign-in",
-      [
-        `Hi ${name}, your code is ${code}.`,
-        "It works once, for the next 10 minutes. Nobody from the company will ever ask you for it.",
-      ],
-      undefined,
-      signingIn
-        ? "If you did not just try to sign in, someone may know your password: change it under My account."
-        : "If you did not ask for this, you can ignore this email.",
-    ),
-  };
-}
-
 export function accountDeletedMessage(to: string): OutgoingEmail {
   return {
     to,

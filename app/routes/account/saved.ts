@@ -17,6 +17,7 @@ export async function action({ request }: Route.ActionArgs) {
   const back = safeReturnPath(form.get("back"), `/products/${encodeURIComponent(slug)}`);
   const member = await getMember(request);
   if (!member) return redirect(`/account/sign-in?next=${encodeURIComponent(back)}`);
+  if (!member.twoStepEnabled) return redirect("/account/two-step");
   await setSaved(member, slug, form.get("saved") === "1");
   return redirect(back);
 }

@@ -5,8 +5,8 @@ import { data, Form, Link, redirect, useNavigation, useSearchParams } from "reac
 import type { Route } from "./+types/index";
 import { AccountShell, CheckField, Field, Status } from "~/components/account/AccountUI";
 import { all } from "~/lib/db.server";
-import { availableProviders, isProvider, linkedFor, oauthErrorMessage, unlinkIdentity } from "~/lib/oauth.server";
 import {
+  confirmMemberPassword,
   changeMemberPassword,
   deleteOwnAccount,
   endAllMemberSessions,
@@ -17,6 +17,7 @@ import {
 } from "~/lib/members.server";
 import { PASSWORD_MIN_LENGTH } from "~/lib/security.server";
 import { SITE } from "~/lib/site";
+import { regenerateRecoveryCodes, remainingRecoveryCodes } from "~/lib/twofactor.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const member = await requireMember(request);
@@ -27,15 +28,7 @@ export async function loader({ request }: Route.LoaderArgs) {
         ...slugs,
       )
     : [];
-  const linked = await linkedFor("member", member.id);
-  return {
-    member,
-    saved,
-    minLength: PASSWORD_MIN_LENGTH,
-    linked: linked.map((l) => ({ provider: l.provider, name: l.displayName || l.email })),
-    providers: availableProviders(),
-    oauthError: oauthErrorMessage(new URL(request.url).searchParams.get("oauth")),
-  };
+  return { member, saved, minLength: PASSWORD_MIN_LENGTH, recoveryLeft: await remainingRecoveryCodes(member.id, "member") };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -54,11 +47,11 @@ export async function action({ request }: Route.ActionArgs) {
     if (!result.ok) return data({ errors: result.errors }, { status: 400 });
     return redirect("/account?password=1", { headers: { "Set-Cookie": result.cookie } });
   }
-  if (intent === "unlink") {
-    const provider = text("provider");
-    if (!isProvider(provider)) return data({ errors: { form: "Unknown account." } as Record<string, string> }, { status: 400 });
-    await unlinkIdentity(provider, "member", member.id);
-    return redirect("/account?saved=1");
+  if (intent === "recovery-new") {
+    const confirmed = await confirmMemberPassword(member.id, text("recoveryPassword"));
+    if (!confirmed.ok) return data({ errors: { recoveryPassword: confirmed.message } as Record<string, string> }, { status: 400 });
+    const codes = await regenerateRecoveryCodes(member.id, "member");
+    return data({ recoveryCodes: codes ?? [] });
   }
   if (intent === "everywhere") {
     await endAllMemberSessions(member.id);
@@ -78,10 +71,11 @@ export function meta() {
 }
 
 export default function AccountHome({ loaderData, actionData }: Route.ComponentProps) {
-  const { member, saved, minLength, linked, providers, oauthError } = loaderData;
+  const { member, saved, minLength, recoveryLeft } = loaderData;
   const [params] = useSearchParams();
   const busy = useNavigation().state === "submitting";
-  const errors = actionData?.errors;
+  const result = actionData as { errors?: Record<string, string>; recoveryCodes?: string[] } | undefined;
+  const errors = result?.errors;
   return (
     <AccountShell wide title={`Hi, ${member.name.split(" ")[0]}`} intro={<p>{member.email}</p>}>
       {params.get("welcome") === "1" ? <Status kind="ok" title="Your email is confirmed">Welcome to {SITE.name}. Your account is ready.</Status> : null}
@@ -90,8 +84,9 @@ export default function AccountHome({ loaderData, actionData }: Route.ComponentP
       ) : null}
       {params.get("saved") === "1" ? <Status kind="ok">Saved.</Status> : null}
       {errors?.form ? <Status kind="error">{errors.form}</Status> : null}
-      {oauthError ? <Status kind="error">{oauthError}</Status> : null}
-      {params.get("linked") ? <Status kind="ok">Linked. You can now sign in with it.</Status> : null}
+      {params.get("recovery") === "used" ? (
+        <Status kind="error" title="You used a recovery code">That code is used up; {recoveryLeft} remain. Make new ones below once you can.</Status>
+      ) : null}
 
       <section className="acct__section" aria-labelledby="acct-profile">
         <h2 id="acct-profile">Profile</h2>
@@ -125,30 +120,32 @@ export default function AccountHome({ loaderData, actionData }: Route.ComponentP
         )}
       </section>
 
-      <section className="acct__section" aria-labelledby="acct-social">
-        <h2 id="acct-social">Sign in with</h2>
-        <p className="acct__muted">Link Discord or Google to sign in with one tap. You can unlink any time.</p>
-        {(["discord", "google"] as const).map((p) => {
-          const link = linked.find((l) => l.provider === p);
-          const label = p === "discord" ? "Discord" : "Google";
-          return (
-            <div key={p} className="acct__row">
-              {link ? (
-                <Form method="post">
-                  <input type="hidden" name="intent" value="unlink" />
-                  <input type="hidden" name="provider" value={p} />
-                  <span className="acct__muted">{label}: linked to {link.name}. </span>
-                  <button type="submit" className="btn btn--glass" disabled={busy}>Unlink {label}</button>
-                </Form>
-              ) : providers.includes(p) ? (
-                <a className="btn btn--glass" href={`/auth/${p}/start?for=link-member&next=%2Faccount`} rel="nofollow">Link my {label} account</a>
-              ) : (
-                <span className="acct__muted">{label} sign-in is not available yet.</span>
-              )}
+      <section className="acct__section" aria-labelledby="acct-twostep">
+        <h2 id="acct-twostep">Two-step sign-in</h2>
+        <p className="acct__muted">
+          On. Signing in and resetting your password ask for the code from Authy (or your authenticator app). {recoveryLeft} recovery{" "}
+          {recoveryLeft === 1 ? "code" : "codes"} left. Lost your phone and your recovery codes? <Link to="/contact">Contact us</Link> to reset it.
+        </p>
+        {result?.recoveryCodes ? (
+          <>
+            <Status kind="ok" title="New recovery codes">Save these now; they are shown only once. The old ones no longer work.</Status>
+            <ol className="acct__codes">
+              {result.recoveryCodes.map((c) => (
+                <li key={c}>
+                  <code>{c}</code>
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : (
+          <Form method="post" className="form">
+            <input type="hidden" name="intent" value="recovery-new" />
+            <Field name="recoveryPassword" label="Your password, to make new recovery codes" type="password" autoComplete="current-password" errors={errors} />
+            <div className="acct__row">
+              <button type="submit" className="btn btn--glass" disabled={busy}>Make new recovery codes</button>
             </div>
-          );
-        })}
-        <p className="acct__muted">Signed up with Discord or Google and want a password too? Use <Link to="/account/forgot">Forgot your password</Link> to set one.</p>
+          </Form>
+        )}
       </section>
 
       <section className="acct__section" aria-labelledby="acct-password">

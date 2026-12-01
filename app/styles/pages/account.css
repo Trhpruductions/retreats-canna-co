@@ -131,45 +131,31 @@
   gap: 0.75rem;
 }
 
-/* Continue with Discord / Google */
-.social {
-  display: grid;
-  gap: 0.65rem;
+/* Two-step sign-in (Authy) */
+.acct__qr {
+  display: block;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+  image-rendering: pixelated;
 }
-.social__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  min-height: 48px;
-  padding: 0 1.1rem;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--line-2);
-  background: rgba(255, 255, 255, 0.04);
+.acct__key {
+  font-family: var(--font-mono, monospace);
+  letter-spacing: 0.06em;
+  word-break: break-all;
   color: var(--text);
-  font-weight: 600;
-  text-decoration: none;
-  transition: border-color var(--dur-1) ease, background var(--dur-1) ease;
 }
-.social__btn:hover,
-.social__btn:focus-visible {
-  border-color: rgba(0, 230, 118, 0.55);
-  background: rgba(255, 255, 255, 0.07);
-}
-.social__btn--discord svg {
-  color: #8c9eff;
-}
-.acct__or {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+.acct__steps {
   margin: 0;
-  color: var(--text-3);
-  font-size: 0.875rem;
+  padding-left: 1.25rem;
+  color: var(--text-2);
 }
-.acct__or::before,
-.acct__or::after {
-  content: "";
-  flex: 1;
-  border-top: 1px solid var(--line);
+.acct__codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding-left: 1.5rem;
+  font-family: var(--font-mono, monospace);
+  color: var(--text);
 }

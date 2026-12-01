@@ -8,7 +8,9 @@
 // cannot be replayed. Each person also gets ten single-use recovery codes for
 // a lost phone; only their SHA-256 hashes are stored.
 //
-// Owners and admins must use it (enforced in the admin layout's middleware).
+// Everyone must use it: every team account (enforced in the admin layout's
+// middleware) and every member account (enforced by requireMember). Codes come
+// only from an authenticator app; nothing is sent by email, text or chat.
 
 import qrcode from "qrcode-generator";
 
@@ -18,11 +20,10 @@ import { isHttps } from "~/lib/env.server";
 import { rateLimit, waitText } from "~/lib/ratelimit.server";
 import { ipHash, randomToken, sha256Hex, timingSafeEqual } from "~/lib/security.server";
 import { SITE } from "~/lib/site";
-import { checkCode, clearCodes, discordDmAvailable, smsAvailable, type CodeChannel } from "~/lib/two-step-codes.server";
-import type { Role } from "~/lib/admin/labels";
+import { ROLES, type Role } from "~/lib/admin/labels";
 
-/** Roles that may not use the admin area without two-step sign-in. */
-export const TWO_STEP_REQUIRED_ROLES: readonly Role[] = ["owner", "admin"];
+/** Every team role must use two-step sign-in. */
+export const TWO_STEP_REQUIRED_ROLES: readonly Role[] = ROLES;
 export const twoStepRequired = (role: Role) => TWO_STEP_REQUIRED_ROLES.includes(role);
 
 /**
@@ -152,121 +153,25 @@ export async function hashRecoveryCodes(codes: string[]): Promise<string> {
   return JSON.stringify(await Promise.all(codes.map(hashRecovery)));
 }
 
-// ── The person's two-step state ──────────────────────────────────────────────
+// ── Whose two-step state: a team account or a member account ────────────────
+// Both keep the same four columns; only the table differs. The table name is
+// never taken from input.
 
-type TwoStepRow = {
-  totp_secret: string | null;
-  totp_enabled: number;
-  totp_last_step: number;
-  recovery_codes: string;
-  email_2fa: number;
-  sms_2fa: number;
-  discord_2fa: number;
-  phone: string | null;
-  email: string;
-};
+export type AccountKind = "user" | "member";
+const TABLE: Record<AccountKind, "users" | "members"> = { user: "users", member: "members" };
 
-async function stateFor(userId: number): Promise<TwoStepRow | null> {
-  return first<TwoStepRow>(
-    "SELECT totp_secret, totp_enabled, totp_last_step, recovery_codes, email_2fa, sms_2fa, discord_2fa, phone, email FROM users WHERE id = ?",
-    userId,
-  );
+type TwoStepRow = { totp_secret: string | null; totp_enabled: number; totp_last_step: number; recovery_codes: string };
+
+async function stateFor(kind: AccountKind, id: number): Promise<TwoStepRow | null> {
+  return first<TwoStepRow>(`SELECT totp_secret, totp_enabled, totp_last_step, recovery_codes FROM ${TABLE[kind]} WHERE id = ?`, id);
 }
 
-// ── Which ways a person can receive a code ───────────────────────────────────
-
-export type TwoStepMethod = "app" | "email" | "sms" | "discord";
-export type TwoStepMethods = Record<TwoStepMethod, boolean>;
-
-export async function methodsFor(userId: number): Promise<TwoStepMethods & { phone: string | null; discordId: string | null }> {
-  const row = await stateFor(userId);
-  const discordId = await linkedDiscordId(userId);
-  return {
-    app: row?.totp_enabled === 1,
-    email: row?.email_2fa === 1,
-    sms: row?.sms_2fa === 1,
-    discord: row?.discord_2fa === 1 && discordId !== null,
-    phone: row?.phone ?? null,
-    discordId,
-  };
+export async function isTwoStepOn(id: number, kind: AccountKind = "user"): Promise<boolean> {
+  return (await stateFor(kind, id))?.totp_enabled === 1;
 }
 
-/** The Discord account linked to this team account, if any (its user id). */
-export async function linkedDiscordId(userId: number): Promise<string | null> {
-  const row = await first<{ subject: string }>("SELECT subject FROM oauth_identities WHERE provider = 'discord' AND account_type = 'user' AND account_id = ?", userId);
-  return row?.subject ?? null;
-}
-
-/** Turns on Discord codes once the person types the code the bot sent to their linked Discord account. */
-export async function confirmDiscordMethod(userId: number, code: string): Promise<{ recoveryCodes: string[] | null } | null> {
-  const discordId = await linkedDiscordId(userId);
-  if (!discordId) return null;
-  const match = await checkCode(userId, "enroll_discord", code, ["discord"]);
-  if (!match || match.destination !== discordId) return null;
-  await run("UPDATE users SET discord_2fa = 1, updated_at = ? WHERE id = ?", nowIso(), userId);
-  return { recoveryCodes: await ensureRecoveryCodes(userId) };
-}
-
-/** Recovery codes are made with the first method a person turns on, never silently replaced. Returns new codes, or null if some already exist. */
-async function ensureRecoveryCodes(userId: number): Promise<string[] | null> {
-  const row = await stateFor(userId);
-  let existing: string[] = [];
-  try {
-    existing = JSON.parse(row?.recovery_codes || "[]") as string[];
-  } catch {
-    existing = [];
-  }
-  if (existing.length) return null;
-  const codes = newRecoveryCodes();
-  await run("UPDATE users SET recovery_codes = ?, updated_at = ? WHERE id = ?", await hashRecoveryCodes(codes), nowIso(), userId);
-  return codes;
-}
-
-/**
- * Turns on email codes once the person types the code that was emailed to
- * their account address. Returns { recoveryCodes } (new codes, or null if
- * they already had some), or null when the code is wrong.
- */
-export async function confirmEmailMethod(userId: number, code: string): Promise<{ recoveryCodes: string[] | null } | null> {
-  const row = await stateFor(userId);
-  if (!row) return null;
-  const match = await checkCode(userId, "enroll_email", code, ["email"]);
-  // The code must have gone to the address the account uses now.
-  if (!match || match.destination.toLowerCase() !== row.email.toLowerCase()) return null;
-  await run("UPDATE users SET email_2fa = 1, updated_at = ? WHERE id = ?", nowIso(), userId);
-  return { recoveryCodes: await ensureRecoveryCodes(userId) };
-}
-
-/** Turns on text-message codes for the number the code was sent to. */
-export async function confirmSmsMethod(userId: number, code: string): Promise<{ recoveryCodes: string[] | null; phone: string } | null> {
-  const match = await checkCode(userId, "enroll_sms", code, ["sms"]);
-  if (!match) return null;
-  await run("UPDATE users SET sms_2fa = 1, phone = ?, updated_at = ? WHERE id = ?", match.destination, nowIso(), userId);
-  return { recoveryCodes: await ensureRecoveryCodes(userId), phone: match.destination };
-}
-
-/**
- * Turns one method off. Someone whose role needs two-step sign-in must keep
- * at least one other method on. (The caller checks the person's password.)
- */
-export async function turnOffMethod(userId: number, method: TwoStepMethod, required: boolean): Promise<{ ok: true } | { ok: false; message: string }> {
-  const m = await methodsFor(userId);
-  if (!m[method]) return { ok: false, message: "That method is already off." };
-  const all: TwoStepMethod[] = ["app", "email", "sms", "discord"];
-  const left = all.filter((k) => k !== method && m[k]).length;
-  if (required && left === 0) return { ok: false, message: "Your role needs two-step sign-in. Turn on another method first." };
-  const now = nowIso();
-  if (method === "app") await run("UPDATE users SET totp_secret = NULL, totp_enabled = 0, totp_last_step = 0, updated_at = ? WHERE id = ?", now, userId);
-  if (method === "email") await run("UPDATE users SET email_2fa = 0, updated_at = ? WHERE id = ?", now, userId);
-  if (method === "sms") await run("UPDATE users SET sms_2fa = 0, phone = NULL, updated_at = ? WHERE id = ?", now, userId);
-  if (method === "discord") await run("UPDATE users SET discord_2fa = 0, updated_at = ? WHERE id = ?", now, userId);
-  // With every method off, the recovery codes go too.
-  if (left === 0) await run("UPDATE users SET recovery_codes = '' WHERE id = ?", userId);
-  return { ok: true };
-}
-
-export async function remainingRecoveryCodes(userId: number): Promise<number> {
-  const row = await stateFor(userId);
+export async function remainingRecoveryCodes(id: number, kind: AccountKind = "user"): Promise<number> {
+  const row = await stateFor(kind, id);
   try {
     return (JSON.parse(row?.recovery_codes || "[]") as string[]).length;
   } catch {
@@ -274,68 +179,50 @@ export async function remainingRecoveryCodes(userId: number): Promise<number> {
   }
 }
 
-/** Starts (or restarts) setup: a fresh secret, not yet switched on. */
-export async function beginEnrolment(userId: number): Promise<string> {
+/** Starts (or restarts) setup: a fresh secret, not yet switched on. Refused while it is on. */
+export async function beginEnrolment(id: number, kind: AccountKind = "user"): Promise<string | null> {
+  if (await isTwoStepOn(id, kind)) return null;
   const secret = newSecret();
-  await run("UPDATE users SET totp_secret = ?, totp_enabled = 0, totp_last_step = 0, updated_at = ? WHERE id = ?", secret, nowIso(), userId);
+  await run(`UPDATE ${TABLE[kind]} SET totp_secret = ?, totp_enabled = 0, totp_last_step = 0, updated_at = ? WHERE id = ? AND totp_enabled = 0`, secret, nowIso(), id);
   return secret;
 }
 
 /** The secret being set up, if setup has started and is not finished. */
-export async function pendingSecret(userId: number): Promise<string | null> {
-  const row = await stateFor(userId);
+export async function pendingSecret(id: number, kind: AccountKind = "user"): Promise<string | null> {
+  const row = await stateFor(kind, id);
   return row && row.totp_enabled === 0 && row.totp_secret ? row.totp_secret : null;
 }
 
-/**
- * Finishes app setup when the code from the app is right. Returns the
- * recovery codes to show once (an empty list when the person already had
- * some from another method), or null when the code is wrong.
- */
-export async function confirmEnrolment(userId: number, code: string): Promise<string[] | null> {
-  const row = await stateFor(userId);
+/** Finishes setup when the app's code is right. Returns ten new recovery codes to show once, or null. */
+export async function confirmEnrolment(id: number, code: string, kind: AccountKind = "user"): Promise<string[] | null> {
+  const row = await stateFor(kind, id);
   if (!row?.totp_secret || row.totp_enabled === 1) return null;
   const step = await matchingStep(row.totp_secret, code, row.totp_last_step);
   if (step === null) return null;
-  await run("UPDATE users SET totp_enabled = 1, totp_last_step = ?, updated_at = ? WHERE id = ?", step, nowIso(), userId);
-  return (await ensureRecoveryCodes(userId)) ?? [];
+  const codes = newRecoveryCodes();
+  const on = await run(
+    `UPDATE ${TABLE[kind]} SET totp_enabled = 1, totp_last_step = ?, recovery_codes = ?, updated_at = ? WHERE id = ? AND totp_enabled = 0`,
+    step,
+    await hashRecoveryCodes(codes),
+    nowIso(),
+    id,
+  );
+  return on.changes ? codes : null;
 }
 
 /**
- * Checks a sign-in code: a 6-digit code from the app, a code sent by email or
- * text (only for methods the person has turned on, and only after one was
- * requested), or one of the recovery codes (which is then used up). Returns
- * how it matched, or null.
+ * Checks a code from the app, or one of the recovery codes (which is then
+ * used up). Returns how it matched, or null.
  */
-export async function verifySecondStep(userId: number, input: string, excluded: readonly CodeChannel[] = []): Promise<"app" | "email" | "sms" | "discord" | "recovery" | null> {
-  const row = await stateFor(userId);
-  if (!row) return null;
-  const discordId = row.discord_2fa === 1 ? await linkedDiscordId(userId) : null;
-  const anyOn = row.totp_enabled === 1 || row.email_2fa === 1 || row.sms_2fa === 1 || discordId !== null;
-  if (!anyOn) return null;
+export async function verifySecondStep(id: number, input: string, kind: AccountKind = "user"): Promise<"app" | "recovery" | null> {
+  const row = await stateFor(kind, id);
+  if (!row || row.totp_enabled !== 1 || !row.totp_secret) return null;
 
-  if (row.totp_enabled === 1 && row.totp_secret) {
-    const step = await matchingStep(row.totp_secret, input, row.totp_last_step);
-    if (step !== null) {
-      // Only one sign-in can claim a step, even if two arrive at once.
-      const claimed = await run("UPDATE users SET totp_last_step = ? WHERE id = ? AND totp_last_step < ?", step, userId, step);
-      if (claimed.changes) return "app";
-    }
-  }
-
-  const channels: CodeChannel[] = [];
-  if (row.email_2fa === 1 && !excluded.includes("email")) channels.push("email");
-  if (row.sms_2fa === 1) channels.push("sms");
-  if (discordId && !excluded.includes("discord")) channels.push("discord");
-  if (channels.length && /^\d{6}$/.test(input.replace(/\s+/g, ""))) {
-    const match = await checkCode(userId, "signin", input, channels);
-    if (match) {
-      // A code only counts if it went to where the account says now.
-      if (match.channel === "email" && match.destination.toLowerCase() === row.email.toLowerCase()) return "email";
-      if (match.channel === "sms" && match.destination === row.phone) return "sms";
-      if (match.channel === "discord" && match.destination === discordId) return "discord";
-      return null;
-    }
+  const step = await matchingStep(row.totp_secret, input, row.totp_last_step);
+  if (step !== null) {
+    // Only one sign-in can claim a step, even if two arrive at once.
+    const claimed = await run(`UPDATE ${TABLE[kind]} SET totp_last_step = ? WHERE id = ? AND totp_last_step < ?`, step, id, step);
+    return claimed.changes ? "app" : null;
   }
 
   if (normaliseRecovery(input).length !== 12) return null;
@@ -349,106 +236,85 @@ export async function verifySecondStep(userId: number, input: string, excluded: 
   const index = hashes.findIndex((h) => timingSafeEqual(h, wanted));
   if (index < 0) return null;
   const rest = hashes.filter((_, i) => i !== index);
-  const used = await run("UPDATE users SET recovery_codes = ? WHERE id = ? AND recovery_codes = ?", JSON.stringify(rest), userId, row.recovery_codes);
+  const used = await run(`UPDATE ${TABLE[kind]} SET recovery_codes = ? WHERE id = ? AND recovery_codes = ?`, JSON.stringify(rest), id, row.recovery_codes);
   return used.changes ? "recovery" : null;
 }
 
 /** New recovery codes (the old ones stop working). The caller checks the person's password first. */
-export async function regenerateRecoveryCodes(userId: number): Promise<string[] | null> {
-  const m = await methodsFor(userId);
-  if (!m.app && !m.email && !m.sms && !m.discord) return null;
+export async function regenerateRecoveryCodes(id: number, kind: AccountKind = "user"): Promise<string[] | null> {
+  if (!(await isTwoStepOn(id, kind))) return null;
   const codes = newRecoveryCodes();
-  await run("UPDATE users SET recovery_codes = ?, updated_at = ? WHERE id = ?", await hashRecoveryCodes(codes), nowIso(), userId);
+  await run(`UPDATE ${TABLE[kind]} SET recovery_codes = ?, updated_at = ? WHERE id = ?`, await hashRecoveryCodes(codes), nowIso(), id);
   return codes;
 }
 
-/** Switches every two-step method off and forgets the secret and number (lost phone, owner reset). */
-export async function clearTwoStep(userId: number): Promise<void> {
-  await run(
-    "UPDATE users SET totp_secret = NULL, totp_enabled = 0, totp_last_step = 0, email_2fa = 0, sms_2fa = 0, discord_2fa = 0, phone = NULL, recovery_codes = '', updated_at = ? WHERE id = ?",
-    nowIso(),
-    userId,
-  );
-  await clearCodes(userId);
+/** Forgets the app and the recovery codes (lost phone, reset by an owner or admin). Setup is then required again. */
+export async function clearTwoStep(id: number, kind: AccountKind = "user"): Promise<void> {
+  await run(`UPDATE ${TABLE[kind]} SET totp_secret = NULL, totp_enabled = 0, totp_last_step = 0, recovery_codes = '', updated_at = ? WHERE id = ?`, nowIso(), id);
 }
 
 // ── The pause between password and code ─────────────────────────────────────
 // After a correct password the person is not signed in yet. They get a
 // short-lived, single-use "challenge" (cookie + hashed row) that only lets
-// them type a code, five tries at most.
+// them type a code, five tries at most, from the same connection.
 
 const CHALLENGE_MINUTES = 5;
 const MAX_TRIES = 5;
-const challengeCookieName = (request: Request) => (isHttps(request) ? "__Host-rcc_2step" : "rcc_2step");
+const CHALLENGE: Record<AccountKind, { table: string; column: string; cookie: string }> = {
+  user: { table: "login_challenges", column: "user_id", cookie: "rcc_2step" },
+  member: { table: "member_login_challenges", column: "member_id", cookie: "rcc_m2step" },
+};
+const challengeCookieName = (request: Request, kind: AccountKind) => (isHttps(request) ? `__Host-${CHALLENGE[kind].cookie}` : CHALLENGE[kind].cookie);
 
-export type FirstStep = "password" | "discord" | "google";
-
-/**
- * Code channels that cannot be the second step after this first step: a code
- * sent by Discord DM after a Discord login, or by email after a Google login,
- * would let one outside account supply both steps.
- */
-export function excludedChannels(via: FirstStep): CodeChannel[] {
-  if (via === "discord") return ["discord"];
-  if (via === "google") return ["email"];
-  return [];
-}
-
-/** Whether this person still has a second step that is not tied to how they started signing in. */
-export async function hasSecondStepAfter(userId: number, via: FirstStep): Promise<boolean> {
-  const m = await methodsFor(userId);
-  const excluded = excludedChannels(via);
-  return m.app || (m.sms && smsAvailable()) || (m.email && !excluded.includes("email")) || (m.discord && discordDmAvailable() && !excluded.includes("discord"));
-}
-
-export async function startChallenge(request: Request, userId: number, next: string, via: FirstStep = "password"): Promise<string> {
+export async function startChallenge(request: Request, id: number, next: string, kind: AccountKind = "user"): Promise<string> {
+  const c = CHALLENGE[kind];
   const token = randomToken(32);
   const now = new Date();
-  await run("DELETE FROM login_challenges WHERE expires_at <= ? OR user_id = ?", now.toISOString(), userId);
+  await run(`DELETE FROM ${c.table} WHERE expires_at <= ? OR ${c.column} = ?`, now.toISOString(), id);
   await run(
-    "INSERT INTO login_challenges (token_hash, user_id, next, tries, ip_hash, created_at, expires_at, via) VALUES (?, ?, ?, 0, ?, ?, ?, ?)",
+    `INSERT INTO ${c.table} (token_hash, ${c.column}, next, tries, ip_hash, created_at, expires_at) VALUES (?, ?, ?, 0, ?, ?, ?)`,
     await sha256Hex(token),
-    userId,
+    id,
     next,
     await ipHash(request),
     now.toISOString(),
     new Date(now.getTime() + CHALLENGE_MINUTES * 60_000).toISOString(),
-    via,
   );
-  return writeCookie(request, challengeCookieName(request), token, { maxAgeSeconds: CHALLENGE_MINUTES * 60, sameSite: "Strict" });
+  return writeCookie(request, challengeCookieName(request, kind), token, { maxAgeSeconds: CHALLENGE_MINUTES * 60, sameSite: "Strict" });
 }
 
-export type Challenge = { tokenHash: string; userId: number; next: string; tries: number; via: FirstStep };
+export type Challenge = { kind: AccountKind; tokenHash: string; userId: number; next: string; tries: number };
 
 /** The challenge this browser holds, if it is still valid and from the same connection. */
-export async function readChallenge(request: Request): Promise<Challenge | null> {
-  const token = readCookie(request, challengeCookieName(request));
+export async function readChallenge(request: Request, kind: AccountKind = "user"): Promise<Challenge | null> {
+  const c = CHALLENGE[kind];
+  const token = readCookie(request, challengeCookieName(request, kind));
   if (!token || token.length < 20) return null;
   const tokenHash = await sha256Hex(token);
-  const row = await first<{ user_id: number; next: string; tries: number; ip_hash: string; expires_at: string; via: string }>(
-    "SELECT user_id, next, tries, ip_hash, expires_at, via FROM login_challenges WHERE token_hash = ?",
+  const row = await first<{ id: number; next: string; tries: number; ip_hash: string; expires_at: string }>(
+    `SELECT ${c.column} AS id, next, tries, ip_hash, expires_at FROM ${c.table} WHERE token_hash = ?`,
     tokenHash,
   );
   if (!row || row.expires_at <= nowIso() || row.tries >= MAX_TRIES) return null;
   if (row.ip_hash !== (await ipHash(request))) return null;
-  const via: FirstStep = row.via === "discord" || row.via === "google" ? row.via : "password";
-  return { tokenHash, userId: row.user_id, next: row.next, tries: row.tries, via };
+  return { kind, tokenHash, userId: row.id, next: row.next, tries: row.tries };
 }
 
 /** Counts a wrong code; after the fifth the challenge is gone and the password must be entered again. */
 export async function failChallenge(challenge: Challenge): Promise<number> {
-  await run("UPDATE login_challenges SET tries = tries + 1 WHERE token_hash = ?", challenge.tokenHash);
+  const c = CHALLENGE[challenge.kind];
+  await run(`UPDATE ${c.table} SET tries = tries + 1 WHERE token_hash = ?`, challenge.tokenHash);
   const left = MAX_TRIES - (challenge.tries + 1);
-  if (left <= 0) await run("DELETE FROM login_challenges WHERE token_hash = ?", challenge.tokenHash);
+  if (left <= 0) await run(`DELETE FROM ${c.table} WHERE token_hash = ?`, challenge.tokenHash);
   return Math.max(0, left);
 }
 
-export async function endChallenge(request: Request, challenge: Challenge | null): Promise<string> {
-  if (challenge) await run("DELETE FROM login_challenges WHERE token_hash = ?", challenge.tokenHash);
-  return clearCookie(request, challengeCookieName(request));
+export async function endChallenge(request: Request, challenge: Challenge | null, kind: AccountKind = "user"): Promise<string> {
+  if (challenge) await run(`DELETE FROM ${CHALLENGE[challenge.kind].table} WHERE token_hash = ?`, challenge.tokenHash);
+  return clearCookie(request, challengeCookieName(request, challenge?.kind ?? kind));
 }
 
-/** Limits code guessing per connection, across challenges. */
+/** Limits code guessing per connection, across challenges and password resets. */
 export async function codeAttemptAllowed(request: Request): Promise<{ allowed: true } | { allowed: false; message: string }> {
   const limit = await rateLimit("two-step-ip", await ipHash(request), 10, 15 * 60);
   return limit.allowed ? { allowed: true } : { allowed: false, message: `Too many code attempts. Try again ${waitText(limit.retryAfterSeconds)}.` };
@@ -456,6 +322,6 @@ export async function codeAttemptAllowed(request: Request): Promise<{ allowed: t
 
 /** Everyone with two-step on, for the Users screen. */
 export async function twoStepStatus(): Promise<Map<number, boolean>> {
-  const rows = await all<{ id: number; on: number }>("SELECT id, (totp_enabled = 1 OR email_2fa = 1 OR sms_2fa = 1 OR discord_2fa = 1) AS on FROM users");
+  const rows = await all<{ id: number; on: number }>("SELECT id, totp_enabled AS on FROM users");
   return new Map(rows.map((r) => [r.id, r.on === 1]));
 }

@@ -59,10 +59,8 @@ describe("codes", () => {
     expect(isAccountPath("/admin/accounts")).toBe(false);
   });
 
-  it("is required for owners and admins only", () => {
-    expect(twoStepRequired("owner")).toBe(true);
-    expect(twoStepRequired("admin")).toBe(true);
-    expect(twoStepRequired("editor")).toBe(false);
+  it("is required for every team role", () => {
+    for (const role of ["owner", "admin", "editor", "relations", "viewer"] as const) expect(twoStepRequired(role)).toBe(true);
   });
 });
 

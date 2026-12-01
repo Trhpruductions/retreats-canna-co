@@ -48,6 +48,8 @@ export type Member = {
   launchUpdates: boolean;
   createdAt: string;
   lastLoginAt: string | null;
+  /** Signs in with a code from an authenticator app (Authy). Required before the account can be used. */
+  twoStepEnabled: boolean;
 };
 
 type MemberRow = {
@@ -59,9 +61,10 @@ type MemberRow = {
   disabled: number;
   created_at: string;
   last_login_at: string | null;
+  totp_enabled: number;
 };
 
-const COLUMNS = "id, email, name, email_verified_at, launch_updates, disabled, created_at, last_login_at";
+const COLUMNS = "id, email, name, email_verified_at, launch_updates, disabled, created_at, last_login_at, totp_enabled";
 
 const toMember = (row: MemberRow): Member => ({
   id: row.id,
@@ -71,6 +74,7 @@ const toMember = (row: MemberRow): Member => ({
   launchUpdates: row.launch_updates === 1,
   createdAt: row.created_at,
   lastLoginAt: row.last_login_at,
+  twoStepEnabled: row.totp_enabled === 1,
 });
 
 const normaliseEmail = (value: string) => value.trim().toLowerCase();
@@ -91,7 +95,7 @@ export async function getMember(request: Request): Promise<Member | null> {
   if (!token || token.length < 20) return null;
   const tokenHash = await sha256Hex(token);
   const row = await first<MemberRow & { expires_at: string; last_seen_at: string }>(
-    `SELECT m.id, m.email, m.name, m.email_verified_at, m.launch_updates, m.disabled, m.created_at, m.last_login_at,
+    `SELECT m.id, m.email, m.name, m.email_verified_at, m.launch_updates, m.disabled, m.created_at, m.last_login_at, m.totp_enabled,
             s.expires_at, s.last_seen_at
      FROM member_sessions s JOIN members m ON m.id = s.member_id WHERE s.token_hash = ?`,
     tokenHash,
@@ -107,14 +111,27 @@ export async function getMember(request: Request): Promise<Member | null> {
   return toMember(row);
 }
 
-/** The signed-in member, or a redirect to sign in that comes back here afterwards. */
-export async function requireMember(request: Request): Promise<Member> {
+/**
+ * The signed-in member, or a redirect to sign in that comes back here
+ * afterwards. Until two-step sign-in (Authy) is set up, every account page
+ * sends the member to /account/two-step; only that page passes
+ * { setup: true } to be let through.
+ */
+export async function requireMember(request: Request, options: { setup?: boolean } = {}): Promise<Member> {
   const member = await getMember(request);
   if (!member) {
     const url = new URL(request.url);
     throw redirect(`/account/sign-in?next=${encodeURIComponent(request.method === "GET" ? url.pathname + url.search : "/account")}`);
   }
+  if (!member.twoStepEnabled && !options.setup) throw redirect("/account/two-step");
   return member;
+}
+
+/** Finishes a member sign-in after the code step. */
+export async function completeMemberSignIn(request: Request, memberId: number): Promise<string | null> {
+  const row = await first<{ disabled: number }>("SELECT disabled FROM members WHERE id = ?", memberId);
+  if (!row || row.disabled === 1) return null;
+  return startSession(request, memberId);
 }
 
 async function startSession(request: Request, memberId: number): Promise<string> {
@@ -299,12 +316,13 @@ export async function resendConfirmation(request: Request, emailInput: string): 
 // ── Sign-in ──────────────────────────────────────────────────────────────────
 
 export type MemberSignInResult =
-  | { ok: true; cookie: string; member: Member }
+  | { ok: true; step: "done"; cookie: string; member: Member }
+  | { ok: true; step: "code"; cookie: string }
   | { ok: false; status: number; message: string; unconfirmed?: boolean };
 
 const BAD_SIGN_IN = "That email and password do not match an account.";
 
-export async function signInMember(request: Request, emailInput: string, password: string): Promise<MemberSignInResult> {
+export async function signInMember(request: Request, emailInput: string, password: string, next = "/account"): Promise<MemberSignInResult> {
   const email = normaliseEmail(emailInput);
   const visitor = await ipHash(request);
   const perVisitor = await rateLimit("member-login-ip", visitor, 10, 15 * 60);
@@ -322,7 +340,12 @@ export async function signInMember(request: Request, emailInput: string, passwor
     return { ok: false, status: 403, unconfirmed: true, message: "Please confirm your email first. We can send the link again." };
   }
   await clearRateLimit("member-login-account", `${email}|${visitor}`);
-  return { ok: true, cookie: await startSession(request, row.id), member: toMember(row) };
+  if (row.totp_enabled === 1) {
+    const { startChallenge } = await import("~/lib/twofactor.server");
+    return { ok: true, step: "code", cookie: await startChallenge(request, row.id, afterMemberSignIn(next), "member") };
+  }
+  // Not set up yet (a brand-new account): signed in, and sent straight to setup.
+  return { ok: true, step: "done", cookie: await startSession(request, row.id), member: toMember(row) };
 }
 
 // ── Forgotten password ───────────────────────────────────────────────────────
@@ -345,10 +368,24 @@ export async function resetPassword(
   token: string,
   password: string,
   confirm: string,
+  code = "",
 ): Promise<{ ok: true; cookie: string } | { ok: false; status: number; errors: Errors }> {
   if (!(await linkIsValid(token, "reset"))) return { ok: false, status: 400, errors: { form: "This reset link has expired or was already used. Ask for a new one." } };
   const tokenRow = await first<{ member_id: number }>("SELECT member_id FROM member_tokens WHERE token_hash = ?", await sha256Hex(token));
-  const member = tokenRow ? await first<{ email: string }>("SELECT email FROM members WHERE id = ?", tokenRow.member_id) : null;
+  const member = tokenRow ? await first<{ email: string; totp_enabled: number }>("SELECT email, totp_enabled FROM members WHERE id = ?", tokenRow.member_id) : null;
+
+  // The emailed link alone is not enough: the code from the app (or a
+  // recovery code) proves it is really the owner of the account.
+  if (member && tokenRow && member.totp_enabled === 1) {
+    const { codeAttemptAllowed, verifySecondStep } = await import("~/lib/twofactor.server");
+    const limit = await codeAttemptAllowed(request);
+    if (!limit.allowed) return { ok: false, status: 429, errors: { code: limit.message } };
+    const perAccount = await rateLimit("member-reset-code", String(tokenRow.member_id), 5, 15 * 60);
+    if (!perAccount.allowed) return { ok: false, status: 429, errors: { code: `Too many wrong codes. Try again ${waitText(perAccount.retryAfterSeconds)}.` } };
+    if (!(await verifySecondStep(tokenRow.member_id, code.trim().slice(0, 40), "member"))) {
+      return { ok: false, status: 400, errors: { code: "That code did not work. Use the newest code from your app, or a recovery code." } };
+    }
+  }
   const errors: Errors = {};
   const weak = passwordProblem(password, member?.email ?? "");
   if (weak) errors.password = weak;
@@ -444,72 +481,21 @@ export async function setSaved(member: Member, slug: string, saved: boolean): Pr
   return true;
 }
 
-// ── Sign-in with Discord or Google ───────────────────────────────────────────
-
-/** Starts a session for a member found through a linked Discord or Google account. */
-export async function signInMemberById(request: Request, memberId: number): Promise<string | null> {
-  const row = await first<{ disabled: number }>("SELECT disabled FROM members WHERE id = ?", memberId);
-  if (!row || row.disabled === 1) return null;
-  return startSession(request, memberId);
-}
-
-/** The member whose CONFIRMED email matches (used only with an email the provider verified). */
-export async function memberIdByVerifiedEmail(email: string): Promise<number | null> {
-  const row = await first<{ id: number }>(
-    "SELECT id FROM members WHERE email = ? AND disabled = 0 AND email_verified_at IS NOT NULL",
-    email.trim().toLowerCase(),
+/** Whether resetting with this link also needs a code from the app (two-step is on). */
+export async function resetNeedsCode(token: string): Promise<boolean> {
+  if (!token || token.length < 20) return false;
+  const row = await first<{ totp_enabled: number }>(
+    "SELECT m.totp_enabled FROM member_tokens t JOIN members m ON m.id = t.member_id WHERE t.token_hash = ? AND t.purpose = 'reset'",
+    await sha256Hex(token),
   );
-  return row?.id ?? null;
+  return row?.totp_enabled === 1;
 }
 
-/**
- * Deletes an UNCONFIRMED member with this email. Used when a provider has
- * verified the email: whoever started that sign-up never proved the address,
- * so nothing they set (password, age statement, Terms, opt-ins) is kept.
- */
-export async function removeUnconfirmedMember(email: string): Promise<void> {
-  await run("DELETE FROM members WHERE email = ? AND email_verified_at IS NULL", email.trim().toLowerCase());
-}
-
-/**
- * Creates a member from a verified Discord or Google account. The person has
- * confirmed 21+ and the Terms on the completion page. They get no password
- * (an unusable one is stored); they can set one later with "Forgot password".
- */
-export async function createMemberFromProvider(input: {
-  email: string;
-  name: string;
-  ageConfirmed: boolean;
-  termsAccepted: boolean;
-  launchUpdates: boolean;
-}): Promise<{ ok: true; id: number } | { ok: false; errors: Errors }> {
-  const errors: Errors = {};
-  const name = input.name.trim();
-  if (name.length < 2 || name.length > 80) errors.name = "Enter a name between 2 and 80 characters.";
-  if (!input.ageConfirmed) errors.ageConfirmed = "You must be 21 or older to create an account.";
-  if (!input.termsAccepted) errors.termsAccepted = "Please agree to the Terms and the Privacy Policy.";
-  const email = input.email.trim().toLowerCase();
-  if (!emailLooksValid(email)) errors.form = "That account has no usable email address.";
-  if (Object.keys(errors).length) return { ok: false, errors };
-  if (await first("SELECT id FROM members WHERE email = ?", email)) return { ok: false, errors: { form: "An account with this email already exists. Sign in instead." } };
-  const now = nowIso();
-  const { id } = await run(
-    `INSERT INTO members (email, name, password_hash, email_verified_at, age_confirmed_at, terms_accepted_at, launch_updates, disabled, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-    email,
-    name,
-    await hashPassword(randomToken(32)),
-    now,
-    now,
-    now,
-    input.launchUpdates ? 1 : 0,
-    now,
-    now,
-  );
-  return { ok: true, id };
-}
-
-/** Marks an email confirmed (when a provider has verified it for an existing member). */
-export async function markEmailVerified(memberId: number): Promise<void> {
-  await run("UPDATE members SET email_verified_at = COALESCE(email_verified_at, ?), updated_at = ? WHERE id = ?", nowIso(), nowIso(), memberId);
+/** Checks a member's own password before a sensitive change (two-step setup, new recovery codes). Limited per account. */
+export async function confirmMemberPassword(memberId: number, password: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const limit = await rateLimit("member-password-confirm", String(memberId), 5, 15 * 60);
+  if (!limit.allowed) return { ok: false, message: `Too many attempts. Try again ${waitText(limit.retryAfterSeconds)}.` };
+  const row = await first<{ password_hash: string }>("SELECT password_hash FROM members WHERE id = ?", memberId);
+  if (!row || !(await verifyPassword(password, row.password_hash))) return { ok: false, message: "That is not your password." };
+  return { ok: true };
 }

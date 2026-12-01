@@ -5,15 +5,13 @@ import { ArrowUpRight } from "lucide-react";
 
 import type { Route } from "./+types/sign-in";
 import { AccountShell, Field, Status } from "~/components/account/AccountUI";
-import { SocialButtons } from "~/components/SocialButtons";
-import { availableProviders, oauthErrorMessage } from "~/lib/oauth.server";
 import { afterMemberSignIn, getMember, resendConfirmation, signInMember } from "~/lib/members.server";
 import { SITE } from "~/lib/site";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const next = new URL(request.url).searchParams.get("next");
   if (await getMember(request)) throw redirect(afterMemberSignIn(next));
-  return { next: next ?? "", providers: availableProviders(), oauthError: oauthErrorMessage(new URL(request.url).searchParams.get("oauth")) };
+  return { next: next ?? "", expired: new URL(request.url).searchParams.get("expired") === "1" };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -23,9 +21,11 @@ export async function action({ request }: Route.ActionArgs) {
     const sent = await resendConfirmation(request, email);
     return data({ resent: sent.ok, message: sent.ok ? undefined : sent.message, email });
   }
-  const result = await signInMember(request, email, String(form.get("password") ?? ""));
+  const result = await signInMember(request, email, String(form.get("password") ?? ""), String(form.get("next") ?? ""));
   if (!result.ok) return data({ message: result.message, unconfirmed: result.unconfirmed ?? false, email }, { status: result.status });
-  return redirect(afterMemberSignIn(form.get("next")), { headers: { "Set-Cookie": result.cookie } });
+  // Right password: on to the code from the app (not signed in yet).
+  if (result.step === "code") return redirect("/account/sign-in/code", { headers: { "Set-Cookie": result.cookie } });
+  return redirect("/account/two-step", { headers: { "Set-Cookie": result.cookie } });
 }
 
 export function meta() {
@@ -38,9 +38,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
   const result = actionData as { message?: string; unconfirmed?: boolean; resent?: boolean; email?: string } | undefined;
   return (
     <AccountShell title="Sign in" intro={<p>Welcome back to {SITE.name}.</p>}>
-      {loaderData.oauthError ? <Status kind="error">{loaderData.oauthError}</Status> : null}
-      <SocialButtons providers={loaderData.providers} href={(p) => `/auth/${p}/start?for=member&next=${encodeURIComponent(loaderData.next || "/account")}`} />
-      {loaderData.providers.length ? <p className="acct__or">or with your email</p> : null}
+      {loaderData.expired ? <Status kind="error">That sign-in expired. Please sign in again.</Status> : null}
       {params.get("reset") === "1" ? <Status kind="ok" title="Password changed">You are signed out everywhere else.</Status> : null}
       {params.get("deleted") === "1" ? <Status kind="ok" title="Account deleted">Everything stored with it has been removed.</Status> : null}
       {result?.resent ? (

@@ -5,15 +5,13 @@ import { ArrowUpRight } from "lucide-react";
 
 import type { Route } from "./+types/sign-up";
 import { AccountShell, CheckField, Field, FormGuards, Status } from "~/components/account/AccountUI";
-import { SocialButtons } from "~/components/SocialButtons";
-import { availableProviders } from "~/lib/oauth.server";
 import { getMember, signUp } from "~/lib/members.server";
 import { PASSWORD_MIN_LENGTH } from "~/lib/security.server";
 import { SITE } from "~/lib/site";
 
 export async function loader({ request }: Route.LoaderArgs) {
   if (await getMember(request)) throw redirect("/account");
-  return { minLength: PASSWORD_MIN_LENGTH, providers: availableProviders() };
+  return { minLength: PASSWORD_MIN_LENGTH };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -76,8 +74,6 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
         </p>
       }
     >
-      <SocialButtons providers={loaderData.providers} href={(p) => `/auth/${p}/start?for=member&next=%2Faccount`} />
-      {loaderData.providers.length ? <p className="acct__or">or sign up with your email</p> : null}
       {errors?.form ? <Status kind="error" title="Not sent yet">{errors.form}</Status> : null}
       <Form method="post" className="form" noValidate={false}>
         <FormGuards formToken={site?.formToken ?? ""} />

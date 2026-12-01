@@ -50,9 +50,10 @@ type FieldProps = {
   help?: ReactNode;
   errors?: Errors;
   maxLength?: number;
+  inputMode?: "numeric" | "text";
 };
 
-export function Field({ name, label, type = "text", autoComplete, required = true, defaultValue, help, errors, maxLength = 200 }: FieldProps) {
+export function Field({ name, label, type = "text", autoComplete, required = true, defaultValue, help, errors, maxLength = 200, inputMode }: FieldProps) {
   const id = useId();
   const error = errors?.[name];
   const describedBy = [error ? `${id}-error` : null, help ? `${id}-help` : null].filter(Boolean).join(" ") || undefined;
@@ -73,7 +74,7 @@ export function Field({ name, label, type = "text", autoComplete, required = tru
         maxLength={maxLength}
         autoCapitalize={type === "email" ? "none" : undefined}
         spellCheck={type === "email" ? false : undefined}
-        inputMode={type === "email" ? "email" : undefined}
+        inputMode={type === "email" ? "email" : inputMode}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
       />

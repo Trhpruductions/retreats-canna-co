@@ -825,6 +825,44 @@ const MIGRATIONS: Migration[] = [
          BEGIN DELETE FROM oauth_identities WHERE account_type = 'member' AND account_id = OLD.id; END`),
     ],
   },
+  {
+    id: 10,
+    name: "authenticator app for everyone",
+    statements: [
+      // The owner's decision (2026-12-01): an account is email + password +
+      // a code from an authenticator app (Authy), for the team and members
+      // alike, and resetting a password needs that code too. Codes by email,
+      // text or Discord and "Log in with Discord/Google" are gone; their
+      // migration-9 columns and tables stay (never edit a shipped migration)
+      // but are switched off and emptied here.
+      s(`UPDATE users SET email_2fa = 0, sms_2fa = 0, discord_2fa = 0, phone = NULL`),
+      s(`DELETE FROM login_codes`),
+      s(`DELETE FROM oauth_identities`),
+      s(`ALTER TABLE members ADD COLUMN totp_secret TEXT`),
+      s(`ALTER TABLE members ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0`),
+      s(`ALTER TABLE members ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0`),
+      s(`ALTER TABLE members ADD COLUMN recovery_codes TEXT NOT NULL DEFAULT ''`),
+      s(`CREATE TABLE member_login_challenges (
+        token_hash TEXT PRIMARY KEY,
+        member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+        next TEXT NOT NULL DEFAULT '/account',
+        tries INTEGER NOT NULL DEFAULT 0,
+        ip_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX member_login_challenges_member ON member_login_challenges(member_id)`),
+      // Emailed password-reset links for team accounts (only hashes stored).
+      s(`CREATE TABLE user_tokens (
+        token_hash TEXT PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        purpose TEXT NOT NULL CHECK (purpose IN ('reset')),
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX user_tokens_user ON user_tokens(user_id)`),
+    ],
+  },
 ];
 
 // ── Access ───────────────────────────────────────────────────────────────────

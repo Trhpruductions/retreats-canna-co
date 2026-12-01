@@ -5,7 +5,7 @@ import { data, Form, Link, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/members";
 import { ActionButton, AdminPage, Badge, EmptyState, Flash, formatDateTime, Panel } from "~/components/admin/ui";
 import { idOrNull } from "~/lib/admin/forms";
-import { deleteMemberByAdmin, listMembers, setMemberDisabled } from "~/lib/admin/members-admin.server";
+import { deleteMemberByAdmin, listMembers, resetMemberTwoStep, setMemberDisabled } from "~/lib/admin/members-admin.server";
 import { actorFrom } from "~/lib/auth.server";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -24,6 +24,9 @@ export async function action({ request, context }: Route.ActionArgs) {
   const intent = form.get("intent");
   if (id && (intent === "disable" || intent === "enable")) {
     if (await setMemberDisabled(request, user, id, intent === "disable")) return redirect("/admin/members?saved=1");
+  }
+  if (id && intent === "reset-2step") {
+    if (await resetMemberTwoStep(request, user, id)) return redirect("/admin/members?saved=1");
   }
   if (id && intent === "delete") {
     if (await deleteMemberByAdmin(request, user, id)) return redirect("/admin/members?removed=1");
@@ -86,6 +89,7 @@ export default function AdminMembers({ loaderData, actionData }: Route.Component
                   <td>
                     <span style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem" }}>
                       {m.disabled ? <Badge tone="red">Disabled</Badge> : m.verified ? <Badge tone="green">Confirmed</Badge> : <Badge tone="gold">Unconfirmed</Badge>}
+                      {m.twoStep ? <Badge tone="green">Authy on</Badge> : <Badge tone="gold">Authy not set up</Badge>}
                       {m.launchUpdates ? <Badge tone="blue">Launch updates</Badge> : null}
                       {m.saved ? <Badge>{m.saved} saved</Badge> : null}
                     </span>
@@ -95,6 +99,14 @@ export default function AdminMembers({ loaderData, actionData }: Route.Component
                   <td>
                     <span style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
                       <ActionButton intent={m.disabled ? "enable" : "disable"} label={m.disabled ? "Enable" : "Disable"} fields={{ id: m.id }} />
+                      {m.twoStep ? (
+                        <ActionButton
+                          intent="reset-2step"
+                          label="Reset Authy"
+                          fields={{ id: m.id }}
+                          confirm={`Reset two-step sign-in for ${m.email}? Only do this after confirming it is really them (lost phone). They will set up Authy again at their next sign-in.`}
+                        />
+                      ) : null}
                       <ActionButton
                         intent="delete"
                         label="Delete"

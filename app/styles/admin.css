@@ -1300,33 +1300,4 @@ select.adm-input option {
   max-width: 26rem;
 }
 
-.adm-send-row {
-  flex-wrap: wrap;
-  margin-bottom: 0.5rem;
-}
-.adm-send-row form {
-  display: contents;
-}
 
-/* Sign in with Discord / Google (team login and My account) */
-.adm-social {
-  display: grid;
-  gap: 0.6rem;
-  margin-top: 1rem;
-}
-.adm-social__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  min-height: 2.75rem;
-  border-radius: 10px;
-  border: 1px solid var(--line-strong);
-  color: var(--text);
-  font-weight: 600;
-  text-decoration: none;
-}
-.adm-social__btn:hover,
-.adm-social__btn:focus-visible {
-  border-color: var(--gold-300);
-}

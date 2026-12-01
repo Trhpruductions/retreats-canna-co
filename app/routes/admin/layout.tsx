@@ -45,7 +45,7 @@ export const middleware: Route.MiddlewareFunction[] = [
   async ({ request, context }) => {
     const user = await requireUser(request);
     // Before anything else: a password someone else chose must be replaced,
-    // and owners and admins must have two-step sign-in on.
+    // and every team account must have two-step sign-in (Authy) on.
     const onAccountPage = isAccountPath(new URL(request.url).pathname);
     if (!onAccountPage && (user.mustChangePassword || (twoStepRequired(user.role) && !user.twoStepEnabled))) {
       throw redirect("/admin/account?required=1");

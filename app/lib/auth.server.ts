@@ -43,7 +43,7 @@ export type AdminUser = {
   lastLoginAt: string | null;
   /** Someone else set this password; the person must choose their own before doing anything else. */
   mustChangePassword: boolean;
-  /** Signs in with a second step (authenticator app, email code or text code) as well as the password. */
+  /** Signs in with a code from an authenticator app (Authy) as well as the password. */
   twoStepEnabled: boolean;
 };
 
@@ -89,9 +89,6 @@ type UserRow = {
   last_login_at: string | null;
   must_change_password?: number;
   totp_enabled?: number;
-  email_2fa?: number;
-  sms_2fa?: number;
-  discord_2fa?: number;
 };
 
 export const toAdminUser = (row: UserRow): AdminUser => ({
@@ -103,7 +100,7 @@ export const toAdminUser = (row: UserRow): AdminUser => ({
   createdAt: row.created_at,
   lastLoginAt: row.last_login_at,
   mustChangePassword: row.must_change_password === 1,
-  twoStepEnabled: row.totp_enabled === 1 || row.email_2fa === 1 || row.sms_2fa === 1 || row.discord_2fa === 1,
+  twoStepEnabled: row.totp_enabled === 1,
 });
 
 /**
@@ -115,7 +112,7 @@ export async function getUser(request: Request): Promise<AdminUser | null> {
   if (!token || token.length < 20) return null;
   const tokenHash = await sha256Hex(token);
   const row = await first<UserRow & { expires_at: string; session_created_at: string; last_seen_at: string | null }>(
-    `SELECT u.id, u.email, u.name, u.role, u.disabled, u.created_at, u.last_login_at, u.must_change_password, u.totp_enabled, u.email_2fa, u.sms_2fa, u.discord_2fa,
+    `SELECT u.id, u.email, u.name, u.role, u.disabled, u.created_at, u.last_login_at, u.must_change_password, u.totp_enabled,
             s.expires_at, s.created_at AS session_created_at, s.last_seen_at
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ?`,
@@ -221,7 +218,7 @@ export async function signIn(request: Request, emailInput: string, password: str
 
   const row = email
     ? await first<UserRow & { password_hash: string }>(
-        "SELECT id, email, name, role, disabled, created_at, last_login_at, must_change_password, totp_enabled, email_2fa, sms_2fa, discord_2fa, password_hash FROM users WHERE email = ?",
+        "SELECT id, email, name, role, disabled, created_at, last_login_at, must_change_password, totp_enabled, password_hash FROM users WHERE email = ?",
         email,
       )
     : null;
@@ -248,26 +245,11 @@ export async function signIn(request: Request, emailInput: string, password: str
 export async function completeSignIn(
   request: Request,
   user: AdminUser,
-  method: "password" | "app code" | "email code" | "text code" | "discord code" | "recovery code" | "discord" | "google",
+  method: "password" | "app code" | "recovery code",
 ): Promise<{ cookie: string; user: AdminUser }> {
   const cookie = await startSession(request, user.id);
   await run("UPDATE users SET last_login_at = ? WHERE id = ?", nowIso(), user.id);
-  const how =
-    method === "password"
-      ? ""
-      : method === "app code"
-        ? " with an authenticator code"
-        : method === "email code"
-          ? " with an emailed code"
-          : method === "text code"
-            ? " with a texted code"
-            : method === "discord code"
-              ? " with a code sent on Discord"
-              : method === "discord"
-                ? " with Discord"
-                : method === "google"
-                  ? " with Google"
-                  : " with a recovery code";
+  const how = method === "password" ? "" : method === "app code" ? " with an authenticator code" : " with a recovery code";
   await recordActivity(request, user, "signed in", "user", String(user.id), `${user.name} signed in${how}.`);
   return { cookie, user };
 }
@@ -275,7 +257,7 @@ export async function completeSignIn(
 /** An account by id, for the second step of signing in. */
 export async function userForSignIn(id: number): Promise<AdminUser | null> {
   const row = await first<UserRow>(
-    "SELECT id, email, name, role, disabled, created_at, last_login_at, must_change_password, totp_enabled, email_2fa, sms_2fa, discord_2fa FROM users WHERE id = ?",
+    "SELECT id, email, name, role, disabled, created_at, last_login_at, must_change_password, totp_enabled FROM users WHERE id = ?",
     id,
   );
   return row && row.disabled !== 1 ? toAdminUser(row) : null;

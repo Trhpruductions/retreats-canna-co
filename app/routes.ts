@@ -25,13 +25,14 @@ export default [
       index("routes/account/index.tsx"),
       route("sign-up", "routes/account/sign-up.tsx"),
       route("sign-in", "routes/account/sign-in.tsx"),
+      route("sign-in/code", "routes/account/sign-in-code.tsx"),
+      route("two-step", "routes/account/two-step.tsx"),
       route("sign-out", "routes/account/sign-out.ts"),
       route("verify", "routes/account/verify.tsx"),
       route("forgot", "routes/account/forgot.tsx"),
       route("reset", "routes/account/reset.tsx"),
       route("data", "routes/account/data.ts"),
       route("saved", "routes/account/saved.ts"),
-      route("complete", "routes/account/complete.tsx"),
     ]),
     ...prefix("legal", [
       index("routes/legal/index.tsx"),
@@ -45,11 +46,10 @@ export default [
   ]),
 
   // ── Admin area (sign-in required for everything inside the layout) ─────────
-  // Sign in with Discord or Google (both members and the team).
-  route("auth/:provider/start", "routes/auth/start.ts"),
-  route("auth/:provider/callback", "routes/auth/callback.ts"),
   route("admin/login", "routes/admin/login.tsx"),
   route("admin/login/code", "routes/admin/login-code.tsx"),
+  route("admin/forgot", "routes/admin/forgot.tsx"),
+  route("admin/reset", "routes/admin/reset.tsx"),
   route("admin/setup", "routes/admin/setup.tsx"),
   route("admin/logout", "routes/admin/logout.ts"),
   route("admin", "routes/admin/layout.tsx", [
