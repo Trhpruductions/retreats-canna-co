@@ -8,7 +8,11 @@ import {
   Activity,
   BookOpen,
   BookUser,
+  Boxes,
   Calculator,
+  CalendarDays,
+  ShieldCheck,
+  AlertTriangle,
   HandCoins,
   PiggyBank,
   Receipt,
@@ -110,6 +114,15 @@ const NAV: { group: string; items: NavEntry[] }[] = [
       { to: "/admin/inbox", label: "Inquiries", icon: Inbox, needs: "inquiries.read", badge: true },
       { to: "/admin/launch-list", label: "Launch list", icon: Mail, needs: "inquiries.read" },
       { to: "/admin/members", label: "Members", icon: UsersRound, needs: "members.manage" },
+    ],
+  },
+  {
+    group: "Operations",
+    items: [
+      { to: "/admin/calendar", label: "Calendar", icon: CalendarDays, needs: "tasks.read" },
+      { to: "/admin/assets", label: "Assets", icon: Boxes, needs: "operations.read" },
+      { to: "/admin/compliance", label: "Compliance", icon: ShieldCheck, needs: "operations.read" },
+      { to: "/admin/risks", label: "Risks & incidents", icon: AlertTriangle, needs: "operations.read" },
     ],
   },
   {

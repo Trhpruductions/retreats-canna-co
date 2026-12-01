@@ -10,6 +10,9 @@ import { formatDay, JOURNAL_CATEGORY_LABELS, TASK_PRIORITY_LABELS } from "~/lib/
 import { directorySummary } from "~/lib/admin/directory.server";
 import { money } from "~/lib/admin/finance";
 import { financeSummary } from "~/lib/admin/finance.server";
+import { operationsSummary } from "~/lib/admin/operations.server";
+import { upcomingReminders } from "~/lib/admin/calendar.server";
+
 import { documentSummary } from "~/lib/admin/documents.server";
 import { recentJournal } from "~/lib/admin/journal.server";
 import { taskSummary } from "~/lib/admin/tasks.server";
@@ -27,13 +30,15 @@ export async function loader({ context }: Route.LoaderArgs) {
   const panels = enabledPanels(settings);
   const inbox = can(user, "inquiries.read") && panels.includes("inquiries") ? await listInquiries(user, { status: "new" }) : null;
   const activity = can(user, "activity.read") && panels.includes("activity") ? await listActivity(user, 8) : null;
-  const [tasks, journal, documents, directory, finance] = await Promise.all([taskSummary(user), recentJournal(user, 4), documentSummary(user), directorySummary(user), financeSummary(user)]);
+  const [tasks, journal, documents, directory, finance, operations, reminders] = await Promise.all([taskSummary(user), recentJournal(user, 4), documentSummary(user), directorySummary(user), financeSummary(user), operationsSummary(user), upcomingReminders(user)]);
   return {
     tasks,
     journal,
     documents,
     directory,
     finance,
+    operations,
+    reminders: reminders ? { overdue: reminders.overdue.slice(0, 6), upcoming: reminders.upcoming.slice(0, 8), overdueCount: reminders.overdue.length } : null,
     canTask: can(user, "tasks.write"),
     name: user.name.split(" ")[0],
     canWrite: can(user, "content.write"),
@@ -46,7 +51,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
-  const { overview, panels, news, inbox, activity, canWrite, tasks, journal, documents, directory, finance, canTask } = loaderData;
+  const { overview, panels, news, inbox, activity, canWrite, tasks, journal, documents, directory, finance, operations, reminders, canTask } = loaderData;
   const pct = Math.min(100, Math.round((overview.products.total / overview.products.planned) * 100));
 
   return (
@@ -131,6 +136,48 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
                 </Link>
               ) : null}
             </div>
+          ) : null}
+          {operations ? (
+            <div className="adm-stats">
+              <Link to="/admin/compliance" className="adm-stat">
+                <span className={operations.compliance.overdue ? "adm-stat__value adm-stat__value--alert" : "adm-stat__value"}>
+                  {operations.compliance.done}/{operations.compliance.total}
+                </span>
+                <span className="adm-stat__label">
+                  Compliance items done{operations.compliance.overdue ? ` (${operations.compliance.overdue} past deadline)` : ""}
+                  {operations.compliance.awaitingProfessional ? `, ${operations.compliance.awaitingProfessional} awaiting professional review` : ""}
+                </span>
+              </Link>
+              <Link to="/admin/risks" className="adm-stat">
+                <span className={operations.risks.high ? "adm-stat__value adm-stat__value--alert" : "adm-stat__value"}>{operations.risks.open}</span>
+                <span className="adm-stat__label">Open risks ({operations.risks.high} high or critical){operations.incidents.open ? `, ${operations.incidents.open} open incidents` : ""}</span>
+              </Link>
+              <Link to="/admin/assets" className="adm-stat">
+                <span className={operations.warrantiesEnding || operations.maintenanceDue ? "adm-stat__value adm-stat__value--alert" : "adm-stat__value"}>{operations.assets}</span>
+                <span className="adm-stat__label">
+                  Assets{operations.warrantiesEnding ? ` · ${operations.warrantiesEnding} warranties ending` : ""}
+                  {operations.maintenanceDue ? ` · ${operations.maintenanceDue} maintenance due` : ""}
+                </span>
+              </Link>
+            </div>
+          ) : null}
+          {reminders && (reminders.overdueCount || reminders.upcoming.length) ? (
+            <Panel title="Reminders" aside={<Link to="/admin/calendar?view=list">Calendar</Link>}>
+              <ul className="adm-sys-list">
+                {reminders.overdue.map((i) => (
+                  <li key={i.key}>
+                    <span className="adm-overdue">{formatDay(i.date)}</span> · {i.label}: <Link to={i.href}>{i.title}</Link>
+                  </li>
+                ))}
+                {reminders.upcoming.map((i) => (
+                  <li key={i.key}>
+                    {formatDay(i.date)}
+                    {i.time ? ` ${i.time}` : ""} · {i.label}: <Link to={i.href}>{i.title}</Link>
+                  </li>
+                ))}
+              </ul>
+              {reminders.overdueCount > reminders.overdue.length ? <p className="adm-sub">{reminders.overdueCount - reminders.overdue.length} more overdue in the calendar.</p> : null}
+            </Panel>
           ) : null}
 
           <div className="adm-grid adm-grid--2">

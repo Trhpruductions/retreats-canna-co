@@ -1373,3 +1373,111 @@ select.adm-input option {
   border-radius: inherit;
   background: var(--gold-300, #00e676);
 }
+
+/* Calendar */
+.adm-cal-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.adm-cal-views,
+.adm-cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.adm-cal-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.adm-cal-head {
+  padding: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--line);
+}
+.adm-cal-day {
+  min-height: 7rem;
+  padding: 0.35rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.adm-cal-day:nth-child(7n) {
+  border-right: 0;
+}
+.adm-cal-day--other {
+  opacity: 0.45;
+}
+.adm-cal-day--today {
+  background: rgba(0, 230, 118, 0.07);
+  box-shadow: inset 0 0 0 2px rgba(0, 230, 118, 0.5);
+}
+.adm-cal-num {
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-decoration: none;
+  color: var(--text);
+}
+.adm-cal-item {
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  padding: 0.15rem 0.35rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border-left: 3px solid var(--line-strong);
+  color: var(--text);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm-cal-list .adm-cal-item {
+  white-space: normal;
+  display: inline-block;
+}
+.adm-cal-item--event { border-left-color: #00bbff; }
+.adm-cal-item--compliance,
+.adm-cal-item--document { border-left-color: #ffd700; }
+.adm-cal-item--risk,
+.adm-cal-item--incident { border-left-color: #ff2d95; }
+.adm-cal-item--task { border-left-color: #00e676; }
+.adm-cal-item--overdue {
+  background: rgba(255, 107, 107, 0.15);
+}
+.adm-cal-time {
+  font-weight: 700;
+  margin-right: 0.25rem;
+}
+.adm-cal-list {
+  display: grid;
+  gap: 0.4rem;
+}
+.adm-cal-week {
+  display: grid;
+  gap: 0.75rem;
+}
+@media (max-width: 760px) {
+  .adm-cal-day {
+    min-height: 4.5rem;
+  }
+  .adm-cal-item {
+    font-size: 0;
+    padding: 0;
+    height: 0.4rem;
+    border-left-width: 0.4rem;
+  }
+}

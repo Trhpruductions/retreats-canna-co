@@ -54,7 +54,7 @@ beforeEach(async () => {
 describe("database", () => {
   it("applies every migration, including the security step", () => {
     const ids = rows<{ id: number }>("SELECT id FROM schema_migrations ORDER BY id").map((r) => r.id);
-    expect(ids).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(ids).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     const sessionCols = rows<{ name: string }>("PRAGMA table_info(sessions)").map((c) => c.name);
     expect(sessionCols).toContain("last_seen_at");
   });

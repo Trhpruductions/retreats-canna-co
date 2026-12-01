@@ -44,7 +44,9 @@ export type Capability =
   | "contacts.read" // the private contact book and vendors
   | "contacts.write" // add and change contacts and vendors
   | "finance.read" // expenses, the startup budget, contributions and finance reports (private)
-  | "finance.write"; // record and change them
+  | "finance.write" // record and change them
+  | "operations.read" // assets, compliance tracker, risks and incidents (private)
+  | "operations.write"; // record and change them
 
 export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
   owner: [
@@ -69,6 +71,8 @@ export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "contacts.write",
     "finance.read",
     "finance.write",
+    "operations.read",
+    "operations.write",
   ],
   admin: [
     "content.read",
@@ -90,6 +94,8 @@ export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "contacts.write",
     "finance.read",
     "finance.write",
+    "operations.read",
+    "operations.write",
   ],
   editor: ["content.read", "content.write", "tasks.read", "tasks.write", "journal.read"],
   relations: ["content.read", "inquiries.read", "inquiries.write", "tasks.read", "tasks.write", "journal.read", "contacts.read", "contacts.write"],

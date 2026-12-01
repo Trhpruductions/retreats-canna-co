@@ -403,6 +403,34 @@ async function teamFlow(app) {
   f("Dashboard shows the real finance totals", finDash.text.includes("$149.99") && finDash.text.includes("Startup expenses paid"));
   const anonCsv = await new Browser().get("/admin/finance/export/expenses.csv");
   f("CSV is not available signed out", anonCsv.status === 302);
+
+  // Operations (Phase 5), as the signed-in owner.
+  const o = S("Operations pages");
+  for (const path of ["/admin/calendar", "/admin/calendar?view=week", "/admin/calendar?view=list", "/admin/assets", "/admin/compliance", "/admin/risks"]) {
+    const r = await b.get(path);
+    o(`${path} opens`, r.status === 200, `HTTP ${r.status}`);
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const comp = await b.post("/admin/compliance/new", {
+    requirement: "E2E: confirm business registration",
+    category: "formation",
+    responsibleId: "",
+    status: "verified",
+    deadline: "",
+    reviewDate: "",
+    evidenceType: "professional",
+    verificationSource: "Attorney",
+    reviewer: "",
+    lastVerified: today,
+    notes: "",
+  });
+  o("Compliance refuses 'Verified' without an attached document", comp.status === 400 && comp.text.includes("attach the supporting document"), `HTTP ${comp.status}`);
+  const ev = await b.post("/admin/calendar/new", { title: "E2E insurance renewal", category: "insurance_renewal", date: today, time: "10:30", endDate: "", recurrence: "yearly", repeatUntil: "", location: "", notes: "" });
+  o("Calendar event saved", ev.status === 302, ev.location);
+  const cal = await b.get(`/admin/calendar?view=week&date=${today}`);
+  o("Event appears on the week view", cal.text.includes("E2E insurance renewal") && cal.text.includes("10:30"));
+  const assetCsv = await b.get("/admin/operations/export/assets.csv");
+  o("Asset CSV downloads", assetCsv.status === 200 && assetCsv.text.includes("Asset ID"));
   const staleSession = new Browser();
   staleSession.jar = new Map(b.jar);
   app.sql("UPDATE sessions SET last_seen_at = '2000-01-01T00:00:00.000Z'");
