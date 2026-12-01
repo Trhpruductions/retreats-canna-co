@@ -11,17 +11,8 @@ import type { FormErrors } from "~/lib/admin/forms";
 import { EVENT_CATEGORIES, EVENT_CATEGORY_LABELS, RECURRENCES, type EventCategory, type Recurrence } from "~/lib/admin/operations";
 import { addDays, deleteAttachmentsOf, parseDate, todayInCompanyZone } from "~/lib/admin/records.server";
 
-export type CalendarSource = "event" | "task" | "document" | "follow_up" | "compliance" | "asset" | "risk" | "incident";
-export const SOURCE_LABELS: Record<CalendarSource, string> = {
-  event: "Event",
-  task: "Task",
-  document: "Document",
-  follow_up: "Follow-up",
-  compliance: "Compliance",
-  asset: "Asset",
-  risk: "Risk review",
-  incident: "Incident follow-up",
-};
+import type { CalendarSource } from "~/lib/admin/operations";
+export { SOURCE_LABELS, type CalendarSource } from "~/lib/admin/operations";
 
 export type CalendarItem = {
   key: string;

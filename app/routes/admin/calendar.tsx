@@ -8,12 +8,20 @@ import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import type { Route } from "./+types/calendar";
 import { AdminPage, Badge, EmptyState, Panel } from "~/components/admin/ui";
 import { formatDay } from "~/lib/admin/company";
-import { calendarItems, SOURCE_LABELS, type CalendarItem, type CalendarSource } from "~/lib/admin/calendar.server";
+import { calendarItems, type CalendarItem } from "~/lib/admin/calendar.server";
+import { SOURCE_LABELS, type CalendarSource } from "~/lib/admin/operations";
 import { can } from "~/lib/admin/labels";
-import { addDays, parseDate, todayInCompanyZone } from "~/lib/admin/records.server";
+import { parseDate, todayInCompanyZone } from "~/lib/admin/records.server";
 import { actorFrom, assertCan } from "~/lib/auth.server";
 
 type View = "month" | "week" | "list";
+
+/** Pure date arithmetic, safe in the browser (the page's display code uses it too). */
+function addDays(isoDate: string, days: number): string {
+  const d = new Date(`${isoDate}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 
 const dow = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay(); // 0 = Sunday
 const startOfWeek = (iso: string) => addDays(iso, -dow(iso));

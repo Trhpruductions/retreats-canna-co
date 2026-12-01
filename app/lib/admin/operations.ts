@@ -89,6 +89,19 @@ export const RECURRENCES = ["none", "weekly", "monthly", "yearly"] as const;
 export type Recurrence = (typeof RECURRENCES)[number];
 export const RECURRENCE_LABELS = labels<Recurrence>({ none: "Does not repeat", weekly: "Every week", monthly: "Every month", yearly: "Every year" });
 
+// Where a calendar item comes from.
+export type CalendarSource = "event" | "task" | "document" | "follow_up" | "compliance" | "asset" | "risk" | "incident";
+export const SOURCE_LABELS: Record<CalendarSource, string> = {
+  event: "Event",
+  task: "Task",
+  document: "Document",
+  follow_up: "Follow-up",
+  compliance: "Compliance",
+  asset: "Asset",
+  risk: "Risk review",
+  incident: "Incident follow-up",
+};
+
 // ── Risks & incidents ────────────────────────────────────────────────────────
 export const RISK_CATEGORIES = ["regulatory", "legal", "financial", "operational", "supplier", "security", "reputational", "health_safety", "other"] as const;
 export type RiskCategory = (typeof RISK_CATEGORIES)[number];
