@@ -6,14 +6,14 @@ export const SITE = {
   name: "Retreats Canna Co.",
   slogan: "Find Your Retreat.",
   community: "Retreats Fam & Tree Fam",
-  brandLine: "42 planned products. One vision. One growing family.",
+  brandLine: "51 planned products. One vision. One growing family.",
   communityLine: "Retreats Fam. Tree Fam. One community.",
   /** How many products the company is planning. Shown across the site. */
-  plannedProducts: 42,
+  plannedProducts: 51,
   /** Visitors must be at least this old. */
   minimumAge: 21,
   description:
-    "Retreats Canna Co. is a hemp and cannabis brand in development, built around community, wellness, creativity and a growing vision. 42 planned products. One vision. One growing family.",
+    "Retreats Canna Co. is a hemp and cannabis brand in development, built around community, wellness, creativity and a growing vision. 51 planned products. One vision. One growing family.",
   /** The wider Retreats brand this company belongs to. */
   sister: {
     name: "Retreats",

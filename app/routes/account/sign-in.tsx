@@ -5,13 +5,15 @@ import { ArrowUpRight } from "lucide-react";
 
 import type { Route } from "./+types/sign-in";
 import { AccountShell, Field, Status } from "~/components/account/AccountUI";
+import { SocialButtons } from "~/components/SocialButtons";
+import { availableProviders, oauthErrorMessage } from "~/lib/oauth.server";
 import { afterMemberSignIn, getMember, resendConfirmation, signInMember } from "~/lib/members.server";
 import { SITE } from "~/lib/site";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const next = new URL(request.url).searchParams.get("next");
   if (await getMember(request)) throw redirect(afterMemberSignIn(next));
-  return { next: next ?? "" };
+  return { next: next ?? "", providers: availableProviders(), oauthError: oauthErrorMessage(new URL(request.url).searchParams.get("oauth")) };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -36,6 +38,9 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
   const result = actionData as { message?: string; unconfirmed?: boolean; resent?: boolean; email?: string } | undefined;
   return (
     <AccountShell title="Sign in" intro={<p>Welcome back to {SITE.name}.</p>}>
+      {loaderData.oauthError ? <Status kind="error">{loaderData.oauthError}</Status> : null}
+      <SocialButtons providers={loaderData.providers} href={(p) => `/auth/${p}/start?for=member&next=${encodeURIComponent(loaderData.next || "/account")}`} />
+      {loaderData.providers.length ? <p className="acct__or">or with your email</p> : null}
       {params.get("reset") === "1" ? <Status kind="ok" title="Password changed">You are signed out everywhere else.</Status> : null}
       {params.get("deleted") === "1" ? <Status kind="ok" title="Account deleted">Everything stored with it has been removed.</Status> : null}
       {result?.resent ? (

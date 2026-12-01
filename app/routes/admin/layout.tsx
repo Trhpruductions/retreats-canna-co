@@ -6,12 +6,16 @@ import { useEffect, useState } from "react";
 import { Form, Link, NavLink, Outlet, redirect, useLocation } from "react-router";
 import {
   Activity,
+  BookOpen,
+  BookUser,
   FileText,
+  FolderLock,
   FolderTree,
   HelpCircle,
   Image,
   Inbox,
   LayoutDashboard,
+  ListChecks,
   LogOut,
   Mail,
   Megaphone,
@@ -20,6 +24,7 @@ import {
   Package,
   PenLine,
   Settings,
+  Truck,
   UserCircle,
   Users,
   UsersRound,
@@ -31,7 +36,7 @@ import { Emblem } from "~/components/Emblem";
 import { can, ROLE_LABELS, type Capability } from "~/lib/admin/labels";
 import { countNewInquiries } from "~/lib/admin/inbox.server";
 import { actorFrom, adminUserContext, requireUser } from "~/lib/auth.server";
-import { twoStepRequired } from "~/lib/twofactor.server";
+import { isAccountPath, twoStepRequired } from "~/lib/twofactor.server";
 import { SITE } from "~/lib/site";
 
 import "~/styles/admin.css";
@@ -41,7 +46,7 @@ export const middleware: Route.MiddlewareFunction[] = [
     const user = await requireUser(request);
     // Before anything else: a password someone else chose must be replaced,
     // and owners and admins must have two-step sign-in on.
-    const onAccountPage = new URL(request.url).pathname === "/admin/account";
+    const onAccountPage = isAccountPath(new URL(request.url).pathname);
     if (!onAccountPage && (user.mustChangePassword || (twoStepRequired(user.role) && !user.twoStepEnabled))) {
       throw redirect("/admin/account?required=1");
     }
@@ -67,6 +72,16 @@ const NAV: { group: string; items: NavEntry[] }[] = [
   {
     group: "Overview",
     items: [{ to: "/admin", label: "Dashboard", icon: LayoutDashboard, needs: "content.read", end: true }],
+  },
+  {
+    group: "Company",
+    items: [
+      { to: "/admin/tasks", label: "Tasks", icon: ListChecks, needs: "tasks.read" },
+      { to: "/admin/journal", label: "Journal", icon: BookOpen, needs: "journal.read" },
+      { to: "/admin/documents", label: "Documents", icon: FolderLock, needs: "documents.read" },
+      { to: "/admin/contacts", label: "Contacts", icon: BookUser, needs: "contacts.read" },
+      { to: "/admin/vendors", label: "Vendors", icon: Truck, needs: "contacts.read" },
+    ],
   },
   {
     group: "Products",

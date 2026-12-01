@@ -1,9 +1,9 @@
 # Retreats Canna Co. — official website
 
-**Find Your Retreat.** 42 planned products. One vision. One growing family.
+**Find Your Retreat.** 51 planned products. One vision. One growing family.
 
 The official website of Retreats Canna Co.: a multi-page brand site with a
-product catalog built for the 42 planned products, working business inquiry
+product catalog built for the 51 planned products, working business inquiry
 forms, and a secure admin dashboard for managing everything.
 
 The company is in development. The site is built to say so everywhere it
@@ -112,7 +112,7 @@ Worker instead.
 
 The admin dashboard keeps this checklist; the short version:
 
-- Add the finalized product list (the catalog is ready for all 42).
+- Add the finalized product list (the catalog is ready for all 51).
 - Set the public contact email and social links in Settings.
 - Fill in the company facts in `app/content/legal-facts.ts` (legal name, address, governing law and more).
 - Have a qualified attorney review the legal pages, then record it in Settings.

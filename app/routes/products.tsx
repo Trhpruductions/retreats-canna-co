@@ -1,5 +1,5 @@
 // /products: the catalog of planned products. Lead colours green and cyan.
-// A hero with the live tally, the living 42-slot grid, the five development
+// A hero with the live tally, the living 51-slot grid, the five development
 // stages, then the lineup of each product that has been published. It is a
 // record of plans, never a shop: no prices and no way to buy anything. Add
 // ?category=<slug> to see one category; ?q= searches the published entries
@@ -64,7 +64,7 @@ export function meta({ matches }: Route.MetaArgs) {
     path: "/products",
     title: "Our Products",
     description:
-      "42 planned products, shown as each one is finalised. See where every product stands in development. Nothing is for sale.",
+      "51 planned products, shown as each one is finalised. See where every product stands in development. Nothing is for sale.",
     jsonLd: [
       breadcrumbJsonLd(siteUrlFrom(matches), [
         { name: "Home", path: "/" },

@@ -18,11 +18,22 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     status: url.searchParams.get("status") ?? "",
     q: url.searchParams.get("q")?.trim() ?? "",
     page: Number(url.searchParams.get("page") ?? "1") || 1,
+    mine: url.searchParams.get("mine") === "1",
+    userId: user.id,
   };
   return { inbox: await listInquiries(user, filter), filter, canExport: can(user, "export") };
 }
 
-const tone = (status: string) => (status === "new" ? "green" : status === "in_progress" ? "gold" : status === "spam" ? "red" : "neutral");
+const tone = (status: string) =>
+  status === "new"
+    ? "green"
+    : status === "contact_required" || status === "in_progress"
+      ? "gold"
+      : status === "awaiting_response"
+        ? "blue"
+        : status === "spam"
+          ? "red"
+          : "neutral";
 
 export default function InboxPage({ loaderData }: Route.ComponentProps) {
   const { inbox, filter, canExport } = loaderData;
@@ -79,6 +90,13 @@ export default function InboxPage({ loaderData }: Route.ComponentProps) {
         <div className="adm-field">
           <label className="adm-field__label" htmlFor="iq">Search</label>
           <input id="iq" name="q" type="search" className="adm-input" defaultValue={filter.q} placeholder="Name, email, company or text" />
+        </div>
+        <div className="adm-field">
+          <label className="adm-field__label" htmlFor="imine">Show</label>
+          <select id="imine" name="mine" className="adm-input" defaultValue={filter.mine ? "1" : ""}>
+            <option value="">Everyone's</option>
+            <option value="1">Assigned to me</option>
+          </select>
         </div>
         <button type="submit" className="adm-btn">Search</button>
       </Form>

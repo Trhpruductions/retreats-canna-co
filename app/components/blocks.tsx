@@ -187,7 +187,7 @@ export function Marquee({ items, className }: { items: readonly string[]; classN
 /** The brand's mottos, as the owner states them. */
 export const MOTTOS = [
   "Find your retreat.",
-  "42 planned products.",
+  "51 planned products.",
   "One vision.",
   "One growing family.",
   "Retreats Fam. Tree Fam.",

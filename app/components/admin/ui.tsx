@@ -129,7 +129,7 @@ export function TextField({
   inputMode,
 }: FieldBase & {
   defaultValue?: string | number | null;
-  type?: "text" | "email" | "password" | "url" | "number" | "datetime-local" | "search";
+  type?: "text" | "email" | "password" | "url" | "number" | "datetime-local" | "date" | "search" | "tel";
   maxLength?: number;
   placeholder?: string;
   autoComplete?: string;

@@ -1,6 +1,6 @@
 /* Homepage. Written for the phone first, then widened.
    Lead colour: the emblem's full spray. Every section has its own shape:
-   hero, ticker, statement + colour tiles, bento, huge line, the living 42,
+   hero, ticker, statement + colour tiles, bento, huge line, the living 51,
    a lit rail, split media, a pill wall, a filled panel, cards, form + routes. */
 
 /* ── Hero ───────────────────────────────────────────────────────────────── */
@@ -657,7 +657,7 @@ ul.home-vision__pillars::-webkit-scrollbar {
   font-size: clamp(2.6rem, 1rem + 7vw, 8rem);
 }
 
-/* ── 42 planned products ───────────────────────────────────────────────── */
+/* ── 51 planned products ───────────────────────────────────────────────── */
 
 .home-42 {
   isolation: isolate;

@@ -2,10 +2,15 @@
 // panel only appears for roles allowed to see what it shows.
 
 import { Link } from "react-router";
-import { CheckCircle2, Circle, Plus } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Circle, Plus } from "lucide-react";
 
 import type { Route } from "./+types/dashboard";
-import { AdminPage, Badge, formatDateTime, Panel } from "~/components/admin/ui";
+import { AdminPage, Badge, EmptyState, formatDateTime, Panel } from "~/components/admin/ui";
+import { formatDay, JOURNAL_CATEGORY_LABELS, TASK_PRIORITY_LABELS } from "~/lib/admin/company";
+import { directorySummary } from "~/lib/admin/directory.server";
+import { documentSummary } from "~/lib/admin/documents.server";
+import { recentJournal } from "~/lib/admin/journal.server";
+import { taskSummary } from "~/lib/admin/tasks.server";
 import { can, enabledPanels } from "~/lib/admin/labels";
 import { listInquiries } from "~/lib/admin/inbox.server";
 import { listNewsAdmin } from "~/lib/admin/publishing.server";
@@ -20,7 +25,13 @@ export async function loader({ context }: Route.LoaderArgs) {
   const panels = enabledPanels(settings);
   const inbox = can(user, "inquiries.read") && panels.includes("inquiries") ? await listInquiries(user, { status: "new" }) : null;
   const activity = can(user, "activity.read") && panels.includes("activity") ? await listActivity(user, 8) : null;
+  const [tasks, journal, documents, directory] = await Promise.all([taskSummary(user), recentJournal(user, 4), documentSummary(user), directorySummary(user)]);
   return {
+    tasks,
+    journal,
+    documents,
+    directory,
+    canTask: can(user, "tasks.write"),
     name: user.name.split(" ")[0],
     canWrite: can(user, "content.write"),
     overview,
@@ -32,26 +43,143 @@ export async function loader({ context }: Route.LoaderArgs) {
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
-  const { overview, panels, news, inbox, activity, canWrite } = loaderData;
+  const { overview, panels, news, inbox, activity, canWrite, tasks, journal, documents, directory, canTask } = loaderData;
   const pct = Math.min(100, Math.round((overview.products.total / overview.products.planned) * 100));
 
   return (
     <AdminPage
       title={`Welcome back, ${loaderData.name}.`}
-      description="Manage the website's products, news, page text and business inquiries from here."
+      description={`Retreats Canna Co. is a brand in development: ${overview.products.published} of ${overview.products.planned} planned products published. Here is where the company stands today.`}
       actions={
-        canWrite ? (
+        canWrite || canTask ? (
           <>
-            <Link to="/admin/products/new" className="adm-btn">
-              <Plus aria-hidden="true" /> Add product
-            </Link>
-            <Link to="/admin/news/new" className="adm-btn">
-              <Plus aria-hidden="true" /> Write news
-            </Link>
+            {canTask ? (
+              <Link to="/admin/tasks/new" className="adm-btn adm-btn--primary">
+                <Plus aria-hidden="true" /> New task
+              </Link>
+            ) : null}
+            {canWrite ? (
+              <Link to="/admin/products/new" className="adm-btn">
+                <Plus aria-hidden="true" /> Add product
+              </Link>
+            ) : null}
+            {canWrite ? (
+              <Link to="/admin/news/new" className="adm-btn">
+                <Plus aria-hidden="true" /> Write news
+              </Link>
+            ) : null}
           </>
         ) : null
       }
     >
+      {tasks || documents || directory ? (
+        <>
+          <h2 className="adm-section-title">Company</h2>
+          <div className="adm-stats">
+            {tasks ? (
+              <>
+                <Link to="/admin/tasks" className="adm-stat">
+                  <span className="adm-stat__value">{tasks.open}</span>
+                  <span className="adm-stat__label">Open tasks ({tasks.dueThisWeek} due this week)</span>
+                </Link>
+                <Link to="/admin/tasks?due=overdue" className="adm-stat">
+                  <span className={tasks.overdue ? "adm-stat__value adm-stat__value--alert" : "adm-stat__value"}>{tasks.overdue}</span>
+                  <span className="adm-stat__label">Overdue tasks{tasks.blocked ? " (" + tasks.blocked + " blocked)" : ""}</span>
+                </Link>
+                <Link to="/admin/tasks?category=decision" className="adm-stat">
+                  <span className="adm-stat__value">{tasks.decisions}</span>
+                  <span className="adm-stat__label">Decisions pending</span>
+                </Link>
+              </>
+            ) : null}
+            {documents ? (
+              <Link to="/admin/documents?attention=review" className="adm-stat">
+                <span className={documents.reviewDue || documents.expired ? "adm-stat__value adm-stat__value--alert" : "adm-stat__value"}>{documents.reviewDue + documents.expired}</span>
+                <span className="adm-stat__label">Documents needing attention ({documents.total} total)</span>
+              </Link>
+            ) : null}
+            {directory ? (
+              <Link to="/admin/contacts?followUp=due" className="adm-stat">
+                <span className="adm-stat__value">{directory.followUpsDue.length}</span>
+                <span className="adm-stat__label">Follow-ups due ({directory.contacts} contacts, {directory.vendors} vendors)</span>
+              </Link>
+            ) : null}
+          </div>
+
+          <div className="adm-grid adm-grid--2">
+            {tasks ? (
+              <Panel title={tasks.overdueList.length ? "Overdue and upcoming" : "Coming up"} aside={<Link to="/admin/tasks">All tasks</Link>}>
+                {tasks.overdueList.length || tasks.upcoming.length ? (
+                  <ul className="adm-files">
+                    {[...tasks.overdueList, ...tasks.upcoming.filter((u) => !tasks.overdueList.some((o) => o.id === u.id))].slice(0, 8).map((t) => (
+                      <li key={t.id} className="adm-files__item">
+                        {t.overdue ? <AlertTriangle aria-label="Overdue" className="adm-inline-icon adm-overdue" /> : null}
+                        <Link to={"/admin/tasks/" + t.id}>{t.title}</Link>
+                        {t.priority === "urgent" || t.priority === "high" ? <Badge tone={t.priority === "urgent" ? "red" : "gold"}>{TASK_PRIORITY_LABELS[t.priority]}</Badge> : null}
+                        <span className={t.overdue ? "adm-overdue" : "adm-sub"}>{t.dueDate ? "due " + formatDay(t.dueDate) : "no due date"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <EmptyState title="No open tasks." />
+                )}
+              </Panel>
+            ) : null}
+            {journal ? (
+              <Panel title="Recent milestones" aside={<Link to="/admin/journal">Journal</Link>}>
+                {journal.length ? (
+                  <ul className="adm-files">
+                    {journal.map((e) => (
+                      <li key={e.id} className="adm-files__item">
+                        <Link to={"/admin/journal/" + e.id}>{e.title}</Link>
+                        <span className="adm-sub">{JOURNAL_CATEGORY_LABELS[e.category]} · {formatDay(e.entryDate)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <EmptyState title="Nothing recorded yet. Write down the first milestone." />
+                )}
+              </Panel>
+            ) : null}
+            {documents ? (
+              <Panel title="Documents needing attention" aside={<Link to="/admin/documents">Documents</Link>}>
+                {documents.attention.length ? (
+                  <ul className="adm-files">
+                    {documents.attention.map((d) => (
+                      <li key={d.id} className="adm-files__item">
+                        <Link to={"/admin/documents/" + d.id}>{d.title}</Link>
+                        <span className={d.expired || d.reviewDue ? "adm-overdue" : "adm-sub"}>
+                          {d.expired ? "expired " + formatDay(d.expiryDate) : d.expiryDate ? "expires " + formatDay(d.expiryDate) : d.reviewDate ? "review by " + formatDay(d.reviewDate) : "needs review"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <EmptyState title="Nothing due for review or about to expire." />
+                )}
+              </Panel>
+            ) : null}
+            {directory ? (
+              <Panel title="Follow-ups due this week" aside={<Link to="/admin/contacts">Contacts</Link>}>
+                {directory.followUpsDue.length ? (
+                  <ul className="adm-files">
+                    {directory.followUpsDue.map((f) => (
+                      <li key={f.type + "-" + f.id} className="adm-files__item">
+                        <Link to={"/admin/" + (f.type === "contact" ? "contacts" : "vendors") + "/" + f.id}>{f.name}</Link>
+                        <span className="adm-sub">{f.type === "contact" ? "Contact" : "Vendor"} · {formatDay(f.date)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <EmptyState title="No follow-ups due." />
+                )}
+              </Panel>
+            ) : null}
+          </div>
+          <h2 className="adm-section-title">Website</h2>
+        </>
+      ) : null}
+
       <div className="adm-stats">
         <Link to="/admin/products" className="adm-stat">
           <span className="adm-stat__value adm-stat__value--neon">

@@ -146,7 +146,7 @@ export function withSecurityHeaders(request: Request, response: Response): Respo
         `connect-src 'self'${dev ? " ws: wss:" : ""}`,
         "object-src 'none'",
         "base-uri 'self'",
-        "form-action 'self'",
+        "form-action 'self' https://discord.com https://accounts.google.com",
         "frame-ancestors 'none'",
       ].join("; "),
     );

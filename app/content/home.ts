@@ -49,7 +49,7 @@ export const homeContent = defineContent("home", "Homepage", {
     group: "Our Vision",
   }),
   visionPillar3Title: text("Third pillar, name", "Product development", { group: "Our Vision" }),
-  visionPillar3Text: longText("Third pillar, text", "Each of the 42 planned products goes through research and development first.", {
+  visionPillar3Text: longText("Third pillar, text", "Each of the 51 planned products goes through research and development first.", {
     group: "Our Vision",
   }),
   visionPillar4Title: text("Fourth pillar, name", "Industry partnerships", { group: "Our Vision" }),
@@ -63,12 +63,12 @@ export const homeContent = defineContent("home", "Homepage", {
     help: "Shown very large on its own. The phrase inside *asterisks* takes the colour gradient.",
   }),
 
-  // ── 42 planned products ──
-  productsTitle: text("Headline", "One plot for every planned product.", { group: "42 Planned Products" }),
+  // ── 51 planned products ──
+  productsTitle: text("Headline", "One plot for every planned product.", { group: "51 Planned Products" }),
   productsLede: longText(
     "Introduction",
     "A plot lights up when its product is ready to be shown. Until then it stays a number, because the details are not final.",
-    { group: "42 Planned Products" },
+    { group: "51 Planned Products" },
   ),
 
   // ── Development ──

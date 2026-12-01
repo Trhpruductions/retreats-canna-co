@@ -443,3 +443,73 @@ export async function setSaved(member: Member, slug: string, saved: boolean): Pr
   }
   return true;
 }
+
+// ── Sign-in with Discord or Google ───────────────────────────────────────────
+
+/** Starts a session for a member found through a linked Discord or Google account. */
+export async function signInMemberById(request: Request, memberId: number): Promise<string | null> {
+  const row = await first<{ disabled: number }>("SELECT disabled FROM members WHERE id = ?", memberId);
+  if (!row || row.disabled === 1) return null;
+  return startSession(request, memberId);
+}
+
+/** The member whose CONFIRMED email matches (used only with an email the provider verified). */
+export async function memberIdByVerifiedEmail(email: string): Promise<number | null> {
+  const row = await first<{ id: number }>(
+    "SELECT id FROM members WHERE email = ? AND disabled = 0 AND email_verified_at IS NOT NULL",
+    email.trim().toLowerCase(),
+  );
+  return row?.id ?? null;
+}
+
+/**
+ * Deletes an UNCONFIRMED member with this email. Used when a provider has
+ * verified the email: whoever started that sign-up never proved the address,
+ * so nothing they set (password, age statement, Terms, opt-ins) is kept.
+ */
+export async function removeUnconfirmedMember(email: string): Promise<void> {
+  await run("DELETE FROM members WHERE email = ? AND email_verified_at IS NULL", email.trim().toLowerCase());
+}
+
+/**
+ * Creates a member from a verified Discord or Google account. The person has
+ * confirmed 21+ and the Terms on the completion page. They get no password
+ * (an unusable one is stored); they can set one later with "Forgot password".
+ */
+export async function createMemberFromProvider(input: {
+  email: string;
+  name: string;
+  ageConfirmed: boolean;
+  termsAccepted: boolean;
+  launchUpdates: boolean;
+}): Promise<{ ok: true; id: number } | { ok: false; errors: Errors }> {
+  const errors: Errors = {};
+  const name = input.name.trim();
+  if (name.length < 2 || name.length > 80) errors.name = "Enter a name between 2 and 80 characters.";
+  if (!input.ageConfirmed) errors.ageConfirmed = "You must be 21 or older to create an account.";
+  if (!input.termsAccepted) errors.termsAccepted = "Please agree to the Terms and the Privacy Policy.";
+  const email = input.email.trim().toLowerCase();
+  if (!emailLooksValid(email)) errors.form = "That account has no usable email address.";
+  if (Object.keys(errors).length) return { ok: false, errors };
+  if (await first("SELECT id FROM members WHERE email = ?", email)) return { ok: false, errors: { form: "An account with this email already exists. Sign in instead." } };
+  const now = nowIso();
+  const { id } = await run(
+    `INSERT INTO members (email, name, password_hash, email_verified_at, age_confirmed_at, terms_accepted_at, launch_updates, disabled, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+    email,
+    name,
+    await hashPassword(randomToken(32)),
+    now,
+    now,
+    now,
+    input.launchUpdates ? 1 : 0,
+    now,
+    now,
+  );
+  return { ok: true, id };
+}
+
+/** Marks an email confirmed (when a provider has verified it for an existing member). */
+export async function markEmailVerified(memberId: number): Promise<void> {
+  await run("UPDATE members SET email_verified_at = COALESCE(email_verified_at, ?), updated_at = ? WHERE id = ?", nowIso(), nowIso(), memberId);
+}

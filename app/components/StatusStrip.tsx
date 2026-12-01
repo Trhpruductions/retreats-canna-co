@@ -6,7 +6,7 @@ import { formatDate } from "~/lib/types";
 export type CompanyStatus = {
   /** Products with a published catalog entry. */
   published: number;
-  /** Products planned in total (42). */
+  /** Products planned in total (51). */
   planned: number;
   /** The newest published news post, if any. */
   latest: { title: string; slug: string; publishedAt: string | null } | null;

@@ -306,6 +306,525 @@ const MIGRATIONS: Migration[] = [
       )`),
     ],
   },
+  {
+    id: 7,
+    name: "company management: tasks, journal, documents, contacts, vendors, inquiry workflow",
+    statements: [
+      // ── Inquiry workflow ── The directive's statuses (the old ones mapped
+      // across: read → reviewed, closed → completed), plus who it is assigned
+      // to. SQLite cannot change a CHECK rule in place, so the table is
+      // rebuilt: copy every row, swap, recreate the indexes.
+      s(`CREATE TABLE inquiries_v2 (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL CHECK (kind IN ('manufacturer','supplier','investor','general')),
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        company TEXT NOT NULL DEFAULT '',
+        details TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','reviewed','contact_required','in_progress','awaiting_response','completed','archived','spam')),
+        notes TEXT NOT NULL DEFAULT '',
+        assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        ip_hash TEXT,
+        user_agent TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`),
+      s(`INSERT INTO inquiries_v2 (id, kind, name, email, company, details, status, notes, ip_hash, user_agent, created_at, updated_at)
+         SELECT id, kind, name, email, company, details,
+                CASE status WHEN 'read' THEN 'reviewed' WHEN 'closed' THEN 'completed' ELSE status END,
+                notes, ip_hash, user_agent, created_at, updated_at
+         FROM inquiries`),
+      s(`DROP TABLE inquiries`),
+      s(`ALTER TABLE inquiries_v2 RENAME TO inquiries`),
+      s(`CREATE INDEX inquiries_inbox ON inquiries(status, created_at)`),
+      s(`CREATE INDEX inquiries_kind ON inquiries(kind, created_at)`),
+      // ── Private files ── Company documents and attachments. Stored like
+      // media (in chunks) but never public: only served by /admin/files/<id>
+      // after a permission check.
+      s(`CREATE TABLE private_files (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        filename TEXT NOT NULL,
+        content_type TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        sha256 TEXT NOT NULL,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL
+      )`),
+      s(`CREATE TABLE private_file_chunks (
+        file_id INTEGER NOT NULL REFERENCES private_files(id) ON DELETE CASCADE,
+        seq INTEGER NOT NULL,
+        data BLOB NOT NULL,
+        PRIMARY KEY (file_id, seq)
+      )`),
+      // Files attached to any record (task, journal entry, contact, vendor, inquiry).
+      s(`CREATE TABLE attachments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        entity_type TEXT NOT NULL,
+        entity_id INTEGER NOT NULL,
+        file_id INTEGER NOT NULL REFERENCES private_files(id) ON DELETE CASCADE,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX attachments_entity ON attachments(entity_type, entity_id)`),
+      // Dated notes on any record, kept as a history (never overwritten).
+      s(`CREATE TABLE record_notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        entity_type TEXT NOT NULL,
+        entity_id INTEGER NOT NULL,
+        body TEXT NOT NULL,
+        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        user_name TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX record_notes_entity ON record_notes(entity_type, entity_id, created_at)`),
+
+      // ── Tasks ──
+      s(`CREATE TABLE tasks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'not_started' CHECK (status IN ('not_started','in_progress','waiting','under_review','blocked','completed','cancelled')),
+        priority TEXT NOT NULL DEFAULT 'normal' CHECK (priority IN ('low','normal','high','urgent')),
+        category TEXT NOT NULL DEFAULT 'general',
+        due_date TEXT,
+        assignee_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        related_type TEXT,
+        related_id INTEGER,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        completed_at TEXT
+      )`),
+      s(`CREATE INDEX tasks_open ON tasks(status, due_date)`),
+      s(`CREATE INDEX tasks_related ON tasks(related_type, related_id)`),
+      // What happened to each task, in order (created, status changes, edits).
+      s(`CREATE TABLE task_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        user_name TEXT NOT NULL,
+        summary TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX task_events_task ON task_events(task_id, created_at)`),
+
+      // ── Journal & milestones ──
+      s(`CREATE TABLE journal_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        entry_date TEXT NOT NULL,
+        title TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'milestone',
+        body TEXT NOT NULL DEFAULT '',
+        tags TEXT NOT NULL DEFAULT '',
+        visibility TEXT NOT NULL DEFAULT 'team' CHECK (visibility IN ('team','owners')),
+        archived INTEGER NOT NULL DEFAULT 0,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX journal_date ON journal_entries(archived, entry_date)`),
+
+      // ── Documents ──
+      s(`CREATE TABLE documents (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        category TEXT NOT NULL DEFAULT 'other',
+        status TEXT NOT NULL DEFAULT 'current' CHECK (status IN ('draft','current','needs_review','expired','archived')),
+        version TEXT NOT NULL DEFAULT '',
+        review_date TEXT,
+        expiry_date TEXT,
+        restricted INTEGER NOT NULL DEFAULT 0,
+        file_id INTEGER REFERENCES private_files(id) ON DELETE SET NULL,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX documents_list ON documents(status, category)`),
+
+      // ── Contacts & vendors ──
+      s(`CREATE TABLE contacts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        organization TEXT NOT NULL DEFAULT '',
+        kind TEXT NOT NULL DEFAULT 'person' CHECK (kind IN ('person','company')),
+        contact_type TEXT NOT NULL DEFAULT 'other',
+        email TEXT NOT NULL DEFAULT '',
+        phone TEXT NOT NULL DEFAULT '',
+        website TEXT NOT NULL DEFAULT '',
+        address TEXT NOT NULL DEFAULT '',
+        relationship TEXT NOT NULL DEFAULT 'new' CHECK (relationship IN ('new','active','follow_up','inactive','archived')),
+        follow_up_date TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        inquiry_id INTEGER REFERENCES inquiries(id) ON DELETE SET NULL,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX contacts_list ON contacts(relationship, name)`),
+      s(`CREATE TABLE vendors (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'other',
+        status TEXT NOT NULL DEFAULT 'prospect' CHECK (status IN ('prospect','under_review','contacted','approved','active','inactive','archived')),
+        contact_name TEXT NOT NULL DEFAULT '',
+        email TEXT NOT NULL DEFAULT '',
+        phone TEXT NOT NULL DEFAULT '',
+        website TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        follow_up_date TEXT,
+        contact_id INTEGER REFERENCES contacts(id) ON DELETE SET NULL,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX vendors_list ON vendors(status, name)`),
+
+    ],
+  },
+  {
+    id: 8,
+    name: "the 51-product lineup (planned, hidden) and the count in stored text",
+    statements: [
+      // Three more planned categories, after the first six.
+      {
+        sql: "INSERT OR IGNORE INTO categories (slug, name, description, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+        args: ["beverages", "Beverages", "A planned category. Details will be published as products are finalized.", 7, "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: "INSERT OR IGNORE INTO categories (slug, name, description, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+        args: ["tinctures-capsules", "Tinctures & Capsules", "A planned category. Details will be published as products are finalized.", 8, "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: "INSERT OR IGNORE INTO categories (slug, name, description, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+        args: ["topicals", "Topicals", "A planned category. Details will be published as products are finalized.", 9, "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      // The owner's 51 planned products and accessories (from the product lineup
+      // concept art, 2026-12-01). Every one is "planned", hidden and not
+      // available: nothing appears on the website until the owner publishes it
+      // in the admin. No summaries, strengths or claims are added here.
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["premium-cannabis-flower", "Premium Cannabis Flower", "flower", 1, "Pouch", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["indica-flower", "Indica Flower", "flower", 2, "Jar", "", "indica", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["sativa-flower", "Sativa Flower", "flower", 3, "Jar", "", "sativa", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["hybrid-flower", "Hybrid Flower", "flower", 4, "Jar", "", "hybrid", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["pre-rolls-7-pack", "Pre-Rolls 7-Pack", "pre-rolls", 5, "Box", "7 count", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["pre-rolls-5-pack-indica", "Pre-Rolls 5-Pack Indica", "pre-rolls", 6, "Tube", "5 count", "indica", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["pre-rolls-5-pack-sativa", "Pre-Rolls 5-Pack Sativa", "pre-rolls", 7, "Tube", "5 count", "sativa", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["pre-rolls-5-pack-hybrid", "Pre-Rolls 5-Pack Hybrid", "pre-rolls", 8, "Tube", "5 count", "hybrid", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["single-pre-roll", "Single Pre-Roll", "pre-rolls", 9, "Tube", "1g", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["gummies-sativa", "Gummies Sativa", "edibles", 10, "Pouch", "", "sativa", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["gummies-indica", "Gummies Indica", "edibles", 11, "Pouch", "", "indica", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["gummies-hybrid", "Gummies Hybrid", "edibles", 12, "Pouch", "", "hybrid", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["chocolate", "Chocolate", "edibles", 13, "Pouch", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["lozenges-honey-lemon", "Lozenges Honey Lemon", "edibles", 14, "Pouch", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["dark-chocolate-bar", "Dark Chocolate Bar", "edibles", 15, "Box", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["beverage-mix", "Beverage Mix", "beverages", 16, "Box", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["sleep-gummies", "Sleep Gummies", "edibles", 17, "Jar", "30 count", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["focus-gummies", "Focus Gummies", "edibles", 18, "Jar", "30 count", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["balance-gummies", "Balance Gummies", "edibles", 19, "Jar", "30 count", "cbd_dominant", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["sparkling-water-tropical-punch", "Sparkling Water Tropical Punch", "beverages", 20, "Can", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["sparkling-water-blue-razz", "Sparkling Water Blue Razz", "beverages", 21, "Can", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["sparkling-water-watermelon-lime", "Sparkling Water Watermelon Lime", "beverages", 22, "Can", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["sparkling-water-4-pack", "Sparkling Water 4-Pack", "beverages", 23, "Box", "4 cans", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["vape-cartridge-indica", "Vape Cartridge Indica", "vapes", 24, "Cartridge", "", "indica", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["vape-cartridge-sativa", "Vape Cartridge Sativa", "vapes", 25, "Cartridge", "", "sativa", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["vape-cartridge-hybrid", "Vape Cartridge Hybrid", "vapes", 26, "Cartridge", "", "hybrid", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["live-resin-cartridge-indica", "Live Resin Cartridge Indica", "vapes", 27, "Cartridge", "", "indica", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["live-resin-cartridge-sativa", "Live Resin Cartridge Sativa", "vapes", 28, "Cartridge", "", "sativa", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["live-resin-cartridge-hybrid", "Live Resin Cartridge Hybrid", "vapes", 29, "Cartridge", "", "hybrid", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["disposable-vape-indica", "Disposable Vape Indica", "vapes", 30, "Disposable", "", "indica", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["disposable-vape-sativa", "Disposable Vape Sativa", "vapes", 31, "Disposable", "", "sativa", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["disposable-vape-hybrid", "Disposable Vape Hybrid", "vapes", 32, "Disposable", "", "hybrid", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["vape-battery", "Vape Battery", "accessories", 33, "Device", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["live-resin-badder", "Live Resin Badder", "concentrates", 34, "Jar", "1g", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["live-rosin-badder", "Live Rosin Badder", "concentrates", 35, "Jar", "1g", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["live-resin-sugar", "Live Resin Sugar", "concentrates", 36, "Jar", "1g", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["live-rosin", "Live Rosin", "concentrates", 37, "Jar", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["tincture", "Tincture", "tinctures-capsules", 38, "Dropper bottle", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["capsules-indica", "Capsules Indica", "tinctures-capsules", 39, "Jar", "", "indica", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["capsules-sativa", "Capsules Sativa", "tinctures-capsules", 40, "Jar", "", "sativa", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["capsules-hybrid", "Capsules Hybrid", "tinctures-capsules", 41, "Jar", "", "hybrid", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["topical-cream", "Topical Cream", "topicals", 42, "Tube", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["topical-gel", "Topical Gel", "topicals", 43, "Tube", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["rolling-papers", "Rolling Papers", "accessories", 44, "Pack", "32 leaves", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["hemp-cones", "Hemp Cones", "accessories", 45, "Pack", "3 count", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["rolling-tray", "Rolling Tray", "accessories", 46, "Tray", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["glass-water-pipe", "Glass Water Pipe", "accessories", 47, "Glass", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["grinder", "Grinder", "accessories", 48, "Metal", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["dab-tool", "Dab Tool", "accessories", 49, "Metal", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["lighter", "Lighter", "accessories", 50, "Lighter", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      {
+        sql: `INSERT OR IGNORE INTO products (slug, name, category_id, summary, description, additional_info, dev_status, availability, sort_order, published, product_format, net_quantity, strain_type, created_at, updated_at)
+              VALUES (?, ?, (SELECT id FROM categories WHERE slug = ?), '', '', '', 'planned', 'not_available', ?, 0, ?, ?, ?, ?, ?)`,
+        args: ["storage-tin", "Storage Tin", "accessories", 51, "Tin", "", "not_applicable", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+      },
+      // Starting content already stored by step 2 said "42". Step 2 itself now
+      // says 51 for new databases; these bring existing ones in line.
+      s(`UPDATE faqs SET
+           question = REPLACE(question, 'What are the 42 planned products?', 'What are the 51 planned products?'),
+           answer = REPLACE(answer, 'Forty-two is the size of the lineup', 'Fifty-one is the size of the lineup')
+         WHERE question = 'What are the 42 planned products?'`),
+      s(`UPDATE news_posts SET
+           excerpt = REPLACE(excerpt, 'Forty-two products are planned', 'Fifty-one products are planned'),
+           body = REPLACE(REPLACE(body, 'We have 42 products planned.', 'We have 51 products planned.'), 'manufacturing all 42, we are waiting', 'manufacturing all 51, we are waiting')
+         WHERE slug = 'big-things-are-in-the-works'`),
+      s(`UPDATE news_posts SET
+           excerpt = REPLACE(excerpt, 'a catalog ready for 42 planned products', 'a catalog ready for 51 planned products'),
+           body = REPLACE(body, 'See how the planned 42-product lineup will be presented.', 'See how the planned 51-product lineup will be presented.')
+         WHERE slug = 'a-new-home-for-retreats-canna-co'`),
+      s(`UPDATE announcements SET
+           message = REPLACE(message, '42 products are being planned', '51 products are being planned')
+         WHERE link_url = '/news/big-things-are-in-the-works'`),
+    ],
+  },
+  {
+    id: 9,
+    name: "two-step codes by email, text and Discord; sign in with Discord or Google",
+    statements: [
+      // Which extra ways each person may receive a sign-in code, and their verified mobile number.
+      s(`ALTER TABLE users ADD COLUMN email_2fa INTEGER NOT NULL DEFAULT 0`),
+      s(`ALTER TABLE users ADD COLUMN sms_2fa INTEGER NOT NULL DEFAULT 0`),
+      s(`ALTER TABLE users ADD COLUMN phone TEXT`),
+      s(`ALTER TABLE users ADD COLUMN discord_2fa INTEGER NOT NULL DEFAULT 0`),
+      // How the first step was done (password, discord, google), so the second
+      // step never accepts a code sent through the same outside account.
+      s(`ALTER TABLE login_challenges ADD COLUMN via TEXT NOT NULL DEFAULT 'password'`),
+      // Codes sent by email (only a keyed hash is kept) and records of codes
+      // sent by text (Twilio Verify holds those; code_hash is empty).
+      s(`CREATE TABLE login_codes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        purpose TEXT NOT NULL CHECK (purpose IN ('signin','enroll_email','enroll_sms','enroll_discord','confirm')),
+        channel TEXT NOT NULL CHECK (channel IN ('email','sms','discord')),
+        destination TEXT NOT NULL,
+        code_hash TEXT,
+        tries INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX login_codes_user ON login_codes(user_id, purpose, channel)`),
+      // Accounts at Discord or Google linked to a team account ('user') or a
+      // member account ('member'). One outside account links to one account here.
+      s(`CREATE TABLE oauth_identities (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        provider TEXT NOT NULL CHECK (provider IN ('discord','google')),
+        subject TEXT NOT NULL,
+        account_type TEXT NOT NULL CHECK (account_type IN ('user','member')),
+        account_id INTEGER NOT NULL,
+        email TEXT NOT NULL DEFAULT '',
+        display_name TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        last_used_at TEXT,
+        UNIQUE (provider, subject, account_type),
+        UNIQUE (provider, account_type, account_id)
+      )`),
+      s(`CREATE INDEX oauth_account ON oauth_identities(account_type, account_id)`),
+      // Removing an account removes its links (there is no single parent table to cascade from).
+      s(`CREATE TRIGGER oauth_user_gone AFTER DELETE ON users
+         BEGIN DELETE FROM oauth_identities WHERE account_type = 'user' AND account_id = OLD.id; END`),
+      s(`CREATE TRIGGER oauth_member_gone AFTER DELETE ON members
+         BEGIN DELETE FROM oauth_identities WHERE account_type = 'member' AND account_id = OLD.id; END`),
+    ],
+  },
 ];
 
 // ── Access ───────────────────────────────────────────────────────────────────

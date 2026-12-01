@@ -1,6 +1,6 @@
 // A product's picture, or a glowing stand-in when no picture has been
 // uploaded. The empty slot is meant to look deliberate: a tile lit in the
-// plot's own colour from the 42-slot grid, with its plot number. Never a
+// plot's own colour from the 51-slot grid, with its plot number. Never a
 // broken-image box and never a stand-in photo.
 
 import { plotHue } from "./FortyTwoGrid";
@@ -12,7 +12,7 @@ type ProductImageProps = {
   imageAlt: string;
   /** The product name, used as the text alternative when none was written. */
   name: string;
-  /** The product's plot number in the 42-slot grid, when it is known. */
+  /** The product's plot number in the 51-slot grid, when it is known. */
   plot?: number;
   /** Set on the main picture of a page so it loads first. */
   priority?: boolean;

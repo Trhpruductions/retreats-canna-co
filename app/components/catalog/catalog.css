@@ -1,4 +1,4 @@
-/* Shared catalog pieces: the 42-plot grid, the development-stage colours,
+/* Shared catalog pieces: the 51-plot grid, the development-stage colours,
    the stage legend, status chips and the empty image slot. Used by the
    homepage, the product catalog and the product page. */
 
@@ -31,7 +31,7 @@
   --status-step: 5;
 }
 
-/* ── The 42-slot grid ───────────────────────────────────────────────────── */
+/* ── The 51-slot grid ───────────────────────────────────────────────────── */
 
 .plots-frame {
   position: relative;
@@ -62,27 +62,38 @@
   color: var(--green);
 }
 
+/* One plot per planned product (51 = 3 x 17). A centred wrapping row keeps
+   any part-filled last row in the middle instead of hugging the left:
+   6 across on phones (8 rows + 3), 9 from 640px (5 rows + 6), and 17 from
+   1160px, which is exactly three full rows. */
 .plots {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: clamp(4px, 1.2cqi, 10px);
+  --cols: 6;
+  --gap: clamp(4px, 1.2cqi, 10px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-@container (min-width: 520px) {
+@container (min-width: 640px) {
   .plots {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    --cols: 9;
   }
 }
 
 @container (min-width: 1160px) {
   .plots {
-    grid-template-columns: repeat(14, minmax(0, 1fr));
+    --cols: 17;
   }
 }
 
 .plot {
   --plot-c: oklch(0.8 0.2 var(--h, 140));
   position: relative;
+  flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
   aspect-ratio: 1;
   min-width: 0;
   border-radius: clamp(8px, 1.8cqi, 14px);
@@ -147,7 +158,7 @@
 
 .js .plots.is-visible .plot::after {
   animation: plot-wave 6s ease-in-out infinite;
-  animation-delay: calc(var(--i) * 110ms + 900ms);
+  animation-delay: calc(var(--i) * (4500ms / var(--n, 42)) + 900ms);
 }
 
 @keyframes plot-wave {
@@ -196,13 +207,13 @@
 }
 
 /* The name is printed in the plot once a plot is wide enough to hold it. */
-@container (min-width: 640px) and (max-width: 1159.98px) {
+@container (min-width: 800px) and (max-width: 1159.98px) {
   .plot__name {
     display: -webkit-box;
   }
 }
 
-@container (min-width: 1260px) {
+@container (min-width: 1500px) {
   .plot__name {
     display: -webkit-box;
     -webkit-line-clamp: 2;

@@ -53,7 +53,7 @@ const sections: LegalSectionSpec[] = [
           including laws, approvals, partners and funding, and they may change or not happen at all.
         </p>
         <p>
-          Information about the 42 planned products is at the planning stage. Product types, categories and descriptions
+          Information about the 51 planned products is at the planning stage. Product types, categories and descriptions
           are not final and may change or be dropped.
         </p>
       </>

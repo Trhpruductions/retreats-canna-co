@@ -109,7 +109,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <p className="home-hero__lede">{c.heroLede}</p>
             <div className="home-hero__actions">
               <Link to="/products" className="btn btn--neon home-hero__primary" viewTransition>
-                See the 42 planned products
+                See the 51 planned products
                 <ArrowUpRight aria-hidden="true" />
               </Link>
               <Link to="/partnerships" className="link-arrow home-hero__secondary" viewTransition>

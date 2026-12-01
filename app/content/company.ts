@@ -4,7 +4,7 @@
 import { defineContent, longText, text } from "~/lib/content";
 
 export const companyContent = defineContent("company", "Company information", {
-  tagline: text("Brand line", "42 planned products. One vision. One growing family."),
+  tagline: text("Brand line", "51 planned products. One vision. One growing family."),
   shortDescription: longText(
     "Short description",
     "Retreats Canna Co. is a hemp and cannabis brand in development, built around community, wellness, creativity and a growing vision.",

@@ -23,9 +23,10 @@ type PageMetaInput = {
   jsonLd?: Record<string, unknown>[];
 };
 
-const DEFAULT_IMAGE = "/brand/share-card.png";
+// The version tag makes social sites fetch the card again after it changes (51 planned products, 2026-12-01).
+const DEFAULT_IMAGE = "/brand/share-card.png?v=51";
 const DEFAULT_IMAGE_ALT =
-  "The Retreats Cannabis Co. emblem beside the words Find Your Retreat: 42 planned products, one vision, one growing family";
+  "The Retreats Cannabis Co. emblem beside the words Find Your Retreat: 51 planned products, one vision, one growing family";
 
 export function siteUrlFrom(matches: PageMetaInput["matches"]): string {
   const root = matches.find((m) => m?.id === "root");

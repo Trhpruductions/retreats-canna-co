@@ -1,5 +1,5 @@
-// Homepage "42 planned products", the signature moment: a huge glowing 42
-// beside the living grid of 42 plots, with the stage legend underneath.
+// Homepage "51 planned products", the signature moment: a huge glowing 51
+// beside the living grid of 51 plots, with the stage legend underneath.
 
 import { Link } from "react-router";
 import { ArrowRight } from "lucide-react";

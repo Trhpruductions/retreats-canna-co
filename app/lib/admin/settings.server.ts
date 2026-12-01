@@ -6,7 +6,7 @@ import { assertCan, can, recordActivity, type AdminUser } from "~/lib/auth.serve
 import { readSettings, SOCIAL_SETTINGS } from "~/lib/data.server";
 import { all, first, nowIso, transaction, type Statement } from "~/lib/db.server";
 import { SITE } from "~/lib/site";
-import { DASHBOARD_PANELS, enabledPanels, type DashboardPanel } from "~/lib/admin/labels";
+import { DASHBOARD_PANELS, enabledPanels, INQUIRY_OPEN_STATUSES, type DashboardPanel } from "~/lib/admin/labels";
 import { DEV_STATUSES, type DevStatus } from "~/lib/types";
 
 const upsert = (key: string, value: string, now: string): Statement => ({
@@ -161,7 +161,7 @@ export async function getOverview(actor: AdminUser): Promise<Overview> {
       if (row.status === "spam") continue;
       inquiries.total += row.n;
       if (row.status === "new") inquiries.new = row.n;
-      if (row.status === "new" || row.status === "read" || row.status === "in_progress") inquiries.open += row.n;
+      if ((INQUIRY_OPEN_STATUSES as readonly string[]).includes(row.status)) inquiries.open += row.n;
     }
   }
 

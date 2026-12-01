@@ -1,4 +1,4 @@
-// The 42-slot grid: one plot for each of the 42 planned products, coloured
+// The 51-slot grid: one plot for each of the 51 planned products, coloured
 // along the emblem's spray (magenta, violet, cyan, green). A plot whose
 // product has been published fills with its colour, shows its name and links
 // to its page. The rest stay glowing numbers. Once in view, a slow wave of
@@ -14,7 +14,7 @@ import "./catalog.css";
 type FortyTwoGridProps = {
   /** Published products, in catalog order. They fill the plots from 01. */
   products: Pick<Product, "slug" | "name" | "devStatus">[];
-  /** How many plots to draw. Defaults to the 42 planned products. */
+  /** How many plots to draw. Defaults to the 51 planned products. */
   total?: number;
 };
 
@@ -40,7 +40,12 @@ export function FortyTwoGrid({ products, total = SITE.plannedProducts }: FortyTw
           <strong>{shown}</strong> of {count} shown in full
         </span>
       </p>
-      <ol className="plots" data-reveal="fade" aria-label={`The ${count} planned products, one plot each`}>
+      <ol
+        className="plots"
+        data-reveal="fade"
+        aria-label={`The ${count} planned products, one plot each`}
+        style={{ "--n": count } as React.CSSProperties}
+      >
         {Array.from({ length: count }, (_, index) => {
           const product = products[index];
           const style = { "--i": index, "--h": plotHue(index, count) } as React.CSSProperties;

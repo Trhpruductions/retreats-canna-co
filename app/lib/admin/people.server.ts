@@ -28,7 +28,7 @@ import { clearTwoStep } from "~/lib/twofactor.server";
 import { hashPassword, passwordProblem, verifyPassword } from "~/lib/security.server";
 
 type UserRow = Parameters<typeof toAdminUser>[0];
-const USER_COLUMNS = "id, email, name, role, disabled, created_at, last_login_at, must_change_password, totp_enabled";
+const USER_COLUMNS = "id, email, name, role, disabled, created_at, last_login_at, must_change_password, totp_enabled, email_2fa, sms_2fa, discord_2fa";
 
 /** Roles only an owner may manage or hand out. */
 const SENIOR_ROLES: readonly Role[] = ["owner", "admin"];
@@ -237,4 +237,17 @@ export async function updateOwnName(request: Request, actor: AdminUser, nameInpu
   await run("UPDATE users SET name = ?, updated_at = ? WHERE id = ?", name, nowIso(), actor.id);
   await recordActivity(request, actor, "updated", "user", String(actor.id), `${actor.email} changed their display name.`);
   return { ok: true, id: actor.id };
+}
+
+/**
+ * Confirms a person's own password before a sensitive change to their
+ * account (turning off a two-step method, new recovery codes). Limited, like
+ * every password check, so a borrowed session cannot be used to guess it.
+ */
+export async function confirmOwnPassword(actor: AdminUser, password: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const limit = await rateLimit("password-confirm", String(actor.id), 5, 15 * 60);
+  if (!limit.allowed) return { ok: false, message: `Too many attempts. Try again ${waitText(limit.retryAfterSeconds)}.` };
+  const row = await first<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", actor.id);
+  if (!row || !(await verifyPassword(password, row.password_hash))) return { ok: false, message: "That is not your password." };
+  return { ok: true };
 }

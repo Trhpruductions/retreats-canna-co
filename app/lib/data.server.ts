@@ -209,7 +209,7 @@ export async function getPublishedProduct(slug: string): Promise<Product | null>
   return row ? toProduct(row, authorized) : null;
 }
 
-/** The numbers behind "42 planned products": how many are published and at which stage. */
+/** The numbers behind "51 planned products": how many are published and at which stage. */
 export async function getCatalogSummary(): Promise<CatalogSummary> {
   const [categories, counts] = await Promise.all([
     listCategories(),

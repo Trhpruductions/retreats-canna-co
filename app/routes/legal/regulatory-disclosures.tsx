@@ -51,7 +51,7 @@ const sections: LegalSectionSpec[] = [
     content: (
       <>
         <p>
-          This website talks about 42 planned products, and about future cultivation, production and manufacturing. All of
+          This website talks about 51 planned products, and about future cultivation, production and manufacturing. All of
           these are plans. Whether, where and how any of them happen depends on the laws that apply and on the company
           obtaining any licences and approvals those laws require.
         </p>

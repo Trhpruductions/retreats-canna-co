@@ -67,7 +67,7 @@ const sections: LegalSectionSpec[] = [
       <>
         <p>
           {SITE.name} is a hemp and cannabis brand in development. This website shares information about the company, its
-          plans and its 42 planned products, and lets businesses and individuals contact us.
+          plans and its 51 planned products, and lets businesses and individuals contact us.
         </p>
         <p>It is not a store. In particular:</p>
         <ul>

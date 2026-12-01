@@ -31,7 +31,7 @@ import "~/styles/pages/products.css";
 export async function loader({ params, request }: Route.LoaderArgs) {
   const [product, all, member] = await Promise.all([getPublishedProduct(params.slug), listPublishedProducts(), getMember(request)]);
   if (!product) throw data(null, { status: 404 });
-  // The plot this product fills on the catalog's 42-plot grid (catalog order, from 01).
+  // The plot this product fills on the catalog's 51-plot grid (catalog order, from 01).
   const plot = all.findIndex((p) => p.slug === product.slug) + 1;
   const saved = member ? (await savedProductSlugs(member.id)).includes(product.slug) : false;
   return { product, plot, planned: Math.max(SITE.plannedProducts, all.length), saved };
@@ -193,7 +193,7 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
                         {String(plot).padStart(2, "0")} of {planned}
                       </span>
                       <Link to="/products" className="product-facts__note co-inline-link" viewTransition>
-                        See it on the 42-slot grid
+                        See it on the 51-slot grid
                       </Link>
                     </dd>
                   </div>

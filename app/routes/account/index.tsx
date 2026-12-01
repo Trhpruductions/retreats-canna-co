@@ -5,6 +5,7 @@ import { data, Form, Link, redirect, useNavigation, useSearchParams } from "reac
 import type { Route } from "./+types/index";
 import { AccountShell, CheckField, Field, Status } from "~/components/account/AccountUI";
 import { all } from "~/lib/db.server";
+import { availableProviders, isProvider, linkedFor, oauthErrorMessage, unlinkIdentity } from "~/lib/oauth.server";
 import {
   changeMemberPassword,
   deleteOwnAccount,
@@ -26,7 +27,15 @@ export async function loader({ request }: Route.LoaderArgs) {
         ...slugs,
       )
     : [];
-  return { member, saved, minLength: PASSWORD_MIN_LENGTH };
+  const linked = await linkedFor("member", member.id);
+  return {
+    member,
+    saved,
+    minLength: PASSWORD_MIN_LENGTH,
+    linked: linked.map((l) => ({ provider: l.provider, name: l.displayName || l.email })),
+    providers: availableProviders(),
+    oauthError: oauthErrorMessage(new URL(request.url).searchParams.get("oauth")),
+  };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -44,6 +53,12 @@ export async function action({ request }: Route.ActionArgs) {
     const result = await changeMemberPassword(request, member, { current: text("current"), next: text("next"), confirm: text("confirm") });
     if (!result.ok) return data({ errors: result.errors }, { status: 400 });
     return redirect("/account?password=1", { headers: { "Set-Cookie": result.cookie } });
+  }
+  if (intent === "unlink") {
+    const provider = text("provider");
+    if (!isProvider(provider)) return data({ errors: { form: "Unknown account." } as Record<string, string> }, { status: 400 });
+    await unlinkIdentity(provider, "member", member.id);
+    return redirect("/account?saved=1");
   }
   if (intent === "everywhere") {
     await endAllMemberSessions(member.id);
@@ -63,7 +78,7 @@ export function meta() {
 }
 
 export default function AccountHome({ loaderData, actionData }: Route.ComponentProps) {
-  const { member, saved, minLength } = loaderData;
+  const { member, saved, minLength, linked, providers, oauthError } = loaderData;
   const [params] = useSearchParams();
   const busy = useNavigation().state === "submitting";
   const errors = actionData?.errors;
@@ -75,6 +90,8 @@ export default function AccountHome({ loaderData, actionData }: Route.ComponentP
       ) : null}
       {params.get("saved") === "1" ? <Status kind="ok">Saved.</Status> : null}
       {errors?.form ? <Status kind="error">{errors.form}</Status> : null}
+      {oauthError ? <Status kind="error">{oauthError}</Status> : null}
+      {params.get("linked") ? <Status kind="ok">Linked. You can now sign in with it.</Status> : null}
 
       <section className="acct__section" aria-labelledby="acct-profile">
         <h2 id="acct-profile">Profile</h2>
@@ -106,6 +123,32 @@ export default function AccountHome({ loaderData, actionData }: Route.ComponentP
             <Link to="/products">See the planned products</Link>.
           </p>
         )}
+      </section>
+
+      <section className="acct__section" aria-labelledby="acct-social">
+        <h2 id="acct-social">Sign in with</h2>
+        <p className="acct__muted">Link Discord or Google to sign in with one tap. You can unlink any time.</p>
+        {(["discord", "google"] as const).map((p) => {
+          const link = linked.find((l) => l.provider === p);
+          const label = p === "discord" ? "Discord" : "Google";
+          return (
+            <div key={p} className="acct__row">
+              {link ? (
+                <Form method="post">
+                  <input type="hidden" name="intent" value="unlink" />
+                  <input type="hidden" name="provider" value={p} />
+                  <span className="acct__muted">{label}: linked to {link.name}. </span>
+                  <button type="submit" className="btn btn--glass" disabled={busy}>Unlink {label}</button>
+                </Form>
+              ) : providers.includes(p) ? (
+                <a className="btn btn--glass" href={`/auth/${p}/start?for=link-member&next=%2Faccount`} rel="nofollow">Link my {label} account</a>
+              ) : (
+                <span className="acct__muted">{label} sign-in is not available yet.</span>
+              )}
+            </div>
+          );
+        })}
+        <p className="acct__muted">Signed up with Discord or Google and want a password too? Use <Link to="/account/forgot">Forgot your password</Link> to set one.</p>
       </section>
 
       <section className="acct__section" aria-labelledby="acct-password">

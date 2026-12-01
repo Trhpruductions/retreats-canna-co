@@ -1,5 +1,5 @@
 /* The product catalog (/products) and one product (/products/<slug>).
-   Lead colours: neon green and cyan. Phone first. The 42-slot grid, stage
+   Lead colours: neon green and cyan. Phone first. The 51-slot grid, stage
    legend, chips and image slot are styled in components/catalog/catalog.css. */
 
 /* Emphasis on these pages: a green-to-cyan glow instead of the full spray. */
@@ -190,7 +190,7 @@
   }
 }
 
-/* ── The 42-slot grid ──────────────────────────────────────────────────── */
+/* ── The 51-slot grid ──────────────────────────────────────────────────── */
 
 .catalog-plan,
 .catalog-lineup {
@@ -585,7 +585,7 @@
   transform: translateX(3px);
 }
 
-/* Nothing published (or nothing in this category): a glowing 42 and an invitation. */
+/* Nothing published (or nothing in this category): a glowing 51 and an invitation. */
 .catalog-empty {
   display: grid;
   gap: 1.5rem;

@@ -65,6 +65,7 @@ const CLAIM_PATTERNS: [RegExp, string][] = [
   [/\b(cure[sd]?|treat(s|ed|ment)?|heal(s|ed|ing)?|diagnos\w*|prevent(s|ed)?\s+(disease|illness))\b/i, "medical treatment wording"],
   [/\b(pain|anxiety|depression|insomnia|inflammation|arthritis|cancer|seizure\w*|ptsd)\b/i, "a medical condition"],
   [/\b(relie(f|ve[sd]?)|therapeutic|medicinal|medical[- ]grade|doctor[- ]recommended|clinically)\b/i, "a health benefit claim"],
+  [/\b(sleep|focus|calm(ing)?|relax(ing|ation)?|recovery|energi[sz]ing|mood|stress)\b/i, "a function or wellness claim"],
   [/\b(fda[- ]approved|lab[- ]tested|certified|licensed|approved by)\b/i, "an approval or certification claim"],
   [/\b(buy now|order now|for sale|in stock|add to cart|free shipping|\$\s?\d)/i, "sales wording or a price"],
   [/\b\d+(\.\d+)?\s?(mg|%)\s?(thc|cbd|thca|delta)/i, "a potency figure"],

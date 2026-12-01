@@ -176,7 +176,7 @@ const FILES = [
 
 /** The palette, sampled from the emblem. `ink` is the text colour that reads on the swatch. */
 const COLOURS = [
-  { name: "Neon green", hex: "#00e676", fill: "var(--green)", ink: "dark", role: "The main action, and the number 42." },
+  { name: "Neon green", hex: "#00e676", fill: "var(--green)", ink: "dark", role: "The main action, and the number 51." },
   { name: "Magenta", hex: "#ff2d95", fill: "var(--magenta)", ink: "dark", role: "Spray colour: glows and colour tiles." },
   { name: "Violet", hex: "#7c3aed", fill: "var(--violet)", ink: "light", role: "Spray colour: glows and colour tiles." },
   { name: "Cyan", hex: "#00bbff", fill: "var(--cyan)", ink: "dark", role: "Spray colour: glows and colour tiles." },
@@ -189,7 +189,7 @@ const COLOURS = [
 const TYPEFACES = [
   { name: "Bricolage Grotesque", role: "Display: headlines and big numbers", cls: "display", sample: "Find your retreat." },
   { name: "Geist", role: "Body text", cls: "body", sample: "Retreats Fam. Tree Fam. One community." },
-  { name: "Geist Mono", role: "Data: counts, dates, statuses", cls: "mono", sample: "42 planned products" },
+  { name: "Geist Mono", role: "Data: counts, dates, statuses", cls: "mono", sample: "51 planned products" },
   { name: "Permanent Marker", role: "A brush signature, once per page", cls: "brush", sample: "Find your retreat." },
 ];
 

@@ -87,7 +87,7 @@ describe("claim wording reminders", () => {
     expect(complianceWarnings("100mg THC per pack")).toHaveLength(1);
   });
   it("stays quiet on ordinary brand copy", () => {
-    expect(complianceWarnings("Find your retreat. 42 planned products. One vision.")).toEqual([]);
+    expect(complianceWarnings("Find your retreat. 51 planned products. One vision.")).toEqual([]);
   });
 });
 

@@ -5,7 +5,7 @@
 // Rules this content follows (and that anything added later should follow):
 //   • The company is in development. Nothing here says it operates, holds
 //     approvals, or sells anything.
-//   • No product names, strengths, prices or health claims. The 42 planned
+//   • No product names, strengths, prices or health claims. The 51 planned
 //     products are added by the owner once they are final.
 //   • Product categories come from the company's own planning handbook.
 
@@ -36,8 +36,8 @@ const faqs: [question: string, answer: string][] = [
     "No. This website does not sell anything. Each planned product is shown as planned or in development until every requirement to offer it has been met.",
   ],
   [
-    "What are the 42 planned products?",
-    "Forty-two is the size of the lineup we are planning. Individual products are added to the catalog as their details are finalized and cleared for publication.",
+    "What are the 51 planned products?",
+    "Fifty-one is the size of the lineup we are planning. Individual products are added to the catalog as their details are finalized and cleared for publication.",
   ],
   [
     "Where will Retreats Canna Co. operate?",
@@ -81,10 +81,10 @@ const posts: SeedPost[] = [
     category: "business",
     status: "published",
     excerpt:
-      "We are getting plans together for Retreats Canna Co. Forty-two products are planned, and we are waiting on pending Texas legislation before deciding where they would be made.",
+      "We are getting plans together for Retreats Canna Co. Fifty-one products are planned, and we are waiting on pending Texas legislation before deciding where they would be made.",
     body: [
       "We are getting plans together for Retreats Canna Co., a brand for the 420 community built on the same foundation as everything Retreats does: community first.",
-      "We have 42 products planned. Before we make a full decision on where we would be making, producing and manufacturing all 42, we are waiting to see what happens with pending Texas legislation. The outcome will shape where and how we set up operations, so we are not going to guess ahead of it.",
+      "We have 51 products planned. Before we make a full decision on where we would be making, producing and manufacturing all 51, we are waiting to see what happens with pending Texas legislation. The outcome will shape where and how we set up operations, so we are not going to guess ahead of it.",
       "## What happens in the meantime",
       "- We keep developing the brand and the planned lineup.",
       "- We invite manufacturers, suppliers, laboratories and other industry professionals who may want to work with us to get in touch.",
@@ -98,12 +98,12 @@ const posts: SeedPost[] = [
     category: "website",
     status: "published",
     excerpt:
-      "Our website has been rebuilt from the ground up: a clearer picture of the vision, a catalog ready for 42 planned products, and direct lines for partners.",
+      "Our website has been rebuilt from the ground up: a clearer picture of the vision, a catalog ready for 51 planned products, and direct lines for partners.",
     body: [
       "This website is the official online home of Retreats Canna Co. We rebuilt it to say plainly who we are, what we are building and how to reach us.",
       "## What you can do here",
       "- Read about our vision and where the company stands today.",
-      "- See how the planned 42-product lineup will be presented. Every entry is labeled with its development stage.",
+      "- See how the planned 51-product lineup will be presented. Every entry is labeled with its development stage.",
       "- Send a manufacturer, supplier, investor or general inquiry straight to our team.",
       "- Follow company announcements and development updates on this page.",
       "Nothing is for sale here. As plans become real, this is where you will hear it first.",
@@ -194,7 +194,7 @@ export const SEED_STATEMENTS: Statement[] = [
     sql: "INSERT INTO announcements (title, message, link_url, link_label, active, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)",
     args: [
       "In the works",
-      "42 products are being planned while we watch pending Texas legislation.",
+      "51 products are being planned while we watch pending Texas legislation.",
       "/news/big-things-are-in-the-works",
       "Read the update",
       SEEDED_AT,

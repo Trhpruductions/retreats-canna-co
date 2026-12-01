@@ -12,6 +12,7 @@ import {
   confirmEnrolment,
   currentStep,
   failChallenge,
+  isAccountPath,
   readChallenge,
   twoStepRequired,
   verifySecondStep,
@@ -47,6 +48,15 @@ describe("codes", () => {
     const secret = base32Encode(new TextEncoder().encode("12345678901234567890"));
     expect(secret).toBe("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
     expect(await codeForStep(secret, 1)).toBe("287082");
+  });
+
+  it("lets the account page through, including its in-app data requests", () => {
+    expect(isAccountPath("/admin/account")).toBe(true);
+    expect(isAccountPath("/admin/account.data")).toBe(true);
+    expect(isAccountPath("/admin/account/")).toBe(true);
+    expect(isAccountPath("/admin")).toBe(false);
+    expect(isAccountPath("/admin/users.data")).toBe(false);
+    expect(isAccountPath("/admin/accounts")).toBe(false);
   });
 
   it("is required for owners and admins only", () => {

@@ -98,7 +98,7 @@ export function isStrainType(value: unknown): value is StrainType {
 }
 
 export type CatalogSummary = {
-  /** How many products the company is planning in total (42). */
+  /** How many products the company is planning in total (51). */
   planned: number;
   /** How many have a published entry in the catalog so far. */
   published: number;

@@ -16,7 +16,61 @@ export type OutgoingEmail = { to: string; subject: string; text: string; html: s
 
 export type SendOutcome = { sent: true } | { sent: false; code: string };
 
+type SmtpConfig = { host: string; port: number; user: string; pass: string; from: string };
+
+/**
+ * The owner's own mailbox (for example Gmail with an app password), used when
+ * these Cloudflare secrets are set: SMTP_USER and SMTP_PASS, and optionally
+ * SMTP_HOST (default smtp.gmail.com), SMTP_PORT (default 465) and SMTP_FROM
+ * (default SMTP_USER). Mail then goes out from that address to anyone,
+ * without Cloudflare's paid plan. Gmail allows about 500 messages a day.
+ */
+function smtpConfig(): SmtpConfig | null {
+  const vars = env as unknown as Record<string, unknown>;
+  const user = typeof vars.SMTP_USER === "string" ? vars.SMTP_USER.trim() : "";
+  const pass = typeof vars.SMTP_PASS === "string" ? vars.SMTP_PASS.replace(/\s+/g, "") : "";
+  if (!user || !pass) return null;
+  const host = typeof vars.SMTP_HOST === "string" && vars.SMTP_HOST.trim() ? vars.SMTP_HOST.trim() : "smtp.gmail.com";
+  const port = Number(vars.SMTP_PORT) || 465;
+  const from = typeof vars.SMTP_FROM === "string" && vars.SMTP_FROM.trim() ? vars.SMTP_FROM.trim() : user;
+  return { host, port, user, pass, from };
+}
+
+export const emailDeliveryMode = (): "own-mailbox" | "cloudflare" => (smtpConfig() ? "own-mailbox" : "cloudflare");
+
+async function sendWithSmtp(config: SmtpConfig, message: OutgoingEmail): Promise<SendOutcome> {
+  try {
+    // Loaded only when used: it needs the Workers sockets API.
+    const { WorkerMailer } = await import("worker-mailer");
+    await WorkerMailer.send(
+      {
+        host: config.host,
+        port: config.port,
+        secure: config.port === 465,
+        startTls: config.port !== 465,
+        credentials: { username: config.user, password: config.pass },
+        authType: ["plain", "login"],
+        socketTimeoutMs: 15_000,
+        responseTimeoutMs: 15_000,
+      },
+      {
+        from: { name: SITE.name, email: config.from },
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+      },
+    );
+    return { sent: true };
+  } catch (error) {
+    console.error("email not sent (own mailbox)", (error as Error).message);
+    return { sent: false, code: "E_SMTP" };
+  }
+}
+
 export async function sendEmail(message: OutgoingEmail): Promise<SendOutcome> {
+  const smtp = smtpConfig();
+  if (smtp) return sendWithSmtp(smtp, message);
   const binding = (env as unknown as { EMAIL?: SendEmail }).EMAIL;
   if (!binding) return { sent: false, code: "E_NO_BINDING" };
   try {
@@ -117,6 +171,24 @@ export function passwordChangedMessage(to: string, resetUrl: string): OutgoingEm
       "Your password was changed",
       ["The password for your account was just changed, and you were signed out on other devices."],
       { label: "This wasn't me — reset it", url: resetUrl },
+    ),
+  };
+}
+
+export function twoStepCodeMessage(to: string, name: string, code: string, signingIn: boolean): OutgoingEmail {
+  return {
+    to,
+    subject: signingIn ? `${code} is your ${SITE.name} sign-in code` : `${code} is your ${SITE.name} verification code`,
+    ...layout(
+      signingIn ? "Your sign-in code" : "Confirm email codes for two-step sign-in",
+      [
+        `Hi ${name}, your code is ${code}.`,
+        "It works once, for the next 10 minutes. Nobody from the company will ever ask you for it.",
+      ],
+      undefined,
+      signingIn
+        ? "If you did not just try to sign in, someone may know your password: change it under My account."
+        : "If you did not ask for this, you can ignore this email.",
     ),
   };
 }

@@ -17,7 +17,7 @@ export const aboutContent = defineContent("about", "About page", {
   whoTitle: text("Headline", "Early, and honest about it.", { group: "Who we are" }),
   whoBody: longText(
     "Paragraphs",
-    "Retreats Canna Co. is a hemp and cannabis brand in development, shaped around community, wellness, creativity and a long-term vision.\n\nToday it is an identity, a plan and 42 planned products. No facilities, no licenses, nothing for sale.",
+    "Retreats Canna Co. is a hemp and cannabis brand in development, shaped around community, wellness, creativity and a long-term vision.\n\nToday it is an identity, a plan and 51 planned products. No facilities, no licenses, nothing for sale.",
     { group: "Who we are" },
   ),
 
@@ -53,7 +53,7 @@ export const aboutContent = defineContent("about", "About page", {
   visionTitle: text("Headline", "Where this is meant to lead.", { group: "Our vision" }),
   visionBody: longText(
     "Paragraphs",
-    "A brand that earns its place: products developed with care, a business run responsibly, and a community that grows with it.\n\nNone of the 42 is final, and none will be offered until the company is properly authorized to offer it.",
+    "A brand that earns its place: products developed with care, a business run responsibly, and a community that grows with it.\n\nNone of the 51 is final, and none will be offered until the company is properly authorized to offer it.",
     { group: "Our vision" },
   ),
 

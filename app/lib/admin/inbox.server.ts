@@ -5,6 +5,7 @@
 import { tooLong, type FormErrors, type SaveResult } from "~/lib/admin/forms";
 import { assertCan, recordActivity, type AdminUser } from "~/lib/auth.server";
 import { all, first, nowIso, run } from "~/lib/db.server";
+import { deleteAttachmentsOf } from "~/lib/admin/records.server";
 import { INQUIRY_FORMS, INQUIRY_KINDS, type InquiryKind } from "~/lib/inquiries";
 
 import { INQUIRY_STATUS_LABELS, INQUIRY_STATUSES, type InquiryStatus } from "~/lib/admin/labels";
@@ -22,6 +23,8 @@ export type Inquiry = {
   details: Record<string, string>;
   status: InquiryStatus;
   notes: string;
+  assignedTo: number | null;
+  assigneeName: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -35,9 +38,14 @@ type InquiryRow = {
   details: string;
   status: InquiryStatus;
   notes: string;
+  assigned_to?: number | null;
+  assignee_name?: string | null;
   created_at: string;
   updated_at: string;
 };
+
+const COLUMNS = `i.id, i.kind, i.name, i.email, i.company, i.details, i.status, i.notes, i.assigned_to, u.name AS assignee_name, i.created_at, i.updated_at`;
+const FROM = "FROM inquiries i LEFT JOIN users u ON u.id = i.assigned_to";
 
 function toInquiry(row: InquiryRow): Inquiry {
   let details: Record<string, string> = {};
@@ -60,12 +68,14 @@ function toInquiry(row: InquiryRow): Inquiry {
     details,
     status: row.status,
     notes: row.notes,
+    assignedTo: row.assigned_to ?? null,
+    assigneeName: row.assignee_name ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }
 
-export type InboxFilter = { kind?: string; status?: string; q?: string; page?: number };
+export type InboxFilter = { kind?: string; status?: string; q?: string; page?: number; mine?: boolean; userId?: number };
 
 export type Inbox = {
   inquiries: Inquiry[];
@@ -84,38 +94,41 @@ export async function listInquiries(actor: AdminUser, filter: InboxFilter = {}):
   const where: string[] = [];
   const args: unknown[] = [];
   if (filter.kind && (INQUIRY_KINDS as readonly string[]).includes(filter.kind)) {
-    where.push("kind = ?");
+    where.push("i.kind = ?");
     args.push(filter.kind);
   }
   if (filter.status && (INQUIRY_STATUSES as readonly string[]).includes(filter.status)) {
-    where.push("status = ?");
+    where.push("i.status = ?");
     args.push(filter.status);
   } else if (filter.status !== "all") {
-    // By default spam is kept out of sight.
-    where.push("status != 'spam'");
+    // By default spam and archived inquiries are kept out of sight.
+    where.push("i.status NOT IN ('spam','archived')");
+  }
+  if (filter.mine && filter.userId) {
+    where.push("i.assigned_to = ?");
+    args.push(filter.userId);
   }
   if (filter.q) {
     const like = `%${filter.q.replace(/[%_]/g, "")}%`;
-    where.push("(name LIKE ? OR email LIKE ? OR company LIKE ? OR details LIKE ?)");
+    where.push("(i.name LIKE ? OR i.email LIKE ? OR i.company LIKE ? OR i.details LIKE ?)");
     args.push(like, like, like, like);
   }
   const clause = where.length ? `WHERE ${where.join(" AND ")}` : "";
 
-  const totalRow = await first<{ n: number }>(`SELECT COUNT(*) AS n FROM inquiries ${clause}`, ...args);
+  const totalRow = await first<{ n: number }>(`SELECT COUNT(*) AS n FROM inquiries i ${clause}`, ...args);
   const total = totalRow?.n ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(pageCount, Math.max(1, Math.floor(filter.page ?? 1)));
 
   const [rows, statusRows, kindRows] = await Promise.all([
     all<InquiryRow>(
-      `SELECT id, kind, name, email, company, details, status, notes, created_at, updated_at
-       FROM inquiries ${clause} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
+      `SELECT ${COLUMNS} ${FROM} ${clause} ORDER BY i.created_at DESC, i.id DESC LIMIT ? OFFSET ?`,
       ...args,
       PAGE_SIZE,
       (page - 1) * PAGE_SIZE,
     ),
     all<{ status: InquiryStatus; n: number }>("SELECT status, COUNT(*) AS n FROM inquiries GROUP BY status"),
-    all<{ kind: InquiryKind; n: number }>("SELECT kind, COUNT(*) AS n FROM inquiries WHERE status != 'spam' GROUP BY kind"),
+    all<{ kind: InquiryKind; n: number }>("SELECT kind, COUNT(*) AS n FROM inquiries WHERE status NOT IN ('spam','archived') GROUP BY kind"),
   ]);
 
   const byStatus = Object.fromEntries(INQUIRY_STATUSES.map((status) => [status, 0])) as Record<InquiryStatus, number>;
@@ -128,10 +141,7 @@ export async function listInquiries(actor: AdminUser, filter: InboxFilter = {}):
 
 export async function getInquiry(actor: AdminUser, id: number): Promise<Inquiry | null> {
   assertCan(actor, "inquiries.read");
-  const row = await first<InquiryRow>(
-    "SELECT id, kind, name, email, company, details, status, notes, created_at, updated_at FROM inquiries WHERE id = ?",
-    id,
-  );
+  const row = await first<InquiryRow>(`SELECT ${COLUMNS} ${FROM} WHERE i.id = ?`, id);
   return row ? toInquiry(row) : null;
 }
 
@@ -139,7 +149,7 @@ export async function getInquiry(actor: AdminUser, id: number): Promise<Inquiry 
 /** Opening a new inquiry marks it read. The first time is recorded, so it is clear who saw it. */
 export async function markInquiryRead(request: Request, actor: AdminUser, id: number): Promise<void> {
   assertCan(actor, "inquiries.read");
-  const result = await run("UPDATE inquiries SET status = 'read', updated_at = ? WHERE id = ? AND status = 'new'", nowIso(), id);
+  const result = await run("UPDATE inquiries SET status = 'reviewed', updated_at = ? WHERE id = ? AND status = 'new'", nowIso(), id);
   if (result.changes) await recordActivity(request, actor, "read", "inquiry", String(id), `${actor.name} opened a new inquiry.`);
 }
 
@@ -147,31 +157,44 @@ export async function updateInquiry(
   request: Request,
   actor: AdminUser,
   id: number,
-  input: { status: string; notes: string },
+  input: { status: string; notes: string; assignedTo?: string },
 ): Promise<SaveResult> {
   assertCan(actor, "inquiries.write");
   const errors: FormErrors = {};
   if (!(INQUIRY_STATUSES as readonly string[]).includes(input.status)) errors.status = "Choose a status.";
-  tooLong(errors, "notes", "Notes", input.notes, 4000);
+  tooLong(errors, "notes", "Summary", input.notes, 4000);
+  let assignedTo: number | null = null;
+  if (input.assignedTo) {
+    const person = await first<{ id: number }>("SELECT id FROM users WHERE id = ? AND disabled = 0", Number(input.assignedTo));
+    if (!person) errors.assignedTo = "Choose someone on the team.";
+    else assignedTo = person.id;
+  }
   if (Object.keys(errors).length) return { ok: false, errors };
 
-  const result = await run(
-    "UPDATE inquiries SET status = ?, notes = ?, updated_at = ? WHERE id = ?",
+  const before = await first<{ status: InquiryStatus; assigned_to: number | null }>("SELECT status, assigned_to FROM inquiries WHERE id = ?", id);
+  if (!before) return { ok: false, errors: { form: "This inquiry no longer exists." } };
+  await run(
+    "UPDATE inquiries SET status = ?, notes = ?, assigned_to = ?, updated_at = ? WHERE id = ?",
     input.status,
     input.notes,
+    assignedTo,
     nowIso(),
     id,
   );
-  if (!result.changes) return { ok: false, errors: { form: "This inquiry no longer exists." } };
-  await recordActivity(
-    request,
-    actor,
-    "updated",
-    "inquiry",
-    String(id),
-    `Set inquiry #${id} to “${INQUIRY_STATUS_LABELS[input.status as InquiryStatus]}”.`,
-  );
+  const changes = [
+    before.status !== input.status ? `status “${INQUIRY_STATUS_LABELS[input.status as InquiryStatus]}”` : null,
+    before.assigned_to !== assignedTo ? (assignedTo ? "assigned" : "unassigned") : null,
+  ].filter(Boolean);
+  await recordActivity(request, actor, "updated", "inquiry", String(id), `Updated inquiry #${id}${changes.length ? `: ${changes.join(", ")}` : ""}.`);
   return { ok: true, id };
+}
+
+/** Puts an inquiry back to "New" so it shows as unread again. */
+export async function markInquiryUnread(request: Request, actor: AdminUser, id: number): Promise<boolean> {
+  assertCan(actor, "inquiries.write");
+  const result = await run("UPDATE inquiries SET status = 'new', updated_at = ? WHERE id = ?", nowIso(), id);
+  if (result.changes) await recordActivity(request, actor, "updated", "inquiry", String(id), `Marked inquiry #${id} unread.`);
+  return Boolean(result.changes);
 }
 
 /** Permanently removes an inquiry and the contact details in it. */
@@ -179,6 +202,9 @@ export async function deleteInquiry(request: Request, actor: AdminUser, id: numb
   assertCan(actor, "inquiries.write");
   const result = await run("DELETE FROM inquiries WHERE id = ?", id);
   if (!result.changes) return false;
+  // Its files and notes go with it; tasks stay but lose the link.
+  await deleteAttachmentsOf("inquiry", id);
+  await run("UPDATE tasks SET related_type = NULL, related_id = NULL WHERE related_type = 'inquiry' AND related_id = ?", id);
   await recordActivity(request, actor, "deleted", "inquiry", String(id), `Permanently deleted inquiry #${id}.`);
   return true;
 }

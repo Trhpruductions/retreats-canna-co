@@ -16,11 +16,11 @@ export const ROLE_LABELS: Record<Role, string> = {
 };
 
 export const ROLE_NOTES: Record<Role, string> = {
-  owner: "Everything, including other owners and the compliance switches.",
-  admin: "Everything except managing owners and the compliance switches.",
-  editor: "Products, news, announcements, FAQs, page text and media. No inquiries, no users.",
-  relations: "Reads and manages business inquiries. Can view content but not change it.",
-  viewer: "Can look at products, news and page text. Cannot change anything or see inquiries.",
+  owner: "Everything, including other owners, restricted documents and the compliance switches.",
+  admin: "Everything except managing owners, restricted documents and the compliance switches.",
+  editor: "Products, news, announcements, FAQs, page text, media and tasks. Reads the journal. No inquiries, no users.",
+  relations: "Business inquiries, contacts, vendors and tasks. Reads content and the journal.",
+  viewer: "Can look at products, news, page text, tasks and the journal. Cannot change anything.",
 };
 
 export type Capability =
@@ -33,7 +33,16 @@ export type Capability =
   | "settings.manage" // contact details, social links, dashboard layout
   | "compliance.manage" // the "legal pages reviewed" and "sales authorized" switches
   | "activity.read" // the activity log
-  | "export"; // download backups
+  | "export" // download backups
+  | "tasks.read" // see company tasks
+  | "tasks.write" // create, change and complete tasks
+  | "journal.read" // read the company journal (entries marked "owners only" excepted)
+  | "journal.write" // write and archive journal entries
+  | "documents.read" // see and download company documents
+  | "documents.write" // upload, change and archive documents
+  | "documents.restricted" // documents marked restricted, and "owners only" journal entries
+  | "contacts.read" // the private contact book and vendors
+  | "contacts.write"; // add and change contacts and vendors
 
 export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
   owner: [
@@ -47,6 +56,15 @@ export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "compliance.manage",
     "activity.read",
     "export",
+    "tasks.read",
+    "tasks.write",
+    "journal.read",
+    "journal.write",
+    "documents.read",
+    "documents.write",
+    "documents.restricted",
+    "contacts.read",
+    "contacts.write",
   ],
   admin: [
     "content.read",
@@ -58,10 +76,18 @@ export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "settings.manage",
     "activity.read",
     "export",
+    "tasks.read",
+    "tasks.write",
+    "journal.read",
+    "journal.write",
+    "documents.read",
+    "documents.write",
+    "contacts.read",
+    "contacts.write",
   ],
-  editor: ["content.read", "content.write"],
-  relations: ["content.read", "inquiries.read", "inquiries.write"],
-  viewer: ["content.read"],
+  editor: ["content.read", "content.write", "tasks.read", "tasks.write", "journal.read"],
+  relations: ["content.read", "inquiries.read", "inquiries.write", "tasks.read", "tasks.write", "journal.read", "contacts.read", "contacts.write"],
+  viewer: ["content.read", "tasks.read", "journal.read"],
 };
 
 export function can(user: { role: Role; disabled: boolean }, capability: Capability): boolean {
@@ -70,16 +96,31 @@ export function can(user: { role: Role; disabled: boolean }, capability: Capabil
 
 // ── Inbox ────────────────────────────────────────────────────────────────────
 
-export const INQUIRY_STATUSES = ["new", "read", "in_progress", "closed", "spam"] as const;
+export const INQUIRY_STATUSES = [
+  "new",
+  "reviewed",
+  "contact_required",
+  "in_progress",
+  "awaiting_response",
+  "completed",
+  "archived",
+  "spam",
+] as const;
 export type InquiryStatus = (typeof INQUIRY_STATUSES)[number];
 
 export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
   new: "New",
-  read: "Read",
+  reviewed: "Reviewed",
+  contact_required: "Contact required",
   in_progress: "In progress",
-  closed: "Closed",
+  awaiting_response: "Awaiting response",
+  completed: "Completed",
+  archived: "Archived",
   spam: "Spam",
 };
+
+/** Statuses that still need someone to act. */
+export const INQUIRY_OPEN_STATUSES: readonly InquiryStatus[] = ["new", "reviewed", "contact_required", "in_progress", "awaiting_response"];
 
 // ── Media ────────────────────────────────────────────────────────────────────
 
@@ -101,7 +142,7 @@ export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 export const DASHBOARD_PANELS = [
   { key: "inquiries", label: "New inquiries", needs: "inquiries.read" },
-  { key: "catalog", label: "Catalog progress toward 42", needs: "content.read" },
+  { key: "catalog", label: "Catalog progress toward 51", needs: "content.read" },
   { key: "news", label: "Recent news", needs: "content.read" },
   { key: "checklist", label: "Launch checklist", needs: "content.read" },
   { key: "activity", label: "Recent activity", needs: "activity.read" },
