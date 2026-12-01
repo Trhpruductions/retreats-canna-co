@@ -917,6 +917,93 @@ const MIGRATIONS: Migration[] = [
       s(`CREATE INDEX auth_events_created ON auth_events(created_at)`),
     ],
   },
+  {
+    id: 12,
+    name: "finance: expenses, startup budget, capital contributions",
+    statements: [
+      s(`CREATE TABLE budget_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'other',
+        vendor_id INTEGER REFERENCES vendors(id) ON DELETE SET NULL,
+        vendor_name TEXT NOT NULL DEFAULT '',
+        planned_cents INTEGER NOT NULL DEFAULT 0 CHECK (planned_cents >= 0),
+        stage TEXT NOT NULL DEFAULT 'estimated' CHECK (stage IN ('estimated','quoted','approved','purchased','paid','cancelled')),
+        priority TEXT NOT NULL DEFAULT 'normal' CHECK (priority IN ('low','normal','high','critical')),
+        verified INTEGER NOT NULL DEFAULT 0,
+        source TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`),
+      // Money is stored in whole cents. Receipts are attachments on the record.
+      s(`CREATE TABLE expenses (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        txn_date TEXT NOT NULL,
+        description TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'other',
+        vendor_id INTEGER REFERENCES vendors(id) ON DELETE SET NULL,
+        vendor_name TEXT NOT NULL DEFAULT '',
+        amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+        payment_method TEXT NOT NULL DEFAULT 'unknown' CHECK (payment_method IN ('card','bank_transfer','cash','check','paypal','other','unknown')),
+        reference TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'paid' CHECK (status IN ('paid','pending','refunded','void')),
+        reimbursable INTEGER NOT NULL DEFAULT 0,
+        reimbursed_on TEXT,
+        tax_notes TEXT NOT NULL DEFAULT '',
+        asset TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        budget_item_id INTEGER REFERENCES budget_items(id) ON DELETE SET NULL,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`),
+      s(`CREATE TABLE contributions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        contrib_date TEXT NOT NULL,
+        contributor TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+        classification TEXT NOT NULL DEFAULT 'unclassified' CHECK (classification IN ('unclassified','capital_contribution','loan','reimbursement','revenue','founder_compensation','business_expense')),
+        description TEXT NOT NULL DEFAULT '',
+        needs_review INTEGER NOT NULL DEFAULT 1,
+        notes TEXT NOT NULL DEFAULT '',
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX expenses_date ON expenses(txn_date)`),
+      s(`CREATE INDEX expenses_vendor ON expenses(vendor_id)`),
+      s(`CREATE INDEX expenses_budget ON expenses(budget_item_id)`),
+      s(`CREATE INDEX contributions_date ON contributions(contrib_date)`),
+      // The two figures the owner supplied (2026-11-30), as ESTIMATES: not
+      // verified, not spent. They become real only when receipts are attached
+      // and the expenses are recorded against them. The $10,581.06 combined
+      // figure is their sum, so it is calculated, never stored.
+      {
+        sql: `INSERT INTO budget_items (name, category, planned_cents, stage, priority, verified, source, notes, created_at, updated_at)
+         SELECT ?, 'equipment', 297367, 'estimated', 'normal', 0, ?, ?, ?, ?`,
+        args: [
+          "Four priced supplier items",
+          "Figure supplied by the owner (Nov 30, 2026). Not yet verified against quotes or receipts.",
+          "Historical figure. Attach the quotes or receipts and record the actual expenses against this line to verify it.",
+          "2026-12-01T00:00:00.000Z",
+          "2026-12-01T00:00:00.000Z",
+        ],
+      },
+      {
+        sql: `INSERT INTO budget_items (name, category, planned_cents, stage, priority, verified, source, notes, created_at, updated_at)
+         SELECT ?, 'cultivation', 760739, 'estimated', 'normal', 0, ?, ?, ?, ?`,
+        args: [
+          "Cultivator kit and six-tent figure",
+          "Figure supplied by the owner (Nov 30, 2026). Not yet verified against quotes or receipts.",
+          "Historical figure. Attach the quotes or receipts and record the actual expenses against this line to verify it.",
+          "2026-12-01T00:00:00.000Z",
+          "2026-12-01T00:00:00.000Z",
+        ],
+      },
+    ],
+  },
 ];
 
 // ── Access ───────────────────────────────────────────────────────────────────

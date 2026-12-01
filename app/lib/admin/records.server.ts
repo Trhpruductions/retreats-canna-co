@@ -15,7 +15,7 @@ import { sha256Hex } from "~/lib/security.server";
 
 // ── Records and who may touch them ───────────────────────────────────────────
 
-export const ENTITY_TYPES = ["task", "journal", "document", "contact", "vendor", "inquiry"] as const;
+export const ENTITY_TYPES = ["task", "journal", "document", "contact", "vendor", "inquiry", "expense", "budget_item", "contribution"] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
 
 const ACCESS: Record<EntityType, { read: Capability; write: Capability; table: string; label: string }> = {
@@ -25,6 +25,9 @@ const ACCESS: Record<EntityType, { read: Capability; write: Capability; table: s
   contact: { read: "contacts.read", write: "contacts.write", table: "contacts", label: "contact" },
   vendor: { read: "contacts.read", write: "contacts.write", table: "vendors", label: "vendor" },
   inquiry: { read: "inquiries.read", write: "inquiries.write", table: "inquiries", label: "inquiry" },
+  expense: { read: "finance.read", write: "finance.write", table: "expenses", label: "expense" },
+  budget_item: { read: "finance.read", write: "finance.write", table: "budget_items", label: "budget line" },
+  contribution: { read: "finance.read", write: "finance.write", table: "contributions", label: "contribution" },
 };
 
 export const isEntityType = (value: unknown): value is EntityType => (ENTITY_TYPES as readonly unknown[]).includes(value);

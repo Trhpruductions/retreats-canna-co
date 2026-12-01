@@ -1350,3 +1350,26 @@ select.adm-input option {
   max-height: 24rem;
   overflow: auto;
 }
+
+/* Finance reports */
+.adm-fin-table th[scope="row"] {
+  text-align: left;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.adm-fin-table td:nth-child(2) {
+  width: 100%;
+}
+.adm-fin-bar {
+  display: block;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+.adm-fin-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold-300, #00e676);
+}

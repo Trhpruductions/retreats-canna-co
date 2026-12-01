@@ -8,6 +8,10 @@ import {
   Activity,
   BookOpen,
   BookUser,
+  Calculator,
+  HandCoins,
+  PiggyBank,
+  Receipt,
   FileText,
   FolderLock,
   FolderTree,
@@ -106,6 +110,15 @@ const NAV: { group: string; items: NavEntry[] }[] = [
       { to: "/admin/inbox", label: "Inquiries", icon: Inbox, needs: "inquiries.read", badge: true },
       { to: "/admin/launch-list", label: "Launch list", icon: Mail, needs: "inquiries.read" },
       { to: "/admin/members", label: "Members", icon: UsersRound, needs: "members.manage" },
+    ],
+  },
+  {
+    group: "Finance",
+    items: [
+      { to: "/admin/finance", label: "Overview", icon: PiggyBank, needs: "finance.read" },
+      { to: "/admin/expenses", label: "Expenses", icon: Receipt, needs: "finance.read" },
+      { to: "/admin/budget", label: "Startup budget", icon: Calculator, needs: "finance.read" },
+      { to: "/admin/contributions", label: "Contributions", icon: HandCoins, needs: "finance.read" },
     ],
   },
   {

@@ -9,6 +9,9 @@ import { RelatedTasks } from "~/components/admin/RelatedTasks";
 import { ActionButton, AdminPage, Flash, FormMessages, Panel, SaveButton, SelectField, TextArea, TextField } from "~/components/admin/ui";
 import { VENDOR_CATEGORY_LABELS, VENDOR_STATUS_LABELS } from "~/lib/admin/company";
 import { contactChoices, deleteVendor, getVendor, saveVendor } from "~/lib/admin/directory.server";
+import { EXPENSE_STATUS_LABELS, money } from "~/lib/admin/finance";
+import { expensesForVendor } from "~/lib/admin/finance.server";
+import { formatDay } from "~/lib/admin/company";
 import { idOrNull } from "~/lib/admin/forms";
 import { can } from "~/lib/admin/labels";
 import { handleRecordIntent, readRecordForm } from "~/lib/admin/record-actions.server";
@@ -25,13 +28,13 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const contacts = await contactChoices(user);
   if (!params.id) {
     assertCan(user, "contacts.write");
-    return { vendor: null, notes: [], files: [], tasks: [], contacts, canWrite, canTask: can(user, "tasks.write") };
+    return { vendor: null, notes: [], files: [], tasks: [], purchases: null, contacts, canWrite, canTask: can(user, "tasks.write") };
   }
   const id = idOrNull(params.id);
   const vendor = id ? await getVendor(user, id) : null;
   if (!vendor || !id) throw data(null, { status: 404 });
-  const [notes, files, tasks] = await Promise.all([listNotes(user, "vendor", id), listAttachments(user, "vendor", id), tasksFor(user, "vendor", id)]);
-  return { vendor, notes, files, tasks, contacts, canWrite, canTask: can(user, "tasks.write") };
+  const [notes, files, tasks, purchases] = await Promise.all([listNotes(user, "vendor", id), listAttachments(user, "vendor", id), tasksFor(user, "vendor", id), expensesForVendor(user, id)]);
+  return { vendor, notes, files, tasks, purchases, contacts, canWrite, canTask: can(user, "tasks.write") };
 }
 
 export async function action({ params, request, context }: Route.ActionArgs) {
@@ -68,13 +71,13 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 }
 
 export default function VendorEdit({ loaderData, actionData }: Route.ComponentProps) {
-  const { vendor, notes, files, tasks, contacts, canWrite, canTask } = loaderData;
+  const { vendor, notes, files, tasks, purchases, contacts, canWrite, canTask } = loaderData;
   const [params] = useSearchParams();
   const errors = actionData?.errors;
   return (
     <AdminPage
       title={vendor ? vendor.name : "New vendor"}
-      description={vendor ? `${VENDOR_CATEGORY_LABELS[vendor.category]} · ${VENDOR_STATUS_LABELS[vendor.status]}` : "Purchase records and expenses link here once the finance module is built."}
+      description={vendor ? `${VENDOR_CATEGORY_LABELS[vendor.category]} · ${VENDOR_STATUS_LABELS[vendor.status]}` : "After saving, expenses recorded with this vendor show here as its purchase history."}
       actions={<Link to="/admin/vendors" className="adm-btn adm-btn--quiet">All vendors</Link>}
     >
       {params.get("saved") === "1" ? <Flash kind="ok">Saved.</Flash> : null}
@@ -112,6 +115,24 @@ export default function VendorEdit({ loaderData, actionData }: Route.ComponentPr
           <div className="adm-grid">
             <RelatedTasks tasks={tasks} related="vendor" relatedId={vendor.id} suggestedTitle={`Follow up with ${vendor.name}`} canWrite={canTask} />
             <AttachmentsPanel items={files} canWrite={canWrite} error={errors?.attach} />
+            {purchases ? (
+              <Panel title="Purchase history" aside={<Link to={`/admin/expenses?vendor=${vendor.id}`}>All</Link>}>
+                {purchases.expenses.length ? (
+                  <>
+                    <p className="adm-sub">Total: {money(purchases.sumCents)}</p>
+                    <ul className="adm-sys-list">
+                      {purchases.expenses.slice(0, 10).map((e) => (
+                        <li key={e.id}>
+                          <Link to={`/admin/expenses/${e.id}`}>{e.description}</Link> · {money(e.amountCents)} · {formatDay(e.date)} · {EXPENSE_STATUS_LABELS[e.status]}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="adm-sub">No expenses recorded with this vendor yet.</p>
+                )}
+              </Panel>
+            ) : null}
             {vendor.contactId ? (
               <Panel title="Linked contact">
                 <Link to={`/admin/contacts/${vendor.contactId}`}>{vendor.contactLabel}</Link>

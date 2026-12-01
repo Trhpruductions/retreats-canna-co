@@ -368,6 +368,41 @@ async function teamFlow(app) {
   tr("New password accepted", fresh.status === 302 && fresh.location.endsWith("/admin/login/code"));
   tr("Signed in with new password + code", (await b.post("/admin/login/code", { code: await code(key) })).status === 302);
   tr("Dashboard opens", (await b.get("/admin")).status === 200);
+
+  // Finance (Phase 4), as the signed-in owner.
+  const f = S("Finance pages");
+  const overview = await b.get("/admin/finance");
+  f("Finance overview opens", overview.status === 200 && overview.text.includes("Finance"), `HTTP ${overview.status}`);
+  const budget = await b.get("/admin/budget");
+  f("Budget shows the owner's two estimates totalling $10,581.06", budget.status === 200 && budget.text.includes("$10,581.06") && budget.text.includes("Cultivator kit and six-tent figure"));
+  f("Budget marks them as not verified", budget.text.includes("not yet verified"));
+  const madeExpense = await b.post("/admin/expenses/new", {
+    date: new Date().toISOString().slice(0, 10),
+    amount: "149.99",
+    description: "E2E test purchase",
+    category: "supplies",
+    status: "paid",
+    vendorId: "",
+    vendorName: "Test Store",
+    paymentMethod: "card",
+    reference: "E2E-1",
+    budgetItemId: "",
+    asset: "",
+    reimbursedOn: "",
+    taxNotes: "",
+    notes: "",
+  });
+  f("Expense recorded", madeExpense.status === 302 && /\/admin\/expenses\/\d+/.test(madeExpense.location), madeExpense.location);
+  const page = await b.get(new URL(madeExpense.location, E2E_BASE).pathname);
+  f("Expense page warns about the missing receipt", page.status === 200 && page.text.includes("No receipt attached yet"));
+  const list = await b.get("/admin/expenses");
+  f("Expense list shows it with its total", list.text.includes("E2E test purchase") && list.text.includes("$149.99"));
+  const csvRes = await b.get("/admin/finance/export/expenses.csv");
+  f("Expenses CSV downloads", csvRes.status === 200 && csvRes.text.includes("E2E test purchase") && csvRes.text.includes("149.99"));
+  const finDash = await b.get("/admin");
+  f("Dashboard shows the real finance totals", finDash.text.includes("$149.99") && finDash.text.includes("Startup expenses paid"));
+  const anonCsv = await new Browser().get("/admin/finance/export/expenses.csv");
+  f("CSV is not available signed out", anonCsv.status === 302);
   const staleSession = new Browser();
   staleSession.jar = new Map(b.jar);
   app.sql("UPDATE sessions SET last_seen_at = '2000-01-01T00:00:00.000Z'");

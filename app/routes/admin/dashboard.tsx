@@ -8,6 +8,8 @@ import type { Route } from "./+types/dashboard";
 import { AdminPage, Badge, EmptyState, formatDateTime, Panel } from "~/components/admin/ui";
 import { formatDay, JOURNAL_CATEGORY_LABELS, TASK_PRIORITY_LABELS } from "~/lib/admin/company";
 import { directorySummary } from "~/lib/admin/directory.server";
+import { money } from "~/lib/admin/finance";
+import { financeSummary } from "~/lib/admin/finance.server";
 import { documentSummary } from "~/lib/admin/documents.server";
 import { recentJournal } from "~/lib/admin/journal.server";
 import { taskSummary } from "~/lib/admin/tasks.server";
@@ -25,12 +27,13 @@ export async function loader({ context }: Route.LoaderArgs) {
   const panels = enabledPanels(settings);
   const inbox = can(user, "inquiries.read") && panels.includes("inquiries") ? await listInquiries(user, { status: "new" }) : null;
   const activity = can(user, "activity.read") && panels.includes("activity") ? await listActivity(user, 8) : null;
-  const [tasks, journal, documents, directory] = await Promise.all([taskSummary(user), recentJournal(user, 4), documentSummary(user), directorySummary(user)]);
+  const [tasks, journal, documents, directory, finance] = await Promise.all([taskSummary(user), recentJournal(user, 4), documentSummary(user), directorySummary(user), financeSummary(user)]);
   return {
     tasks,
     journal,
     documents,
     directory,
+    finance,
     canTask: can(user, "tasks.write"),
     name: user.name.split(" ")[0],
     canWrite: can(user, "content.write"),
@@ -43,7 +46,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
-  const { overview, panels, news, inbox, activity, canWrite, tasks, journal, documents, directory, canTask } = loaderData;
+  const { overview, panels, news, inbox, activity, canWrite, tasks, journal, documents, directory, finance, canTask } = loaderData;
   const pct = Math.min(100, Math.round((overview.products.total / overview.products.planned) * 100));
 
   return (
@@ -72,7 +75,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         ) : null
       }
     >
-      {tasks || documents || directory ? (
+      {tasks || documents || directory || finance ? (
         <>
           <h2 className="adm-section-title">Company</h2>
           <div className="adm-stats">
@@ -105,6 +108,30 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
               </Link>
             ) : null}
           </div>
+          {finance ? (
+            <div className="adm-stats">
+              <Link to="/admin/expenses" className="adm-stat">
+                <span className="adm-stat__value">{money(finance.spentCents)}</span>
+                <span className="adm-stat__label">Startup expenses paid{finance.pendingCents ? ` (+${money(finance.pendingCents)} owed)` : ""}</span>
+              </Link>
+              <Link to="/admin/contributions" className="adm-stat">
+                <span className="adm-stat__value">{money(finance.contributedCents)}</span>
+                <span className="adm-stat__label">Capital contributed</span>
+              </Link>
+              <Link to="/admin/budget" className="adm-stat">
+                <span className="adm-stat__value">{money(finance.actualCents)}</span>
+                <span className="adm-stat__label">
+                  Spent of {money(finance.plannedCents)} budget{finance.unverifiedCents ? ` (${money(finance.unverifiedCents)} unverified estimates)` : ""}
+                </span>
+              </Link>
+              {finance.missingReceipts ? (
+                <Link to="/admin/expenses?receipt=missing" className="adm-stat">
+                  <span className="adm-stat__value adm-stat__value--alert">{finance.missingReceipts}</span>
+                  <span className="adm-stat__label">Expenses missing a receipt</span>
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="adm-grid adm-grid--2">
             {tasks ? (

@@ -42,7 +42,9 @@ export type Capability =
   | "documents.write" // upload, change and archive documents
   | "documents.restricted" // documents marked restricted, and "owners only" journal entries
   | "contacts.read" // the private contact book and vendors
-  | "contacts.write"; // add and change contacts and vendors
+  | "contacts.write" // add and change contacts and vendors
+  | "finance.read" // expenses, the startup budget, contributions and finance reports (private)
+  | "finance.write"; // record and change them
 
 export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
   owner: [
@@ -65,6 +67,8 @@ export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "documents.restricted",
     "contacts.read",
     "contacts.write",
+    "finance.read",
+    "finance.write",
   ],
   admin: [
     "content.read",
@@ -84,6 +88,8 @@ export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
     "documents.write",
     "contacts.read",
     "contacts.write",
+    "finance.read",
+    "finance.write",
   ],
   editor: ["content.read", "content.write", "tasks.read", "tasks.write", "journal.read"],
   relations: ["content.read", "inquiries.read", "inquiries.write", "tasks.read", "tasks.write", "journal.read", "contacts.read", "contacts.write"],
