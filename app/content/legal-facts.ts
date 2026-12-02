@@ -39,8 +39,9 @@ export const LEGAL_FACTS: LegalFacts = {
   entityType: null,
   stateOfFormation: null,
   mailingAddress: null,
-  privacyContactEmail: null,
-  legalNoticesEmail: null,
+  // Company addresses set up 2026-12-02 at the owner's request (forwarded to the company inbox).
+  privacyContactEmail: "privacy@retreatscannaco.com",
+  legalNoticesEmail: "legal@retreatscannaco.com",
   governingLawState: null,
   disputeVenue: null,
   inquiryRetentionPeriod: null,

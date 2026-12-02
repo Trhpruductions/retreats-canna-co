@@ -158,7 +158,10 @@ async function sendWithCloudflare(binding: SendEmail, message: OutgoingEmail): P
   }
 }
 
-export async function sendEmail(message: OutgoingEmail): Promise<SendOutcome> {
+export async function sendEmail(input: OutgoingEmail): Promise<SendOutcome> {
+  // Replies to website email go to support@ (forwarded to the company inbox),
+  // unless the message names its own Reply-To (an inquiry alert replies to the visitor).
+  const message: OutgoingEmail = { ...input, replyTo: input.replyTo ?? SITE.email.support };
   const kind = message.kind ?? "other";
   const binding = (env as unknown as { EMAIL?: SendEmail }).EMAIL;
   const smtp = smtpConfig();
@@ -229,7 +232,7 @@ function layout(heading: string, paragraphs: string[], action?: { label: string;
     ...(action ? [`${action.label}: ${action.url}`, ""] : []),
     ...(footnote ? [footnote, ""] : []),
     `${SITE.name} · ${SITE.slogan}`,
-    "This is an automatic message about your account. Replies are not read.",
+    `Questions? Reply to this email or write to ${SITE.email.support}.`,
   ].join("\n");
 
   const html = `<!doctype html><html><body style="margin:0;padding:0;background:#050506;color:#f5f5f7;font-family:Segoe UI,Arial,sans-serif">
@@ -241,7 +244,7 @@ function layout(heading: string, paragraphs: string[], action?: { label: string;
 ${action ? `<tr><td style="padding:4px 28px 20px"><a href="${escapeHtml(action.url)}" style="display:inline-block;background:#00e676;color:#050506;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">${escapeHtml(action.label)}</a>
 <p style="margin:14px 0 0;font-size:12px;color:#85858f;word-break:break-all">Or copy this address: ${escapeHtml(action.url)}</p></td></tr>` : ""}
 ${footnote ? `<tr><td style="padding:0 28px 20px;font-size:13px;color:#85858f">${escapeHtml(footnote)}</td></tr>` : ""}
-<tr><td style="padding:16px 28px 24px;border-top:1px solid #23232b;font-size:12px;color:#85858f">${escapeHtml(SITE.slogan)} This is an automatic message about your account. Replies are not read.</td></tr>
+<tr><td style="padding:16px 28px 24px;border-top:1px solid #23232b;font-size:12px;color:#85858f">${escapeHtml(SITE.slogan)} Questions? Reply to this email or write to <a href="mailto:${SITE.email.support}" style="color:#00e676">${SITE.email.support}</a>.</td></tr>
 </table></td></tr></table></body></html>`;
   return { text, html };
 }

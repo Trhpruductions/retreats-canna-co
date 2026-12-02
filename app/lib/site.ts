@@ -12,6 +12,20 @@ export const SITE = {
   plannedProducts: 51,
   /** Visitors must be at least this old. */
   minimumAge: 21,
+  /**
+   * Company email addresses at the company domain. Incoming mail to each is
+   * forwarded to the company inbox by Cloudflare Email Routing (set up
+   * 2026-12-02); outgoing website email is sent from no-reply@.
+   */
+  email: {
+    hello: "hello@retreatscannaco.com",
+    support: "support@retreatscannaco.com",
+    privacy: "privacy@retreatscannaco.com",
+    legal: "legal@retreatscannaco.com",
+    investors: "investors@retreatscannaco.com",
+    press: "press@retreatscannaco.com",
+    careers: "careers@retreatscannaco.com",
+  },
   description:
     "Retreats Canna Co. is a hemp and cannabis brand in development, built around community, wellness, creativity and a growing vision. 51 planned products. One vision. One growing family.",
   /** The wider Retreats brand this company belongs to. */

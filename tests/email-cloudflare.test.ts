@@ -46,7 +46,7 @@ beforeEach(async () => {
   gmailWorks = true;
   vars.EMAIL_PROVIDER = "cloudflare";
   vars.SMTP_USER = "company@gmail.example";
-  vars.SMTP_PASS = "abcdabcdabcdabcd";
+  vars.SMTP_PASS = "not-a-real-password-for-tests";
 });
 afterEach(() => {
   delete vars.EMAIL_PROVIDER;
