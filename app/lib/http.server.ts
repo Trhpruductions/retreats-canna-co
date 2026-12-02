@@ -86,18 +86,30 @@ export function crossSiteWriteRefusal(request: Request): Response | null {
   if (!WRITE_METHODS.has(request.method.toUpperCase())) return null;
   const origin = request.headers.get("Origin");
   const host = request.headers.get("Host") ?? new URL(request.url).host;
-  let sameSite = false;
-  if (origin) {
+  const hostOf = (value: string | null) => {
     try {
-      sameSite = new URL(origin).host === host;
+      return value ? new URL(value).host : "";
     } catch {
-      sameSite = false;
+      return "";
     }
+  };
+  if (origin && origin !== "null") {
+    // A real Origin header decides it.
+    if (hostOf(origin) === host) return null;
+  } else {
+    // Some in-app browsers (Gmail and others on iPhone) send no Origin, or
+    // "null", for a form posted from a page they opened from an email link.
+    // The browser's own Sec-Fetch-Site, or a Referer on this site, still
+    // proves the form came from here; a forged post from another site has neither.
+    const fetchSite = request.headers.get("Sec-Fetch-Site");
+    if (fetchSite === "same-origin") return null;
+    if (fetchSite !== "cross-site" && fetchSite !== "same-site" && hostOf(request.headers.get("Referer")) === host) return null;
   }
-  if (sameSite) return null;
-  return new Response("This request did not come from this website, so it was not accepted.", {
+  // A small page, not plain text: phones offered the old text answer as a file download.
+  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Please try again</title></head><body style="margin:0;font:16px/1.5 system-ui,sans-serif;background:#0b0f0c;color:#e8efe9;display:grid;place-items:center;min-height:100vh;padding:1.5rem;box-sizing:border-box"><main style="max-width:28rem"><h1 style="font-size:1.4rem">Please try again</h1><p>This form could not be checked as coming from retreatscannaco.com, so nothing was changed.</p><p>Open <a style="color:#7dff9a" href="/">retreatscannaco.com</a> in your browser and try once more. If you came from an email link, opening it in Safari or Chrome instead of inside the mail app helps.</p></main></body></html>`;
+  return new Response(page, {
     status: 403,
-    headers: { "Content-Type": "text/plain; charset=utf-8" },
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
   });
 }
 
