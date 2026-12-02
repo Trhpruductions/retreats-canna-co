@@ -52,6 +52,7 @@ export const MAIN_NAV: NavItem[] = [
     children: [
       { label: "About Us", to: "/about", note: "Who we are and why we are building" },
       { label: "Cultivation & Production", to: "/cultivation", note: "Future operations, still under evaluation" },
+      { label: "Our Approach to Compliance", to: "/compliance", note: "How every planned product is checked" },
       { label: "Careers & Opportunities", to: "/careers", note: "Help build what comes next" },
     ],
   },
@@ -76,6 +77,7 @@ export const FOOTER_NAV: { heading: string; links: NavLinkItem[] }[] = [
       { label: "About Us", to: "/about" },
       { label: "Our Products", to: "/products" },
       { label: "Cultivation & Production", to: "/cultivation" },
+      { label: "Our Approach to Compliance", to: "/compliance" },
       { label: "News & Updates", to: "/news" },
       { label: "Careers & Opportunities", to: "/careers" },
     ],

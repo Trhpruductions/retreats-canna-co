@@ -27,6 +27,7 @@ const PUBLIC_PAGES = [
   "/about",
   "/products",
   "/cultivation",
+  "/compliance",
   "/partnerships",
   "/investors",
   "/community",

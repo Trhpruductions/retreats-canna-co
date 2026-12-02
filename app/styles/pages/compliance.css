@@ -1,0 +1,284 @@
+/* /compliance: How we approach compliance. Lead colours: neon and sunset. */
+
+.comp-hero__extra {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+
+@media (max-width: 560px) {
+  .comp-hero__extra .btn {
+    width: 100%;
+  }
+}
+
+/* Live record: status tiles, the first one full width. */
+.comp-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: clamp(2rem, 1.5rem + 2vw, 3rem);
+}
+
+.comp-stat {
+  --dot: var(--green);
+  display: grid;
+  align-content: space-between;
+  gap: 1.25rem;
+  min-height: 8.5rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--r-m);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.comp-stat--none {
+  --dot: var(--text-3);
+}
+
+.comp-stat__label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.comp-stat__label::before {
+  content: "";
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-top: 0.3em;
+  border-radius: 50%;
+  border: 2px solid var(--dot);
+}
+
+.comp-stat--none .comp-stat__label::before {
+  background: var(--dot);
+}
+
+.comp-stat__value {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-1);
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.comp-stat--lead {
+  grid-column: 1 / -1;
+  background: linear-gradient(140deg, #69f0ae, #00e676 45%, #4fd12a);
+  border-color: transparent;
+  color: #050506;
+}
+
+.comp-stat--lead .comp-stat__label {
+  color: rgba(5, 5, 6, 0.8);
+}
+
+.comp-stat--lead .comp-stat__label::before {
+  border-color: #050506;
+  background: #050506;
+}
+
+.comp-stat--lead .comp-stat__value {
+  font-size: var(--step-3);
+}
+
+@media (min-width: 900px) {
+  .comp-stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .comp-stat--lead .comp-stat__value {
+    font-size: var(--step-4);
+  }
+}
+
+/* Two locks. */
+.comp-locks {
+  display: grid;
+  gap: clamp(1.5rem, 1rem + 2vw, 3rem);
+}
+
+.comp-locks__list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comp-lock {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.comp-lock h3 {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+}
+
+.comp-lock p {
+  color: var(--text-2);
+}
+
+.comp-lock__icon,
+.comp-principle__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--sunset);
+  color: #fff;
+}
+
+.comp-lock__icon svg,
+.comp-principle__icon svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+@media (min-width: 900px) {
+  .comp-locks {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: center;
+  }
+
+  .comp-locks__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The six reviews. */
+.comp-steps {
+  display: grid;
+  gap: 0.75rem;
+  margin: clamp(2rem, 1.5rem + 2vw, 3rem) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.comp-step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--r-m);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.comp-step__num {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 2px solid var(--green);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--green);
+}
+
+.comp-step__name {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  line-height: 1.2;
+}
+
+.comp-step__text {
+  margin-top: 0.35rem;
+  color: var(--text-2);
+}
+
+@media (min-width: 900px) {
+  .comp-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Principles. */
+.comp-principles {
+  margin: clamp(2rem, 1.5rem + 2vw, 3rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comp-principle {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+}
+
+.comp-principle__name {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+}
+
+.comp-principle__text {
+  line-height: 1.55;
+}
+
+.comp-principle:not([class*="tile--"]) .comp-principle__text {
+  color: var(--text-2);
+}
+
+.tile--neon .comp-principle__icon {
+  background: #050506;
+  color: var(--green);
+}
+
+.tile--sunset .comp-principle__icon {
+  background: rgba(5, 5, 6, 0.85);
+}
+
+@media (min-width: 1100px) {
+  .comp-principle--wide {
+    grid-column: span 2;
+  }
+}
+
+/* What this page is not. */
+.comp-not {
+  max-width: 46rem;
+}
+
+.comp-not__title {
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+}
+
+.comp-not ul {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-left: 1.2rem;
+  color: var(--text-2);
+}
+
+.comp-not a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--green);
+}
+
+.comp-locks .lead {
+  margin-top: 1rem;
+}
+
+/* Phones and tablets: the last tile takes the full row so the grid ends square. */
+@media (max-width: 899px) {
+  .comp-stat:last-child {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+}

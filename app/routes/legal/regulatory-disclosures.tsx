@@ -135,6 +135,10 @@ const sections: LegalSectionSpec[] = [
           Until this page says otherwise, the status in section 01 applies. Questions can be sent through the{" "}
           <Link to="/contact">contact form</Link>.
         </p>
+        <p>
+          How each planned product is checked before it could ever be offered is described on{" "}
+          <Link to="/compliance">How we approach compliance</Link>.
+        </p>
       </>
     ),
   },

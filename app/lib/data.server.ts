@@ -163,7 +163,7 @@ export async function getPublicSettings(): Promise<PublicSettings> {
   return toPublicSettings(await readSettings());
 }
 
-async function salesAuthorized(): Promise<boolean> {
+export async function salesAuthorized(): Promise<boolean> {
   const row = await first<{ value: string }>("SELECT value FROM settings WHERE key = 'sales_authorized'");
   return row?.value === "true";
 }

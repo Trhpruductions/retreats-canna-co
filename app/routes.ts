@@ -10,6 +10,7 @@ export default [
     route("products", "routes/products.tsx"),
     route("products/:slug", "routes/product.tsx"),
     route("cultivation", "routes/cultivation.tsx"),
+    route("compliance", "routes/compliance.tsx"),
     route("partnerships", "routes/partnerships.tsx"),
     route("investors", "routes/investors.tsx"),
     route("community", "routes/community.tsx"),
