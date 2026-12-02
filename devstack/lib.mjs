@@ -1,6 +1,7 @@
 // Shared helpers for the local dev stack (see devstack/README.md).
 // Plain Node, no extra packages. Works in PowerShell, cmd and Git Bash.
 
+import { DatabaseSync } from "node:sqlite";
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -294,6 +295,17 @@ export function findSqlite(stateDir) {
     if (!existsSync(dir)) return [];
     return readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(join(dir, d.name)) : d.name.endsWith(".sqlite") && !d.name.includes("metadata") ? [join(dir, d.name)] : []));
   };
-  const files = walk(join(stateDir, "v3", "d1"));
-  return files.sort((a, b) => statSync(b).size - statSync(a).size)[0] ?? null;
+  const files = walk(join(stateDir, "v3", "d1")).sort((a, b) => statSync(b).size - statSync(a).size);
+  // Two databases exist (main and off-site copies): the main one has the users table.
+  for (const f of files) {
+    try {
+      const db = new DatabaseSync(f, { readOnly: true });
+      const hit = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'").get();
+      db.close();
+      if (hit) return f;
+    } catch {
+      /* not readable yet */
+    }
+  }
+  return files[0] ?? null;
 }

@@ -116,6 +116,14 @@ export function checkAuth(): Promise<CheckResult> {
   });
 }
 
+const atobLength = (v: string) => {
+  try {
+    return atob(v.trim()).length;
+  } catch {
+    return -1;
+  }
+};
+
 /** Required settings, by name only. */
 export function configProblems(): { missing: string[]; invalid: string[] } {
   const vars = env as unknown as Record<string, unknown>;
@@ -134,6 +142,8 @@ export function configProblems(): { missing: string[]; invalid: string[] } {
     }
     if (has("SITE_URL") && !(vars.SITE_URL as string).startsWith("https://")) invalid.push("SITE_URL must start with https:// in production");
     if (has("ADMIN_SETUP_TOKEN")) invalid.push("ADMIN_SETUP_TOKEN is still set; delete it once the owner account exists");
+    if (!has("DATA_KEY")) missing.push("DATA_KEY (encryption key for sensitive records)");
+    else if (atobLength(vars.DATA_KEY as string) !== 32) invalid.push("DATA_KEY must be 32 random bytes, base64-encoded");
   }
   return { missing, invalid };
 }

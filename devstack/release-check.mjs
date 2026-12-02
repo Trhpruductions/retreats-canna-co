@@ -175,6 +175,15 @@ step(12, "Production health");
   } catch (e) {
     warn(S, "Production /health not reachable from here (the current release may predate it)", e.message);
   }
+  try {
+    const { probeSite } = await import("./security-probe.mjs");
+    for (const r of await probeSite()) {
+      report.add(S, `live security: ${r.name}`, r.status, r.detail);
+      if (r.status === "FAIL") critical.add(S);
+    }
+  } catch (e) {
+    warn(S, "Live security probe could not run", e.message);
+  }
   // The token comes from the shell, or from .dev.vars (git-ignored) so it need not be typed each time.
   const healthToken = process.env.HEALTH_TOKEN || devVars()?.HEALTH_TOKEN || "";
   if (healthToken) {

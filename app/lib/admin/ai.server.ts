@@ -30,6 +30,7 @@ import { REVIEW_AREA_LABELS, CLASSIFICATION_LABELS, AREA_STATUS_LABELS } from "~
 import { addDays, todayInCompanyZone } from "~/lib/admin/records.server";
 import { assertCan, can, recordActivity, type AdminUser } from "~/lib/auth.server";
 import { all, first, nowIso, run } from "~/lib/db.server";
+import { decryptField } from "~/lib/crypto.server";
 import { env } from "~/lib/env.server";
 import { environment, log } from "~/lib/log.server";
 
@@ -189,6 +190,7 @@ async function buildContext(actor: AdminUser, assistant: Assistant, question: st
     case "contract": {
       const contracts = await all<Record<string, unknown>>("SELECT id, title, kind, counterparty, status, signed_on, starts_on, ends_on, auto_renews, notice_days, notes FROM contracts ORDER BY ends_on LIMIT 100");
       const ins = await all<Record<string, unknown>>("SELECT name, kind, insurer, status, starts_on, ends_on, limits, coverage FROM insurance_policies LIMIT 50");
+      for (const r of contracts) r.notes = await decryptField(String(r.notes ?? ""));
       const c = contracts.map((r) => `CON-${String(r.id).padStart(3, "0")} ${r.title} with ${r.counterparty || "?"} (${r.kind}, ${r.status}; signed ${r.signed_on ?? "-"}; ends ${r.ends_on ?? "-"}; notice ${r.notice_days} days; auto-renews ${r.auto_renews ? "yes" : "no"}). Notes: ${String(r.notes ?? "").slice(0, 600)}`);
       const i = ins.map((r) => `${r.name} (${r.kind}, ${r.insurer}, ${r.status}; ${r.starts_on ?? "-"} to ${r.ends_on ?? "-"}; limits ${r.limits || "-"}). Covers: ${String(r.coverage ?? "").slice(0, 400)}`);
       return { text: `CONTRACTS:\n${c.join("\n") || "none recorded"}\n\nINSURANCE:\n${i.join("\n") || "none recorded"}`, codes: [], refs: ["contracts", "insurance"] };

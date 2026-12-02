@@ -20,6 +20,7 @@ import {
   verifyStoredBackup,
 } from "~/lib/admin/backup.server";
 import { idOrNull } from "~/lib/admin/forms";
+import { bringBackOffsite, copyOffsiteNow, listOffsite } from "~/lib/admin/offsite.server";
 import { actorFrom, assertCan, recordActivity, signOut } from "~/lib/auth.server";
 
 const MAX_UPLOAD = 60 * 1024 * 1024;
@@ -29,6 +30,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   assertCan(user, "export");
   return {
     backups: await listBackups(user),
+    offsite: await listOffsite(user),
     isOwner: user.role === "owner",
     modules: Object.entries(MODULES).map(([value, m]) => ({ value, label: m.label })),
     notRestored: NOT_RESTORED,
@@ -66,7 +68,17 @@ export async function action({ request, context }: Route.ActionArgs) {
     await deleteBackup(request, user, id);
     return redirect("/admin/backups?deleted=1");
   }
+  if (intent === "offsite-copy" && id) {
+    const r = await copyOffsiteNow(request, user, id);
+    if (!r.ok) return fail({ form: r.error });
+    return redirect("/admin/backups?offsite=1");
+  }
   const confirmed = await confirmOwnPassword(user, String(form.get("password") ?? ""));
+  if (intent === "offsite-back") {
+    const r = await bringBackOffsite(request, user, Number(form.get("copyId")));
+    if (!r.ok) return fail({ form: r.error });
+    return redirect(`/admin/backups?uploaded=${r.backupId}`);
+  }
   if (!confirmed.ok) return fail({ [`password-${intent}-${id ?? ""}`]: confirmed.message, password: confirmed.message });
 
   if (intent === "upload") {
@@ -186,6 +198,11 @@ export default function Backups({ loaderData: d, actionData }: Route.ComponentPr
                           </Form>
                           {d.isOwner ? (
                             <>
+                              <Form method="post">
+                                <input type="hidden" name="intent" value="offsite-copy" />
+                                <input type="hidden" name="id" value={b.id} />
+                                <button type="submit" className="adm-btn adm-btn--sm adm-btn--quiet">Copy off-site</button>
+                              </Form>
                               <details className="adm-backup-more">
                                 <summary className="adm-btn adm-btn--sm adm-btn--quiet">Download</summary>
                                 <Form method="post" action="/admin/backups/download" reloadDocument className="adm-form">
@@ -247,6 +264,43 @@ export default function Backups({ loaderData: d, actionData }: Route.ComponentPr
           </Form>
         </Panel>
       ) : null}
+
+      <Panel title="Off-site copies">
+        <p className="adm-sub">
+          Every daily backup is also encrypted and copied into a separate database, so a damaged or wiped main database still has a way back. The last 30 copies are kept. To use one, bring it back
+          into the history above (it is verified first), then restore it as usual.
+        </p>
+        {params.get("offsite") === "1" ? <Flash kind="ok">Copied off-site.</Flash> : null}
+        {d.offsite === null ? (
+          <Flash kind="warn">The off-site database is not connected.</Flash>
+        ) : d.offsite.length ? (
+          <table className="adm-table">
+            <thead><tr><th>Copied</th><th>Of backup</th><th>Size (encrypted)</th>{d.isOwner ? <th><span className="visually-hidden">Bring back</span></th> : null}</tr></thead>
+            <tbody>
+              {d.offsite.map((c) => (
+                <tr key={c.id}>
+                  <td>{formatDateTime(c.createdAt)}</td>
+                  <td>#{c.sourceBackupId}, {formatDateTime(c.sourceCreatedAt)} {KIND[c.kind] ? <Badge tone={KIND[c.kind].tone}>{KIND[c.kind].label}</Badge> : null}{c.includesFiles ? " · complete" : ""}</td>
+                  <td>{size(c.size)}</td>
+                  {d.isOwner ? (
+                    <td>
+                      <Form method="post" className="adm-inline-form">
+                        <input type="hidden" name="intent" value="offsite-back" />
+                        <input type="hidden" name="copyId" value={c.id} />
+                        <label className="visually-hidden" htmlFor={`offsite-pw-${c.id}`}>Your password</label>
+                        <input id={`offsite-pw-${c.id}`} name="password" type="password" autoComplete="current-password" required placeholder="Your password" className="adm-input" />
+                        <button type="submit" className="adm-btn adm-btn--sm" disabled={busy}>Bring back</button>
+                      </Form>
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <EmptyState title="No off-site copies yet.">The first is made with tonight's automatic backup.</EmptyState>
+        )}
+      </Panel>
 
       <Panel title="What a restore never changes">
         <ul className="adm-sys-list">

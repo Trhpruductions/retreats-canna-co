@@ -14,6 +14,7 @@ export const outbox: { to: string; subject: string; text: string }[] = [];
 export async function freshDatabase(): Promise<TestD1> {
   const db = new TestD1();
   vars.DB = db;
+  vars.OFFSITE_DB = new TestD1();
   outbox.length = 0;
   vars.EMAIL = {
     async send(message: { to: string; subject: string; text: string }) {

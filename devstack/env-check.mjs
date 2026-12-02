@@ -57,6 +57,7 @@ export function checkEnvironment(target = "local", report = new Report(`Environm
       else if (s.length < 32) invalid("SESSION_SECRET", `${s.length} characters; needs at least 32`);
       else ok("SESSION_SECRET", `set (${s.length} characters)`);
       vars.ADMIN_SETUP_TOKEN ? ok("ADMIN_SETUP_TOKEN", "set (needed only before the first owner exists)") : warn("ADMIN_SETUP_TOKEN", "not set: /admin/setup cannot be used on a fresh local database");
+      vars.DATA_KEY ? ok("DATA_KEY", "set (local key only; never the production one)") : warn("DATA_KEY", "not set: sensitive fields are stored as they are locally and off-site copies are refused");
       if (vars.SMTP_USER || vars.SMTP_PASS) warn("SMTP_USER/SMTP_PASS in .dev.vars", "Local email would go to a REAL mailbox. Remove them to use Mailpit.");
       else ok("Local email goes to Mailpit", "no SMTP settings in .dev.vars, so development uses 127.0.0.1:1025");
     }
@@ -75,6 +76,7 @@ export function checkEnvironment(target = "local", report = new Report(`Environm
     }
     ok("Read Cloudflare secret names", `${names.length} secrets (values are never shown)`);
     for (const name of ["SESSION_SECRET", "SMTP_USER", "SMTP_PASS"]) names.includes(name) ? ok(name, "set") : missing(name, name.startsWith("SMTP") ? "Emails cannot be sent" : "Sign-in cannot work");
+    names.includes("DATA_KEY") ? ok("DATA_KEY", "set (encrypts sensitive fields and off-site backup copies; keep the saved copy safe)") : missing("DATA_KEY", "Sensitive fields are stored unencrypted and off-site copies cannot be made");
     names.includes("HEALTH_TOKEN") ? ok("HEALTH_TOKEN", "set (detailed /health checks for monitors and the release gate)") : warn("HEALTH_TOKEN", "not set: the release gate can only run the public /health check against production");
     names.includes("ADMIN_SETUP_TOKEN") ? warn("ADMIN_SETUP_TOKEN", "still set; delete it now that the owner exists: npx wrangler secret delete ADMIN_SETUP_TOKEN") : ok("ADMIN_SETUP_TOKEN removed");
     for (const name of names.filter((n) => /^(DISCORD|GOOGLE|TWILIO)_/.test(n))) warn(name, "left over from a removed feature; safe to delete");

@@ -341,7 +341,11 @@ export async function createFirstOwner(
 /** Where to go after signing in: the page the person wanted, if it is inside the admin area. */
 export function afterSignIn(next: unknown): string {
   const path = safeReturnPath(next, "/admin");
-  return path === "/admin" || path.startsWith("/admin/") ? path : "/admin";
+  // Judge the path a browser would actually go to ("/admin/../x" is "/x").
+  const url = new URL(path, "https://site.invalid");
+  if (url.origin !== "https://site.invalid") return "/admin";
+  const resolved = url.pathname + url.search + url.hash;
+  return url.pathname === "/admin" || url.pathname.startsWith("/admin/") ? resolved : "/admin";
 }
 
 // ── Activity log ─────────────────────────────────────────────────────────────

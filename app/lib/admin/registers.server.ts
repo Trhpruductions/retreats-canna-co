@@ -3,6 +3,7 @@
 // Every function checks the register's permission first.
 
 import { assertCan, can, recordActivity, type AdminUser } from "~/lib/auth.server";
+import { decryptField, encryptField } from "~/lib/crypto.server";
 import { all, first, nowIso, run } from "~/lib/db.server";
 import { parseMoney } from "~/lib/admin/finance";
 import type { FormErrors } from "~/lib/admin/forms";
@@ -47,6 +48,8 @@ async function decorate(r: Register, rows: Record<string, unknown>[]): Promise<R
   const label = (table: string, id: unknown) => (typeof id === "number" ? (refs[table]?.find((o) => o.value === id)?.label ?? null) : null);
   const files = await all<{ entity_id: number; n: number }>("SELECT entity_id, COUNT(*) AS n FROM attachments WHERE entity_type = ? GROUP BY entity_id", r.entity);
   const fileMap = new Map(files.map((f) => [f.entity_id, f.n]));
+  const sensitive = r.fields.filter((f) => f.sensitive).map((f) => f.key);
+  for (const row of rows) for (const k of sensitive) if (typeof row[k] === "string") row[k] = await decryptField(row[k] as string);
   return rows.map((row) => {
     const id = row.id as number;
     const refLabels: Record<string, string | null> = {};
@@ -65,7 +68,7 @@ export async function listRegister(actor: AdminUser, kind: string, filter: { q?:
     args.push(filter.status);
   }
   if (filter.q) {
-    const textCols = r.fields.filter((f) => f.type === "text" || f.type === "textarea").map((f) => f.key);
+    const textCols = r.fields.filter((f) => (f.type === "text" || f.type === "textarea") && !f.sensitive).map((f) => f.key);
     if (textCols.length) {
       where.push(`(${textCols.map((c) => `${c} LIKE ?`).join(" OR ")})`);
       for (const _ of textCols) args.push(`%${filter.q.replace(/[%_]/g, "")}%`);
@@ -185,6 +188,8 @@ export async function saveRegisterRow(
   }
   if (Object.keys(errors).length) return { ok: false, errors };
 
+  // Sensitive fields are stored encrypted (checks above ran on the plain values).
+  for (const f of r.fields) if (f.sensitive && typeof values[f.key] === "string") values[f.key] = await encryptField(values[f.key] as string);
   const cols = Object.keys(values);
   const now = nowIso();
   const title = String(values[r.titleField] ?? "") || r.singular;
@@ -342,11 +347,11 @@ export async function getVendorVerification(actor: AdminUser, vendorId: number):
   return {
     status: (r?.status as string) ?? "unverified",
     licenseType: (r?.license_type as string) ?? "",
-    licenseNumber: (r?.license_number as string) ?? "",
+    licenseNumber: await decryptField((r?.license_number as string) ?? ""),
     checkedOn: (r?.checked_on as string | null) ?? null,
     coaOnFile: r?.coa_on_file === 1,
     checkedByName: (r?.checked_by_name as string) ?? "",
-    notes: (r?.notes as string) ?? "",
+    notes: await decryptField((r?.notes as string) ?? ""),
   };
 }
 
@@ -378,11 +383,11 @@ export async function saveVendorVerification(request: Request, actor: AdminUser,
     vendorId,
     status,
     licenseType,
-    licenseNumber,
+    await encryptField(licenseNumber),
     checkedOn ?? null,
     input.coaOnFile === "on" ? 1 : 0,
     status === "verified" || status === "rejected" ? actor.name : "",
-    notes,
+    await encryptField(notes),
     nowIso(),
   );
   await recordActivity(request, actor, "verification", "vendor", String(vendorId), `Vendor “${vendor.name}”: ${VERIFICATION_STATUSES[status]}.`);

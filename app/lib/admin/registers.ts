@@ -21,6 +21,8 @@ export type Field = {
   /** Shown in the list. */
   list?: boolean;
   wide?: boolean;
+  /** Encrypted at rest (crypto.server.ts); never searched. */
+  sensitive?: boolean;
 };
 
 export type Evidence = {
@@ -100,7 +102,7 @@ export const REGISTERS: Register[] = [
       { key: "notice_days", label: "Notice needed (days)", type: "number", help: "Days of notice to cancel or not renew." },
       { key: "value_cents", label: "Value", type: "money" },
       { key: "responsible_id", label: "Responsible person", type: "ref", ref: "users" },
-      { key: "notes", label: "Key terms and notes", type: "textarea", max: 8000, wide: true },
+      { key: "notes", label: "Key terms and notes", type: "textarea", max: 8000, wide: true, sensitive: true },
     ],
     evidence: [{ statuses: ["signed", "active"], file: true, fields: ["signed_on"], message: "A signed or active contract needs the signed copy attached and the date it was signed." }],
     deadlines: [
@@ -141,14 +143,14 @@ export const REGISTERS: Register[] = [
         },
       },
       { key: "insurer", label: "Insurer", type: "text", max: 200, list: true },
-      { key: "policy_number", label: "Policy number", type: "text", max: 100 },
+      { key: "policy_number", label: "Policy number", type: "text", max: 100, sensitive: true },
       { key: "status", label: "Status", type: "select", list: true },
       { key: "starts_on", label: "Starts", type: "date" },
       { key: "ends_on", label: "Ends", type: "date", list: true },
       { key: "premium_cents", label: "Premium (per year)", type: "money" },
       { key: "limits", label: "Limits", type: "text", max: 300 },
       { key: "coverage", label: "What it covers", type: "textarea", max: 8000, wide: true },
-      { key: "notes", label: "Notes", type: "textarea", max: 8000, wide: true },
+      { key: "notes", label: "Notes", type: "textarea", max: 8000, wide: true, sensitive: true },
     ],
     evidence: [{ statuses: ["active"], file: true, fields: ["policy_number", "starts_on", "ends_on"], message: "An active policy needs its policy document attached, the policy number and its dates." }],
     deadlines: [{ label: "Insurance policy ends", date: col("ends_on"), statuses: ["active"] }],
@@ -198,11 +200,11 @@ export const REGISTERS: Register[] = [
       { key: "kind", label: "Relationship", type: "select", list: true, options: { founder: "Founder", employee: "Employee", contractor: "Contractor", advisor: "Advisor", volunteer: "Volunteer" } },
       { key: "title", label: "Role", type: "text", max: 200, list: true },
       { key: "status", label: "Status", type: "select", list: true },
-      { key: "email", label: "Email", type: "text", max: 200 },
+      { key: "email", label: "Email", type: "text", max: 200, sensitive: true },
       { key: "start_on", label: "Started", type: "date" },
       { key: "end_on", label: "Ended", type: "date" },
       { key: "agreement_signed", label: "Agreement signed", type: "bool", help: "Employment, contractor or confidentiality agreement." },
-      { key: "notes", label: "Notes", type: "textarea", max: 8000, wide: true },
+      { key: "notes", label: "Notes", type: "textarea", max: 8000, wide: true, sensitive: true },
     ],
     evidence: [{ statuses: ["active"], fields: ["start_on"], message: "An active person needs a start date." }],
     deadlines: [],
@@ -284,7 +286,7 @@ export const REGISTERS: Register[] = [
       { key: "status", label: "Status", type: "select", list: true },
       { key: "filed_on", label: "Filed on", type: "date" },
       { key: "amount_cents", label: "Amount", type: "money" },
-      { key: "notes", label: "Notes", type: "textarea", max: 8000, wide: true },
+      { key: "notes", label: "Notes", type: "textarea", max: 8000, wide: true, sensitive: true },
     ],
     evidence: [
       { statuses: ["filed", "paid"], file: true, fields: ["filed_on"], message: "A filed return needs the filing or confirmation attached and the date it was filed." },
@@ -310,9 +312,9 @@ export const REGISTERS: Register[] = [
       { key: "kind", label: "Kind", type: "select", list: true, options: { individual: "Individual", entity: "Company or trust" } },
       { key: "title", label: "Title", type: "text", max: 200, list: true },
       { key: "percent_bp", label: "Ownership", type: "percent", required: true, list: true },
-      { key: "units", label: "Shares or units", type: "text", max: 100 },
+      { key: "units", label: "Shares or units", type: "text", max: 100, sensitive: true },
       { key: "since", label: "Owner since", type: "date" },
-      { key: "notes", label: "Notes", type: "textarea", max: 8000, wide: true },
+      { key: "notes", label: "Notes", type: "textarea", max: 8000, wide: true, sensitive: true },
     ],
     evidence: [],
     deadlines: [],

@@ -27,6 +27,10 @@ export default {
           const { createBackup } = await import("../app/lib/admin/backup.server");
           const b = await createBackup(null, "automatic");
           log("info", "automatic backup made", { backupId: b.id, rows: Object.values(b.counts).reduce((a, n) => a + n, 0), bytes: b.compressedBytes });
+          // An encrypted copy in the separate off-site database.
+          const { copyOffsite } = await import("../app/lib/admin/offsite.server");
+          const copy = await copyOffsite(b.id);
+          if (!copy.ok) await captureError(new Error(copy.error), { severity: "critical", category: "server", rootCause: "The daily off-site backup copy failed; the backup itself is safe in Backups." });
         } catch (error) {
           await captureError(error, { severity: "critical", category: "server", rootCause: "The daily automatic backup failed. Make a manual backup on the Backups page and check the error." });
         }

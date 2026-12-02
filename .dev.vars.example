@@ -24,3 +24,8 @@ ADMIN_SETUP_TOKEN=""
 # Optional production secret: lets uptime monitors and `npm run release:check`
 # read the detailed /health/all checks. At least 24 random characters.
 #   npx wrangler secret put HEALTH_TOKEN
+
+# Encrypts sensitive fields and off-site backup copies: 32 random bytes, base64.
+# node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+# Use a different key from production.
+DATA_KEY=

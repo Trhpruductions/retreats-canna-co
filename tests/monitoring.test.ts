@@ -33,6 +33,7 @@ describe("sanitising", () => {
   it("names known causes in plain words", () => {
     expect(rootCauseFor("535-5.7.8 Username and Password not accepted", "smtp")).toMatch(/app password/);
     expect(rootCauseFor("connect ECONNREFUSED 127.0.0.1:1025", "smtp")).toMatch(/Mailpit/);
+    expect(rootCauseFor("Error: D1_ERROR: Network connection lost.", "render")).toMatch(/database hiccup/);
     expect(rootCauseFor("no such table: members", "database")).toMatch(/migration/);
   });
 });

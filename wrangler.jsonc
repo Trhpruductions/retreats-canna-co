@@ -13,6 +13,14 @@
       "binding": "DB",
       "database_name": "retreats-canna-co",
       "database_id": "bad78603-874e-4cbd-9c66-4687eee14e23"
+    },
+    // A separate database (created 2026-12-02) holding encrypted copies of the
+    // daily backups, so a damaged or wiped main database still has a way back.
+    // Included in the Workers Paid plan; no new service.
+    {
+      "binding": "OFFSITE_DB",
+      "database_name": "retreats-canna-co-offsite",
+      "database_id": "5dd1ae0b-3274-4ece-8b42-87d09b235e8e"
     }
   ],
   "vars": {

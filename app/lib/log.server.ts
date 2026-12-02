@@ -132,6 +132,8 @@ function locationOf(error: unknown): string {
 export function rootCauseFor(message: string, category: string): string {
   const m = message.toLowerCase();
   if (/535|badcredentials|username and password not accepted/.test(m)) return "The email account rejected the login: SMTP_USER / SMTP_PASS (Gmail app password) is wrong or was revoked.";
+  if (/d1_error|d1 .*network connection lost|storage caused object to be reset|database is (locked|busy)/.test(m))
+    return "A brief Cloudflare database hiccup (often during a deploy or a long export). Reads are retried automatically; if it keeps happening, check the Cloudflare status page.";
   if (/econnrefused|connection refused|failed to connect|cannot connect|proxy request failed|network connection lost|connect.*1025/.test(m)) return "Could not reach the mail server. Locally: start Mailpit (npm run dev:stack). In production: check SMTP_HOST / SMTP_PORT.";
   if (/timed? ?out|timeout/.test(m) && (category === "smtp" || category === "email")) return "The mail server did not answer in time.";
   if (/no such table|no such column/.test(m)) return "The database schema is behind the code: a migration did not run.";

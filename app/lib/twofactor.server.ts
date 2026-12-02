@@ -12,6 +12,7 @@
 // middleware) and every member account (enforced by requireMember). Codes come
 // only from an authenticator app; nothing is sent by email, text or chat.
 
+import { decryptField, encryptField, encryptionConfigured, isEncrypted } from "~/lib/crypto.server";
 import qrcode from "qrcode-generator";
 
 import { all, first, nowIso, run } from "~/lib/db.server";
@@ -162,8 +163,20 @@ const TABLE: Record<AccountKind, "users" | "members"> = { user: "users", member:
 
 type TwoStepRow = { totp_secret: string | null; totp_enabled: number; totp_last_step: number; recovery_codes: string };
 
+/**
+ * The Authy secret is encrypted at rest (crypto.server.ts). Reading a secret
+ * still stored in plain text encrypts it in place, so existing accounts are
+ * protected without anyone setting Authy up again.
+ */
 async function stateFor(kind: AccountKind, id: number): Promise<TwoStepRow | null> {
-  return first<TwoStepRow>(`SELECT totp_secret, totp_enabled, totp_last_step, recovery_codes FROM ${TABLE[kind]} WHERE id = ?`, id);
+  const row = await first<TwoStepRow>(`SELECT totp_secret, totp_enabled, totp_last_step, recovery_codes FROM ${TABLE[kind]} WHERE id = ?`, id);
+  if (!row?.totp_secret) return row;
+  const stored = row.totp_secret;
+  const secret = await decryptField(stored);
+  if (!isEncrypted(stored) && encryptionConfigured()) {
+    await run(`UPDATE ${TABLE[kind]} SET totp_secret = ? WHERE id = ? AND totp_secret = ?`, await encryptField(secret), id, stored);
+  }
+  return { ...row, totp_secret: secret };
 }
 
 export async function isTwoStepOn(id: number, kind: AccountKind = "user"): Promise<boolean> {
@@ -183,7 +196,7 @@ export async function remainingRecoveryCodes(id: number, kind: AccountKind = "us
 export async function beginEnrolment(id: number, kind: AccountKind = "user"): Promise<string | null> {
   if (await isTwoStepOn(id, kind)) return null;
   const secret = newSecret();
-  await run(`UPDATE ${TABLE[kind]} SET totp_secret = ?, totp_enabled = 0, totp_last_step = 0, updated_at = ? WHERE id = ? AND totp_enabled = 0`, secret, nowIso(), id);
+  await run(`UPDATE ${TABLE[kind]} SET totp_secret = ?, totp_enabled = 0, totp_last_step = 0, updated_at = ? WHERE id = ? AND totp_enabled = 0`, await encryptField(secret), nowIso(), id);
   return secret;
 }
 
