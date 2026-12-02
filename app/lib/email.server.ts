@@ -6,7 +6,10 @@
 //      Workers Free plan it delivers only to addresses verified in the
 //      Cloudflare account) and SMTP_USER/SMTP_PASS are set, the same message
 //      goes out through the company Gmail instead, so nothing is lost.
-//   2. SMTP_USER + SMTP_PASS set → that mailbox over SMTP (Gmail: ~500 a day).
+//   2. SMTP_USER + SMTP_PASS set → that mailbox over SMTP (Gmail: ~500 a day),
+//      with the Cloudflare binding as the backup if Gmail fails. Used in
+//      production since 2026-12-02: Cloudflare-sent mail from the new domain
+//      was accepted by Gmail but never reached sign-up inboxes.
 //   3. Running in development (npm run dev / the dev stack) → Mailpit on this
 //      computer (127.0.0.1:1025, inbox at http://localhost:8025). Nothing
 //      leaves the machine, so no test email can reach a real person.
@@ -196,6 +199,14 @@ export async function sendEmail(input: OutgoingEmail): Promise<SendOutcome> {
   // 2/3. SMTP (Gmail, or Mailpit in development).
   if (smtp) {
     const outcome = await sendWithSmtp(smtp, message);
+    // The company Gmail failed (login, daily limit): Cloudflare is the backup, so nothing is lost.
+    if (!outcome.sent && smtp.transport === "smtp" && binding && !isDevelopment()) {
+      await recordEmailEvent({ kind, to: message.to, transport: smtp.transport, sent: false, code: `${FALLBACK_PREFIX}${outcome.code}` });
+      const cf = await sendWithCloudflare(binding, message);
+      if (!cf.sent) await captureError(cf.error, { severity: "critical", category: "email", context: { transport: "cloudflare-backup", kind, errorCode: cf.code } });
+      await recordEmailEvent({ kind, to: message.to, transport: "cloudflare", sent: cf.sent, code: cf.sent ? undefined : cf.code });
+      return cf.sent ? { sent: true } : { sent: false, code: cf.code };
+    }
     await recordEmailEvent({ kind, to: message.to, transport: smtp.transport, sent: outcome.sent, code: outcome.sent ? undefined : outcome.code });
     return outcome;
   }

@@ -110,4 +110,20 @@ describe("Cloudflare first", () => {
     expect(gmail.map((m) => m.to)).toEqual(["member@example.com"]);
     expect(outbox).toHaveLength(0);
   });
+
+  it("Gmail first (EMAIL_PROVIDER = gmail): if Gmail fails, Cloudflare sends it", async () => {
+    vars.EMAIL_PROVIDER = "gmail";
+    freePlanBinding(["member@example.com"]);
+    expect((await sendEmail(mail("member@example.com"))).sent).toBe(true);
+    expect(gmail.map((m) => m.to)).toEqual(["member@example.com"]);
+    expect(outbox).toHaveLength(0);
+    gmailWorks = false;
+    expect((await sendEmail(mail("member@example.com"))).sent).toBe(true);
+    expect(outbox.map((m) => m.to)).toEqual(["member@example.com"]);
+    expect(events()).toEqual([
+      { transport: "smtp", status: "sent", error_code: "" },
+      { transport: "smtp", status: "failed", error_code: "FALLBACK_E_SMTP" },
+      { transport: "cloudflare", status: "sent", error_code: "" },
+    ]);
+  });
 });

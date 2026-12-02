@@ -27,10 +27,12 @@
     // The public address of the site, used for share cards, canonical links and the
     // sitemap. Empty means "whatever address it is visited on".
     "SITE_URL": "https://retreatscannaco.com",
-    // Outgoing email goes through Cloudflare Email Service first (the EMAIL
-    // binding below). Anything Cloudflare refuses is sent by the company Gmail
-    // (SMTP_USER/SMTP_PASS secrets) instead. See app/lib/email.server.ts.
-    "EMAIL_PROVIDER": "cloudflare"
+    // Outgoing email goes through the company Gmail first (SMTP_USER/SMTP_PASS
+    // secrets): since 2026-12-02, because Gmail accepted Cloudflare-sent sign-up
+    // mail from the new domain but it never reached people's inboxes. If Gmail
+    // fails, Cloudflare Email Service (the EMAIL binding below) sends it instead.
+    // Set to "cloudflare" to put Cloudflare first again. See app/lib/email.server.ts.
+    "EMAIL_PROVIDER": "gmail"
   },
   // The real domain (bought 2026-11-30, managed in the Network Solutions account; DNS on Cloudflare).
   // www. and retreatscannaco.online (also owned) are answered too and redirected

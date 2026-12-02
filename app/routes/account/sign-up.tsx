@@ -56,7 +56,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
           </Status>
           <Status kind="info" title="Not in your inbox?">
             Look in <strong>Spam</strong> and <strong>Promotions</strong> for “Confirm your email for {SITE.name}” from{" "}
-            <strong>{SITE.email.noReply}</strong>. If it is there, mark it “Not spam” so the next one arrives normally. Still
+            <strong>{SITE.name}</strong>. If it is there, mark it “Not spam” so the next one arrives normally. Still
             nothing after a few minutes? <Link to="/account/sign-in">Sign in</Link> and choose “Send the confirmation link
             again”; there is no need to sign up again.
           </Status>
