@@ -135,7 +135,7 @@ export function TextField({
   maxLength?: number;
   placeholder?: string;
   autoComplete?: string;
-  inputMode?: "text" | "numeric" | "email";
+  inputMode?: "text" | "numeric" | "email" | "decimal";
 }) {
   const id = useId();
   const error = errors?.[name];

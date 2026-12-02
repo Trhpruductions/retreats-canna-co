@@ -15,7 +15,7 @@ import { sha256Hex } from "~/lib/security.server";
 
 // ── Records and who may touch them ───────────────────────────────────────────
 
-export const ENTITY_TYPES = ["task", "journal", "document", "contact", "vendor", "inquiry", "expense", "budget_item", "contribution", "asset", "compliance", "risk", "incident", "event", "product", "license", "inspection", "corrective_action", "alert", "authority", "research"] as const;
+export const ENTITY_TYPES = ["task", "journal", "document", "contact", "vendor", "inquiry", "expense", "budget_item", "contribution", "asset", "compliance", "risk", "incident", "event", "product", "license", "inspection", "corrective_action", "alert", "authority", "research", "contract", "insurance", "ip", "person", "facility", "production", "tax", "ownership"] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
 
 const ACCESS: Record<EntityType, { read: Capability; write: Capability; table: string; label: string }> = {
@@ -41,6 +41,14 @@ const ACCESS: Record<EntityType, { read: Capability; write: Capability; table: s
   alert: { read: "operations.read", write: "operations.write", table: "regulatory_alerts", label: "regulatory alert" },
   authority: { read: "operations.read", write: "operations.write", table: "legal_authorities", label: "legal authority" },
   research: { read: "operations.read", write: "operations.write", table: "research_questions", label: "research question" },
+  contract: { read: "documents.read", write: "documents.write", table: "contracts", label: "contract" },
+  insurance: { read: "documents.read", write: "documents.write", table: "insurance_policies", label: "insurance policy" },
+  ip: { read: "documents.read", write: "documents.write", table: "ip_assets", label: "intellectual property" },
+  person: { read: "users.manage", write: "users.manage", table: "people_records", label: "person" },
+  facility: { read: "operations.read", write: "operations.write", table: "facilities", label: "facility" },
+  production: { read: "operations.read", write: "operations.write", table: "production_plans", label: "production plan" },
+  tax: { read: "finance.read", write: "finance.write", table: "tax_filings", label: "tax filing" },
+  ownership: { read: "finance.read", write: "compliance.manage", table: "ownership", label: "owner" },
 };
 
 export const isEntityType = (value: unknown): value is EntityType => (ENTITY_TYPES as readonly unknown[]).includes(value);

@@ -14,6 +14,8 @@ import {
   CalendarDays,
   ShieldCheck,
   Gauge,
+  Crown,
+  Building2,
   Scale,
   AlertTriangle,
   HandCoins,
@@ -84,11 +86,15 @@ type NavEntry = { to: string; label: string; icon: typeof Package; needs: Capabi
 const NAV: { group: string; items: NavEntry[] }[] = [
   {
     group: "Overview",
-    items: [{ to: "/admin", label: "Dashboard", icon: LayoutDashboard, needs: "content.read", end: true }],
+    items: [
+      { to: "/admin", label: "Dashboard", icon: LayoutDashboard, needs: "content.read", end: true },
+      { to: "/admin/executive", label: "Executive Command Center", icon: Crown, needs: "content.read" },
+    ],
   },
   {
     group: "Company",
     items: [
+      { to: "/admin/company", label: "Company records", icon: Building2, needs: "content.read" },
       { to: "/admin/tasks", label: "Tasks", icon: ListChecks, needs: "tasks.read" },
       { to: "/admin/journal", label: "Journal", icon: BookOpen, needs: "journal.read" },
       { to: "/admin/documents", label: "Documents", icon: FolderLock, needs: "documents.read" },

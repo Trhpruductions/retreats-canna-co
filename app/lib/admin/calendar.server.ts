@@ -180,6 +180,10 @@ export async function calendarItems(actor: AdminUser, from: string, to: string):
     for (const d of await complianceDeadlines(actor, from, to)) push({ date: d.date, time: null, title: d.title, source: "regulatory", label: d.kind, href: d.href, repeats: false, done: !d.overdue && d.date < today });
   }
 
+  // Contracts, insurance, IP, production, tax (Company registers): each register checks its own permission.
+  const { registerDeadlines } = await import("~/lib/admin/registers.server");
+  for (const d of await registerDeadlines(actor, from, to)) push({ date: d.date, time: null, title: d.title, source: "company", label: d.kind, href: d.href, repeats: false });
+
   return items.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "99").localeCompare(b.time ?? "99") || a.title.localeCompare(b.title));
 }
 

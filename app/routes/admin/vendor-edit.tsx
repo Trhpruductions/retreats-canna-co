@@ -6,7 +6,9 @@ import { data, Form, Link, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/vendor-edit";
 import { AttachmentsPanel, NotesPanel } from "~/components/admin/RecordPanels";
 import { RelatedTasks } from "~/components/admin/RelatedTasks";
-import { ActionButton, AdminPage, Flash, FormMessages, Panel, SaveButton, SelectField, TextArea, TextField } from "~/components/admin/ui";
+import { ActionButton, AdminPage, Badge, Checkbox, Flash, FormMessages, Panel, SaveButton, SelectField, TextArea, TextField } from "~/components/admin/ui";
+import { VERIFICATION_STATUSES } from "~/lib/admin/registers";
+import { getVendorVerification, recheckVendorVerification, saveVendorVerification } from "~/lib/admin/registers.server";
 import { VENDOR_CATEGORY_LABELS, VENDOR_STATUS_LABELS } from "~/lib/admin/company";
 import { contactChoices, deleteVendor, getVendor, saveVendor } from "~/lib/admin/directory.server";
 import { EXPENSE_STATUS_LABELS, money } from "~/lib/admin/finance";
@@ -28,13 +30,13 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const contacts = await contactChoices(user);
   if (!params.id) {
     assertCan(user, "contacts.write");
-    return { vendor: null, notes: [], files: [], tasks: [], purchases: null, contacts, canWrite, canTask: can(user, "tasks.write") };
+    return { vendor: null, notes: [], files: [], tasks: [], purchases: null, verification: null, contacts, canWrite, canTask: can(user, "tasks.write") };
   }
   const id = idOrNull(params.id);
   const vendor = id ? await getVendor(user, id) : null;
   if (!vendor || !id) throw data(null, { status: 404 });
-  const [notes, files, tasks, purchases] = await Promise.all([listNotes(user, "vendor", id), listAttachments(user, "vendor", id), tasksFor(user, "vendor", id), expensesForVendor(user, id)]);
-  return { vendor, notes, files, tasks, purchases, contacts, canWrite, canTask: can(user, "tasks.write") };
+  const [notes, files, tasks, purchases, verification] = await Promise.all([listNotes(user, "vendor", id), listAttachments(user, "vendor", id), tasksFor(user, "vendor", id), expensesForVendor(user, id), getVendorVerification(user, id)]);
+  return { vendor, notes, files, tasks, purchases, verification, contacts, canWrite, canTask: can(user, "tasks.write") };
 }
 
 export async function action({ params, request, context }: Route.ActionArgs) {
@@ -46,6 +48,13 @@ export async function action({ params, request, context }: Route.ActionArgs) {
     const shared = await handleRecordIntent(request, user, "vendor", id, form);
     if (shared.handled) {
       if (!shared.ok) return data({ errors: { [shared.field]: shared.error } as Record<string, string> }, { status: 400 });
+      if (form.get("intent") === "remove-attachment") await recheckVendorVerification(request, user, id);
+      return redirect(`/admin/vendors/${id}?saved=1`);
+    }
+    if (form.get("intent") === "verify") {
+      const keys = ["verificationStatus", "licenseType", "licenseNumber", "checkedOn", "coaOnFile", "verificationNotes"];
+      const r = await saveVendorVerification(request, user, id, Object.fromEntries(keys.map((k) => [k, String(form.get(k) ?? "")])));
+      if (!r.ok) return data({ errors: r.errors }, { status: 400 });
       return redirect(`/admin/vendors/${id}?saved=1`);
     }
     if (form.get("intent") === "delete") {
@@ -71,7 +80,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 }
 
 export default function VendorEdit({ loaderData, actionData }: Route.ComponentProps) {
-  const { vendor, notes, files, tasks, purchases, contacts, canWrite, canTask } = loaderData;
+  const { vendor, notes, files, tasks, purchases, verification, contacts, canWrite, canTask } = loaderData;
   const [params] = useSearchParams();
   const errors = actionData?.errors;
   return (
@@ -113,6 +122,24 @@ export default function VendorEdit({ loaderData, actionData }: Route.ComponentPr
         </div>
         {vendor ? (
           <div className="adm-grid">
+            {verification ? (
+              <Panel title="Supplier verification" aside={<Badge tone={verification.status === "verified" ? "green" : verification.status === "rejected" ? "red" : "gold"}>{VERIFICATION_STATUSES[verification.status]}</Badge>}>
+                <p className="adm-sub">Before buying anything regulated: check their license or registration, ask for certificates of analysis, and attach what you checked under Files.</p>
+                {verification.checkedByName ? <p className="adm-sub">Last decision by {verification.checkedByName}{verification.checkedOn ? `, checked ${formatDay(verification.checkedOn)}` : ""}.</p> : null}
+                <Form method="post" className="adm-form">
+                  <input type="hidden" name="intent" value="verify" />
+                  <fieldset disabled={!canWrite} className="adm-fieldset">
+                    <SelectField name="verificationStatus" label="Status" defaultValue={verification.status} options={Object.entries(VERIFICATION_STATUSES).map(([value, label]) => ({ value, label }))} errors={errors} />
+                    <TextField name="licenseType" label="License or registration" defaultValue={verification.licenseType} errors={errors} maxLength={200} help="For example a Texas DSHS consumable hemp license." />
+                    <TextField name="licenseNumber" label="Number" defaultValue={verification.licenseNumber} errors={errors} maxLength={100} />
+                    <TextField name="checkedOn" label="Checked on" type="date" defaultValue={verification.checkedOn ?? ""} errors={errors} />
+                    <Checkbox name="coaOnFile" label="Certificates of analysis received" defaultChecked={verification.coaOnFile} />
+                    <TextArea name="verificationNotes" label="What was checked" defaultValue={verification.notes} errors={errors} rows={3} maxLength={8000} />
+                  </fieldset>
+                  {canWrite ? <div className="adm-form__actions"><SaveButton>Save verification</SaveButton></div> : null}
+                </Form>
+              </Panel>
+            ) : null}
             <RelatedTasks tasks={tasks} related="vendor" relatedId={vendor.id} suggestedTitle={`Follow up with ${vendor.name}`} canWrite={canTask} />
             <AttachmentsPanel items={files} canWrite={canWrite} error={errors?.attach} />
             {purchases ? (

@@ -78,6 +78,16 @@ const DATA_TABLES = [
   "authority_products",
   "research_questions",
   "research_question_authorities",
+  "company_profile",
+  "ownership",
+  "contracts",
+  "insurance_policies",
+  "ip_assets",
+  "people_records",
+  "facilities",
+  "production_plans",
+  "tax_filings",
+  "vendor_verifications",
 ] as const;
 /** The bytes of uploaded files: included only in a complete backup. */
 const FILE_TABLES = ["media_chunks", "private_file_chunks"] as const;
@@ -459,6 +469,8 @@ export const MODULES: Record<string, { label: string; tables: string[] }> = {
   finance: { label: "Finance (expenses, budget, contributions)", tables: ["expenses", "budget_items", "contributions"] },
   operations: { label: "Operations (assets, compliance, licenses, inspections, corrective actions, regulatory alerts, calendar, risks, incidents)", tables: ["assets", "asset_maintenance", "compliance_items", "calendar_events", "risks", "incidents", "licenses", "license_products", "inspections", "corrective_actions", "regulatory_alerts", "alert_products"] },
   legal: { label: "Legal research (authorities library and research history)", tables: ["legal_authorities", "authority_products", "research_questions", "research_question_authorities"] },
+  business: { label: "Business records (profile, ownership, contracts, insurance, IP, facilities, production, tax, vendor checks)", tables: ["company_profile", "ownership", "contracts", "insurance_policies", "ip_assets", "facilities", "production_plans", "tax_filings", "vendor_verifications"] },
+  people_records: { label: "People records (founders, employees, contractors)", tables: ["people_records"] },
   people: { label: "Team accounts and members (no passwords or codes)", tables: ["users", "members", "member_saved_products"] },
 };
 const SECRET_COLUMNS = new Set(["password_hash", "totp_secret", "recovery_codes", "totp_last_step", "phone"]);

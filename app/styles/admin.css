@@ -1564,3 +1564,23 @@ select.adm-input option {
   flex-wrap: wrap;
   gap: 0.4rem 1.25rem;
 }
+
+/* Company register tiles. */
+.adm-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.adm-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+.adm-card-link:hover .adm-panel,
+.adm-card-link:focus-visible .adm-panel {
+  border-color: rgba(0, 230, 118, 0.6);
+}
+
+.adm-count--green {
+  color: #00e676;
+}
