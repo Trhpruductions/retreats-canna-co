@@ -30,6 +30,13 @@ export default {
         } catch (error) {
           await captureError(error, { severity: "critical", category: "server", rootCause: "The daily automatic backup failed. Make a manual backup on the Backups page and check the error." });
         }
+        // Re-read the official sources of the legal library and flag changed pages.
+        try {
+          const { monitorSources } = await import("../app/lib/admin/legal.server");
+          await monitorSources(20);
+        } catch (error) {
+          await captureError(error, { severity: "error", category: "server", rootCause: "The daily check of legal sources failed; entries keep their last check date." });
+        }
       }),
     );
   },

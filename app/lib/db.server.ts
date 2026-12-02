@@ -1339,6 +1339,66 @@ const MIGRATIONS: Migration[] = [
       )`),
     ],
   },
+  {
+    id: 18,
+    name: "legal research center: authorities library, research history, source monitoring",
+    statements: [
+      // One legal authority (statute, rule, guidance…) from its official source.
+      s(`CREATE TABLE legal_authorities (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        jurisdiction TEXT NOT NULL DEFAULT 'texas' CHECK (jurisdiction IN ('federal','texas','county','city','other_state')),
+        authority_type TEXT NOT NULL DEFAULT 'statute'
+          CHECK (authority_type IN ('statute','regulation','agency_guidance','executive_order','court_decision','proposed_rule','local_ordinance')),
+        citation TEXT NOT NULL,
+        official_url TEXT NOT NULL,
+        effective_on TEXT,
+        status TEXT NOT NULL DEFAULT 'current' CHECK (status IN ('current','pending','proposed','superseded','repealed')),
+        topics TEXT NOT NULL DEFAULT '',
+        summary TEXT NOT NULL DEFAULT '',
+        compliance_impact TEXT NOT NULL DEFAULT '',
+        confidence TEXT NOT NULL DEFAULT 'low' CHECK (confidence IN ('low','medium','high')),
+        open_questions TEXT NOT NULL DEFAULT '',
+        last_verified_on TEXT,
+        verified_by_name TEXT NOT NULL DEFAULT '',
+        attorney_status TEXT NOT NULL DEFAULT 'not_reviewed' CHECK (attorney_status IN ('not_reviewed','in_review','reviewed','needs_update')),
+        attorney_name TEXT NOT NULL DEFAULT '',
+        attorney_reviewed_on TEXT,
+        attorney_notes TEXT NOT NULL DEFAULT '',
+        source_hash TEXT NOT NULL DEFAULT '',
+        source_checked_at TEXT,
+        source_changed_at TEXT,
+        source_check_error TEXT NOT NULL DEFAULT '',
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`),
+      s(`CREATE TABLE authority_products (
+        authority_id INTEGER NOT NULL REFERENCES legal_authorities(id) ON DELETE CASCADE,
+        product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        PRIMARY KEY (authority_id, product_id)
+      )`),
+      // The research history: questions asked and the answers found, with the
+      // authorities each answer rests on.
+      s(`CREATE TABLE research_questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        question TEXT NOT NULL,
+        jurisdiction TEXT NOT NULL DEFAULT 'texas' CHECK (jurisdiction IN ('federal','texas','county','city','other_state')),
+        status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','answered','needs_attorney','closed')),
+        answer TEXT NOT NULL DEFAULT '',
+        answered_by_name TEXT NOT NULL DEFAULT '',
+        answered_on TEXT,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`),
+      s(`CREATE TABLE research_question_authorities (
+        question_id INTEGER NOT NULL REFERENCES research_questions(id) ON DELETE CASCADE,
+        authority_id INTEGER NOT NULL REFERENCES legal_authorities(id) ON DELETE CASCADE,
+        PRIMARY KEY (question_id, authority_id)
+      )`),
+    ],
+  },
 ];
 
 // ── Access ───────────────────────────────────────────────────────────────────

@@ -15,7 +15,7 @@ import { sha256Hex } from "~/lib/security.server";
 
 // ── Records and who may touch them ───────────────────────────────────────────
 
-export const ENTITY_TYPES = ["task", "journal", "document", "contact", "vendor", "inquiry", "expense", "budget_item", "contribution", "asset", "compliance", "risk", "incident", "event", "product", "license", "inspection", "corrective_action", "alert"] as const;
+export const ENTITY_TYPES = ["task", "journal", "document", "contact", "vendor", "inquiry", "expense", "budget_item", "contribution", "asset", "compliance", "risk", "incident", "event", "product", "license", "inspection", "corrective_action", "alert", "authority", "research"] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
 
 const ACCESS: Record<EntityType, { read: Capability; write: Capability; table: string; label: string }> = {
@@ -39,6 +39,8 @@ const ACCESS: Record<EntityType, { read: Capability; write: Capability; table: s
   inspection: { read: "operations.read", write: "operations.write", table: "inspections", label: "inspection" },
   corrective_action: { read: "operations.read", write: "operations.write", table: "corrective_actions", label: "corrective action" },
   alert: { read: "operations.read", write: "operations.write", table: "regulatory_alerts", label: "regulatory alert" },
+  authority: { read: "operations.read", write: "operations.write", table: "legal_authorities", label: "legal authority" },
+  research: { read: "operations.read", write: "operations.write", table: "research_questions", label: "research question" },
 };
 
 export const isEntityType = (value: unknown): value is EntityType => (ENTITY_TYPES as readonly unknown[]).includes(value);

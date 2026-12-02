@@ -36,6 +36,8 @@ import {
   vendorChoices,
 } from "~/lib/admin/product-compliance.server";
 import { readRecordForm } from "~/lib/admin/record-actions.server";
+import { authoritiesForProduct } from "~/lib/admin/legal.server";
+import { ATTORNEY_STATUS_LABELS } from "~/lib/admin/legal";
 import { actorFrom } from "~/lib/auth.server";
 
 const CHILD_RESISTANT = [
@@ -52,7 +54,8 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const id = idOrNull(params.id);
   const view = id ? await getComplianceView(user, id) : null;
   if (!view) throw data(null, { status: 404 });
-  return { view, vendors: await vendorChoices(user), canWrite: can(user, "content.write"), canReview: can(user, "compliance.manage") };
+  const laws = (await authoritiesForProduct(user, id!)).map((a) => ({ id: a.id, citation: a.citation, title: a.title, attorneyStatus: a.attorneyStatus, reverifyDue: a.reverifyDue }));
+  return { view, laws, canSeeLaws: can(user, "operations.read"), vendors: await vendorChoices(user), canWrite: can(user, "content.write"), canReview: can(user, "compliance.manage") };
 }
 
 export async function action({ params, request, context }: Route.ActionArgs) {
@@ -130,7 +133,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 }
 
 export default function ProductCompliance({ loaderData, actionData }: Route.ComponentProps) {
-  const { view, vendors, canWrite, canReview } = loaderData;
+  const { view, laws, canSeeLaws, vendors, canWrite, canReview } = loaderData;
   const { product, file, ingredients, tests, areas, history } = view;
   const errors = actionData?.errors;
   const [params] = useSearchParams();
@@ -333,6 +336,24 @@ export default function ProductCompliance({ loaderData, actionData }: Route.Comp
           ) : null}
         </Panel>
       </section>
+
+      {canSeeLaws ? (
+        <Panel title="Laws that apply (Legal Research Center)">
+          {laws.length ? (
+            <ul className="adm-sys-list">
+              {laws.map((l) => (
+                <li key={l.id}>
+                  <Link to={`/admin/legal/authorities/${l.id}`}>{l.citation}</Link> {l.title}{" "}
+                  <Badge tone={l.attorneyStatus === "reviewed" ? "green" : "gold"}>{ATTORNEY_STATUS_LABELS[l.attorneyStatus]}</Badge>
+                  {l.reverifyDue ? <> <Badge tone="red">Check again</Badge></> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="adm-sub">No library entries are linked to this product yet. Link them from each entry in the <Link to="/admin/legal">Legal Research Center</Link>.</p>
+          )}
+        </Panel>
+      ) : null}
 
       <Panel title="Approval history">
         {history.length ? (
