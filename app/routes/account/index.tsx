@@ -154,7 +154,7 @@ export default function AccountHome({ loaderData, actionData }: Route.ComponentP
           <input type="hidden" name="intent" value="password" />
           <Field name="current" label="Current password" type="password" autoComplete="current-password" errors={errors} />
           <div className="form__row form__row--2">
-            <Field name="next" label="New password" type="password" autoComplete="new-password" errors={errors} help={`At least ${minLength} characters.`} />
+            <Field name="next" label="New password" type="password" autoComplete="new-password" errors={errors} help="Any length you like." />
             <Field name="confirm" label="New password again" type="password" autoComplete="new-password" errors={errors} />
           </div>
           <div className="acct__row">

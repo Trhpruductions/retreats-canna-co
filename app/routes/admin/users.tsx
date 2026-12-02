@@ -135,7 +135,7 @@ export default function Users({ loaderData, actionData }: Route.ComponentProps) 
                   type="password"
                   autoComplete="new-password"
                   errors={errors}
-                  help={`Optional. At least ${minLength} characters. Give it to the person privately; they will be asked to choose their own at their next sign-in.`}
+                  help={`Optional, any length. Give it to the person privately; they will be asked to choose their own at their next sign-in.`}
                 />
               ) : null}
               <div className="adm-form__actions">
@@ -176,7 +176,7 @@ export default function Users({ loaderData, actionData }: Route.ComponentProps) 
                 autoComplete="new-password"
                 errors={errors}
                 required
-                help={`At least ${minLength} characters. Share it privately; they will be asked to choose their own the first time they sign in.`}
+                help={`Any length. Share it privately; they will be asked to choose their own the first time they sign in.`}
               />
               <div className="adm-form__actions">
                 <SaveButton>Add person</SaveButton>

@@ -58,7 +58,7 @@ export default function Setup({ loaderData, actionData }: Route.ComponentProps) 
             label="Password"
             type="password"
             autoComplete="new-password"
-            help={`At least ${loaderData.minLength} characters. A short sentence works well.`}
+            help="Any length you like. A short sentence works well."
             errors={errors}
             required
           />

@@ -176,3 +176,13 @@ describe("redirects after sign-in", () => {
     expect(afterSignIn("/admin/products?x=1")).toBe("/admin/products?x=1");
   });
 });
+
+describe("password length (owner decision 2026-12-02)", () => {
+  it("any length is allowed, only empty is refused", async () => {
+    const { passwordProblem } = await import("~/lib/security.server");
+    expect(passwordProblem("")).toMatch(/Enter a password/);
+    expect(passwordProblem("k")).toBeNull();
+    expect(passwordProblem("x7")).toBeNull();
+    expect(passwordProblem("long ".repeat(400) + "phrase")).toBeNull();
+  });
+});

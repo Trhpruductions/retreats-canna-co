@@ -68,7 +68,7 @@ export default function Reset({ loaderData, actionData }: Route.ComponentProps) 
                 errors={errors}
                 help="Lost your phone? Enter one of your recovery codes instead."
               />
-              <TextField name="password" label="New password" type="password" autoComplete="new-password" required errors={errors} help={`At least ${loaderData.minLength} characters.`} />
+              <TextField name="password" label="New password" type="password" autoComplete="new-password" required errors={errors} help="Any length you like." />
               <TextField name="confirm" label="New password again" type="password" autoComplete="new-password" required errors={errors} />
               <button type="submit" className="adm-btn adm-btn--primary" disabled={busy}>
                 {busy ? "Saving…" : "Save new password"}

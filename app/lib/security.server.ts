@@ -130,12 +130,12 @@ export async function verifyPassword(password: string, stored: string): Promise<
 export const DUMMY_PASSWORD_HASH =
   "pbkdf2-sha256$100000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
-export const PASSWORD_MIN_LENGTH = 12;
+/** Owner decision 2026-12-02: passwords may be any length; they only cannot be empty. */
+export const PASSWORD_MIN_LENGTH = 1;
 
 /** Returns what is wrong with a new password, or null when it is acceptable. */
 export function passwordProblem(password: string, email = ""): string | null {
-  if (password.length < PASSWORD_MIN_LENGTH) return `Use at least ${PASSWORD_MIN_LENGTH} characters.`;
-  if (password.length > 200) return "Use 200 characters or fewer.";
+  if (password.length < PASSWORD_MIN_LENGTH) return "Enter a password.";
   if (/^(.)\1+$/.test(password)) return "Use more than one repeated character.";
   const lower = password.toLowerCase();
   const local = email.toLowerCase().split("@")[0];

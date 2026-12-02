@@ -180,7 +180,7 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
           <Form method="post" className="adm-form">
             <input type="hidden" name="intent" value="password" />
             <TextField name="current" label="Current password" type="password" autoComplete="current-password" errors={errors} required />
-            <TextField name="next" label="New password" type="password" autoComplete="new-password" errors={errors} required help={`At least ${minLength} characters.`} />
+            <TextField name="next" label="New password" type="password" autoComplete="new-password" errors={errors} required help="Any length you like." />
             <TextField name="confirm" label="New password again" type="password" autoComplete="new-password" errors={errors} required />
             <div className="adm-form__actions"><SaveButton>Change password</SaveButton></div>
             <p className="adm-sub">Changing your password signs you out on every device.</p>

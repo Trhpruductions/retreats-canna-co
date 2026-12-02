@@ -6,7 +6,7 @@
 // sessions, own cookie. Nothing here can open /admin.
 //
 // Security, the same standards as the team login:
-//   • passwords: PBKDF2 (lib/security.server.ts), 12+ characters, checked
+//   • passwords: PBKDF2 (lib/security.server.ts), any length (owner decision), checked
 //   • sessions: random token, only its hash stored, HttpOnly __Host- cookie,
 //     30 days at most and 14 days without use
 //   • sign-in limited per connection and per account-from-connection

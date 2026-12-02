@@ -90,7 +90,7 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
           type="password"
           autoComplete="new-password"
           errors={errors}
-          help={`At least ${loaderData.minLength} characters. A short phrase is easy to remember and hard to guess.`}
+          help="Any length you like. A short phrase is easy to remember and hard to guess."
         />
         <Field name="confirm" label="Password again" type="password" autoComplete="new-password" errors={errors} />
         <CheckField name="ageConfirmed" required errors={errors}>

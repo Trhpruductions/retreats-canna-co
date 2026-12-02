@@ -56,7 +56,7 @@ export default function Reset({ loaderData, actionData }: Route.ComponentProps) 
             help="Lost your phone? Enter one of your recovery codes instead."
           />
         ) : null}
-        <Field name="password" label="New password" type="password" autoComplete="new-password" errors={errors} help={`At least ${loaderData.minLength} characters.`} />
+        <Field name="password" label="New password" type="password" autoComplete="new-password" errors={errors} help="Any length you like." />
         <Field name="confirm" label="New password again" type="password" autoComplete="new-password" errors={errors} />
         <div className="form__foot">
           <button type="submit" className="btn btn--neon" disabled={busy}>

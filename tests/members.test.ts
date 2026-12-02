@@ -70,11 +70,12 @@ describe("sign-up", () => {
     expect(stored).not.toContain(PASSWORD);
   });
 
-  it("requires 21+, the terms, a strong password and a real form", async () => {
+  it("requires 21+, the terms, a password (any length, not empty or a common word) and a real form", async () => {
     const req = () => siteRequest("/account/sign-up", { method: "POST" });
     expect((await signUp(req(), await input({ ageConfirmed: false }))).ok).toBe(false);
     expect((await signUp(req(), await input({ termsAccepted: false }))).ok).toBe(false);
-    expect((await signUp(req(), await input({ password: "short", confirm: "short" }))).ok).toBe(false);
+    expect((await signUp(req(), await input({ password: "", confirm: "" }))).ok).toBe(false);
+    expect((await signUp(req(), await input({ password: "password1", confirm: "password1" }))).ok).toBe(false);
     expect((await signUp(req(), await input({ formToken: "forged.token" }))).ok).toBe(false);
     expect(count("SELECT COUNT(*) n FROM members")).toBe(0);
   });

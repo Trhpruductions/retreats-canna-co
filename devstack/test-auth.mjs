@@ -108,7 +108,7 @@ async function memberFlow(app) {
   r("5. Reset link valid; page asks for the Authy code", rpage.status === 200 && rpage.text.includes("Code from Authy"));
   r("   refused without the Authy code", (await b.post("/account/reset", { token, password: pass2, confirm: pass2, code: "" })).status === 400);
   r("   refused with a wrong code", (await b.post("/account/reset", { token, password: pass2, confirm: pass2, code: "000000" })).status === 400);
-  r("   refused with a weak password", (await b.post("/account/reset", { token, password: "short", confirm: "short", code: "123456" })).status === 400);
+  r("   refused with an empty password", (await b.post("/account/reset", { token, password: "", confirm: "", code: "123456" })).status === 400);
   const t2 = Date.now();
   const reset = await b.post("/account/reset", { token, password: pass2, confirm: pass2, code: await code(key) });
   r("6. New password set (link + Authy code)", reset.status === 302, `${reset.status} → ${reset.location}`);
@@ -154,7 +154,7 @@ async function securityTests(app, m) {
   s("Duplicate account: same answer as a new sign-up (no account guessing)", dup.status === 200 && dup.text.includes("Check your email"));
   s("Duplicate account: no second account created", app.sql("SELECT COUNT(*) n FROM members")[0].n === before);
   s("Invalid email address rejected", (await signUp(new Browser(), "not-an-email", "Valid-pass-12345")).status === 400);
-  s("Weak password rejected", (await signUp(new Browser(), `weak-${randomBytes(3).toString("hex")}@example.test`, "short")).status === 400);
+  s("Common-word password rejected", (await signUp(new Browser(), `weak-${randomBytes(3).toString("hex")}@example.test`, "password1")).status === 400);
   s("Under-21 / terms not accepted rejected", (await signUp(new Browser(), `kid-${randomBytes(3).toString("hex")}@example.test`, "Valid-pass-12345", { ageConfirmed: "" })).status === 400);
   const malformed = await new Browser().request("/account/sign-in", { method: "POST", raw: "%%%garbage{{", headers: { "Content-Type": "application/x-www-form-urlencoded", Origin: E2E_BASE } });
   s("Malformed request handled without a server error", malformed.status < 500, `HTTP ${malformed.status}`);
