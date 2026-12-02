@@ -74,12 +74,12 @@ export async function action({ request, context }: Route.ActionArgs) {
     return redirect("/admin/backups?offsite=1");
   }
   const confirmed = await confirmOwnPassword(user, String(form.get("password") ?? ""));
+  if (!confirmed.ok) return fail({ [`password-${intent}-${id ?? ""}`]: confirmed.message, password: confirmed.message });
   if (intent === "offsite-back") {
     const r = await bringBackOffsite(request, user, Number(form.get("copyId")));
     if (!r.ok) return fail({ form: r.error });
     return redirect(`/admin/backups?uploaded=${r.backupId}`);
   }
-  if (!confirmed.ok) return fail({ [`password-${intent}-${id ?? ""}`]: confirmed.message, password: confirmed.message });
 
   if (intent === "upload") {
     const file = form.get("file");

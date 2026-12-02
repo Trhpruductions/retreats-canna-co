@@ -176,13 +176,18 @@ async function buildContext(actor: AdminUser, assistant: Assistant, question: st
       return { text: lines.filter(Boolean).join("\n"), codes: [], refs: ["finance"] };
     }
     case "supplier": {
+      // What was paid to each vendor is finance data: only roles that may read finance get it.
+      const seesSpend = can(actor, "finance.read");
       const rows = await all<{ id: number; name: string; category: string; status: string; v_status: string | null; spent: number | null }>(
         `SELECT v.id, v.name, v.category, v.status, vv.status AS v_status,
-           (SELECT SUM(amount_cents) FROM expenses e WHERE e.vendor_id = v.id AND e.status = 'paid') AS spent
+           ${seesSpend ? "(SELECT SUM(amount_cents) FROM expenses e WHERE e.vendor_id = v.id AND e.status = 'paid')" : "NULL"} AS spent
          FROM vendors v LEFT JOIN vendor_verifications vv ON vv.vendor_id = v.id ORDER BY v.name LIMIT 200`,
       );
       return {
-        text: "VENDORS: " + (rows.map((r) => `${r.name} (${r.category}, ${r.status}; verification: ${r.v_status ?? "unverified"}; paid ${money(r.spent ?? 0)})`).join("; ") || "none recorded"),
+        text:
+          "VENDORS: " +
+          (rows.map((r) => `${r.name} (${r.category}, ${r.status}; verification: ${r.v_status ?? "unverified"}${seesSpend ? `; paid ${money(r.spent ?? 0)}` : ""})`).join("; ") || "none recorded") +
+          (seesSpend ? "" : " Payments to vendors are not shown: this person's role does not include finance."),
         codes: [],
         refs: ["vendors"],
       };

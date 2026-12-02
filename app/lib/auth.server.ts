@@ -278,7 +278,7 @@ export function accountProblems(input: AccountInput): Record<string, string> {
   const name = input.name.trim();
   const email = input.email.trim().toLowerCase();
   if (name.length < 2 || name.length > 80) errors.name = "Enter a name between 2 and 80 characters.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 200) errors.email = "Enter a valid email address.";
+  if (!(email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) || email.length > 200) errors.email = "Enter a valid email address.";
   const weak = passwordProblem(input.password, email);
   if (weak) errors.password = weak;
   return errors;

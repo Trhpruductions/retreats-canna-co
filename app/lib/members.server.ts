@@ -32,6 +32,7 @@ import { clearRateLimit, rateLimit, waitText } from "~/lib/ratelimit.server";
 import {
   checkFormToken,
   DUMMY_PASSWORD_HASH,
+  evenResponseTime,
   hashPassword,
   ipHash,
   passwordProblem,
@@ -78,7 +79,7 @@ const toMember = (row: MemberRow): Member => ({
 });
 
 const normaliseEmail = (value: string) => value.trim().toLowerCase();
-const emailLooksValid = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && email.length <= 200;
+const emailLooksValid = (email: string) => (email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) && email.length <= 200;
 
 export type Errors = Record<string, string>;
 
@@ -273,6 +274,10 @@ export async function signUp(request: Request, input: SignUpInput): Promise<Sign
 
   const existing = await first<{ id: number }>("SELECT id FROM members WHERE email = ?", email);
   if (existing) {
+    // At most 2 "you already have an account" emails a day per address, so the
+    // form cannot be used to flood someone's inbox. The answer looks the same either way.
+    const perEmail = await rateLimit("member-signup-existing", email, 2, 24 * 60 * 60);
+    if (!perEmail.allowed) return { ok: true, email, emailSent: true };
     const base = publicSiteUrl(request);
     const outcome = await sendEmail(alreadyRegisteredMessage(email, `${base}/account/sign-in`, `${base}/account/forgot`));
     return { ok: true, email, emailSent: outcome.sent };
@@ -357,6 +362,16 @@ export async function signInMember(request: Request, emailInput: string, passwor
   return { ok: true, step: "done", cookie: await startSession(request, row.id), member: toMember(row) };
 }
 
+/**
+ * Sign-ups never confirmed within 7 days are removed (run daily), so the table
+ * cannot be filled with other people's addresses. Returns how many went.
+ */
+export async function purgeUnconfirmedMembers(days = 7, now = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
+  const r = await run("DELETE FROM members WHERE email_verified_at IS NULL AND created_at < ?", cutoff);
+  return r.changes ?? 0;
+}
+
 // ── Forgotten password ───────────────────────────────────────────────────────
 
 /** Emails a reset link if the account exists. Always the same answer. */
@@ -366,8 +381,10 @@ export async function requestPasswordReset(request: Request, emailInput: string)
   const perVisitor = await rateLimit("member-forgot-ip", await ipHash(request), 5, 60 * 60);
   const perEmail = await rateLimit("member-forgot-email", email, 3, 60 * 60);
   if (!perVisitor.allowed || !perEmail.allowed) return { ok: false, message: "Too many requests. Try again later." };
+  const started = Date.now();
   const row = await first<{ id: number; disabled: number }>("SELECT id, disabled FROM members WHERE email = ?", email);
   if (row && row.disabled === 0) await sendEmail(resetPasswordMessage(email, await issueLink(request, row.id, "reset")));
+  await evenResponseTime(started);
   return { ok: true };
 }
 

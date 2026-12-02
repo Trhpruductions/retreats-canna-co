@@ -152,7 +152,7 @@ export function toPublicSettings(settings: Record<string, string>): PublicSettin
   }));
   const email = (settings.contact_email ?? "").trim();
   return {
-    contactEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null,
+    contactEmail: (email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ? email : null,
     social,
     discordUrl: isHttpUrl(settings.discord_url) ? settings.discord_url : null,
     legalReviewed: settings.legal_reviewed === "true",

@@ -18,6 +18,16 @@ const REDIRECT_HOSTS = new Set([
   "www.retreatscannaco.online",
 ]);
 
+/** Public forms are a few kilobytes; anything far bigger is refused before it is read. */
+const PUBLIC_BODY_LIMIT = 64 * 1024;
+function oversizedPublicWrite(request: Request, url: URL): Response | null {
+  if (!["POST", "PUT", "PATCH", "DELETE"].includes(request.method.toUpperCase())) return null;
+  if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return null;
+  const length = Number(request.headers.get("Content-Length") ?? "");
+  if (Number.isFinite(length) && length >= 0 && length <= PUBLIC_BODY_LIMIT && request.headers.has("Content-Length")) return null;
+  return new Response("That form was too large to send.", { status: 413, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
 export default {
   /** The daily automatic backup (wrangler.jsonc "triggers"). */
   async scheduled(controller, _env, ctx) {
@@ -33,6 +43,14 @@ export default {
           if (!copy.ok) await captureError(new Error(copy.error), { severity: "critical", category: "server", rootCause: "The daily off-site backup copy failed; the backup itself is safe in Backups." });
         } catch (error) {
           await captureError(error, { severity: "critical", category: "server", rootCause: "The daily automatic backup failed. Make a manual backup on the Backups page and check the error." });
+        }
+        // Remove sign-ups that were never confirmed within 7 days.
+        try {
+          const { purgeUnconfirmedMembers } = await import("../app/lib/members.server");
+          const removed = await purgeUnconfirmedMembers();
+          if (removed) log("info", "unconfirmed sign-ups removed", { removed });
+        } catch (error) {
+          await captureError(error, { severity: "warning", category: "server", rootCause: "Removing old unconfirmed sign-ups failed; they will be tried again tomorrow." });
         }
         // Re-read the official sources of the legal library and flag changed pages.
         try {
@@ -65,12 +83,12 @@ export default {
     return runWithRequest(ctx, async () => {
       const started = Date.now();
       let response: Response;
-      // Refuse form posts and other writes that did not start on this site.
-      const refused = crossSiteWriteRefusal(request);
-      const isProbe = (request.headers.get("User-Agent") ?? "").startsWith("retreats-security-probe/");
+      // Refuse form posts and other writes that did not start on this site, and
+      // public form posts too big to be a real form (admin uploads have their own caps).
+      const refused = crossSiteWriteRefusal(request) ?? oversizedPublicWrite(request, url);
       if (refused) {
         response = refused;
-        if (!isProbe) {
+        {
           // What the browser sent, so a refused real visitor can be told apart from a forged post.
           const hostOf = (v: string | null) => {
             try {
@@ -79,12 +97,15 @@ export default {
               return "unreadable";
             }
           };
-          await captureError(new Error(`Cross-site check refused ${request.method} ${url.pathname}`), {
+          // One record per kind of refusal (not per path), so a flood of refused
+          // posts to made-up paths cannot push real errors off the monitoring page.
+          await captureError(new Error(refused.status === 413 ? "Refused an oversized public form" : "Cross-site check refused a form"), {
             severity: "warning",
-            category: "http",
-            status: 403,
+            category: "security",
+            status: refused.status,
             context: {
-              origin: request.headers.get("Origin"),
+              path: url.pathname.slice(0, 120),
+            origin: request.headers.get("Origin"),
               secFetchSite: request.headers.get("Sec-Fetch-Site"),
               refererHost: hostOf(request.headers.get("Referer")),
               host: request.headers.get("Host"),
@@ -106,8 +127,6 @@ export default {
         await captureError(new Error(`HTTP ${status} on ${request.method} ${url.pathname}`), { severity: "critical", category: "http", status });
       } else if (
         !refused &&
-        // The release check's own security probe expects these refusals; they are not visitor problems.
-        !isProbe &&
         (status === 401 || status === 403 || status === 409 || status === 422 || status === 429)
       ) {
         await captureError(new Error(`HTTP ${status} on ${request.method} ${url.pathname}`), { severity: "warning", category: "http", status });

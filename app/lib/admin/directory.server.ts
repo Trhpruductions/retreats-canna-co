@@ -19,7 +19,7 @@ import {
 import { linkProblem, type FormErrors } from "~/lib/admin/forms";
 import { addDays, deleteAttachmentsOf, likePattern, PAGE_SIZE, pagesFor, parseDate, todayInCompanyZone } from "~/lib/admin/records.server";
 
-const emailOk = (v: string) => !v || (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && v.length <= 200);
+const emailOk = (v: string) => !v || ((v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) && v.length <= 200);
 const phoneOk = (v: string) => !v || /^[0-9+().\-\s ext]{5,40}$/i.test(v);
 
 function cleanWebsite(v: string, errors: FormErrors): string {

@@ -16,7 +16,7 @@ import { first, nowIso, run } from "~/lib/db.server";
 import { passwordChangedMessage, resetPasswordMessage, sendEmail } from "~/lib/email.server";
 import { publicSiteUrl } from "~/lib/env.server";
 import { rateLimit, waitText } from "~/lib/ratelimit.server";
-import { hashPassword, ipHash, passwordProblem, randomToken, sha256Hex } from "~/lib/security.server";
+import { evenResponseTime, hashPassword, ipHash, passwordProblem, randomToken, sha256Hex } from "~/lib/security.server";
 import { codeAttemptAllowed, verifySecondStep } from "~/lib/twofactor.server";
 
 const LINK_MS = 60 * 60 * 1000;
@@ -26,13 +26,14 @@ export type Errors = Record<string, string>;
 /** Emails a reset link if a team account (with two-step on) uses this email. Always the same answer. */
 export async function requestTeamReset(request: Request, emailInput: string): Promise<{ ok: true } | { ok: false; message: string }> {
   const email = emailInput.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 200) return { ok: false, message: "Enter a valid email address." };
+  if (!(email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) || email.length > 200) return { ok: false, message: "Enter a valid email address." };
   const perVisitor = await rateLimit("team-forgot-ip", await ipHash(request), 5, 60 * 60);
   const perEmail = await rateLimit("team-forgot-email", email, 3, 60 * 60);
   if (!perVisitor.allowed || !perEmail.allowed) {
     const wait = (perVisitor.allowed ? perEmail : perVisitor).retryAfterSeconds;
     return { ok: false, message: `Too many requests. Try again ${waitText(wait)}.` };
   }
+  const started = Date.now();
   const row = await first<{ id: number; disabled: number; totp_enabled: number }>("SELECT id, disabled, totp_enabled FROM users WHERE email = ?", email);
   if (row && row.disabled === 0 && row.totp_enabled === 1) {
     const token = randomToken(32);
@@ -48,6 +49,7 @@ export async function requestTeamReset(request: Request, emailInput: string): Pr
     await sendEmail(resetPasswordMessage(email, `${publicSiteUrl(request)}/admin/reset?token=${encodeURIComponent(token)}`));
     await recordActivity(request, { id: row.id, email }, "password reset requested", "user", String(row.id), "A password reset link was emailed.");
   }
+  await evenResponseTime(started);
   return { ok: true };
 }
 

@@ -31,7 +31,7 @@ export async function saveContactSettings(
   assertCan(actor, "settings.manage");
   const errors: FormErrors = {};
   const email = (input.contact_email ?? "").trim();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errors.contact_email = "Enter a valid email address, or leave it empty.";
+  if (email && !(email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))) errors.contact_email = "Enter a valid email address, or leave it empty.";
   const now = nowIso();
   const statements: Statement[] = [upsert("contact_email", email, now)];
   for (const key of [...SOCIAL_FIELDS.map((f) => f.key), "discord_url"]) {

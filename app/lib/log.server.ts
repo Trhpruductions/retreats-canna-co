@@ -105,7 +105,8 @@ export type ErrorCategory =
   | "token"
   | "config"
   | "frontend"
-  | "api";
+  | "api"
+  | "security";
 
 type CaptureInput = {
   severity?: Severity;

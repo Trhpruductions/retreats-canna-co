@@ -119,7 +119,11 @@ async function notifyInbox(request: Request, kind: InquiryKind, values: InquiryV
     const setting = await first<{ value: string }>("SELECT value FROM settings WHERE key = 'contact_email'");
     const smtpUser = (env as unknown as Record<string, unknown>).SMTP_USER;
     const to = (setting?.value ?? "").trim() || (typeof smtpUser === "string" ? smtpUser.trim() : "");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return;
+    if (!(to.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to))) return;
+    // At most 30 alert emails an hour: a flood of fake inquiries stays in the inbox
+    // page but cannot use up the company mailbox's daily sending allowance.
+    const cap = await rateLimit("inquiry-alert-email", "all", 30, 60 * 60);
+    if (!cap.allowed) return;
     const spec = INQUIRY_FORMS[kind];
     const fields = spec.fields.map((f) => {
       const raw = String(values[f.name] ?? "");

@@ -28,3 +28,12 @@ worker-configuration.d.ts
 # Local dev stack (Mailpit binary, logs, reports, local data)
 /.tools
 /.devstack
+
+# Private working files (the repo is public)
+SETUP-KEYS.txt
+WEBSITE-SUMMARY.txt
+/drafts/
+*.sql
+*.sqlite
+*.sqlite3
+*.sqlite-*

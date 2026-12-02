@@ -98,7 +98,10 @@ export async function lastChange(type: RevisionType, key: string): Promise<{ use
   return row ? { userName: row.user_name, createdAt: row.created_at, action: row.action } : null;
 }
 
-const NEVER_RESTORED = new Set(["id", "created_at", "author_id"]);
+// Compliance state is decided only by an owner's review, never by restoring an
+// old version: otherwise a version saved while a product was cleared would bring
+// "cleared" and "Available" back after the owner reopened its file.
+const NEVER_RESTORED = new Set(["id", "created_at", "author_id", "compliance_cleared", "availability", "published", "hidden"]);
 
 /**
  * Restores a version. Articles, products, FAQs and announcements get the old

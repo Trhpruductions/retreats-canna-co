@@ -188,7 +188,7 @@ function fieldSchema(field: FieldSpec): z.ZodType<string> {
       if (field.required) ctx.addIssue({ code: "custom", message: `Please fill in “${field.label}”.` });
       return;
     }
-    if (field.type === "email" && !/^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]{2,}$/.test(value)) {
+    if (field.type === "email" && !(value.length <= 254 && /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]{2,}$/.test(value))) {
       ctx.addIssue({ code: "custom", message: "Please enter a valid email address, like name@company.com." });
     }
     if (field.type === "url") {

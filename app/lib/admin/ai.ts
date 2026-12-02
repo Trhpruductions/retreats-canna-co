@@ -56,7 +56,7 @@ export const ASSISTANTS: Assistant[] = [
   {
     key: "supplier",
     label: "Supplier Research Assistant",
-    description: "Vendors, their verification status and purchase history.",
+    description: "Vendors and their verification status (what was paid to each only for roles that can see finance).",
     needs: "contacts.read",
     mustCite: false,
     placeholder: "Which vendors are not verified yet?",

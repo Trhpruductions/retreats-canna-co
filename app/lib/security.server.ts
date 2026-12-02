@@ -88,8 +88,33 @@ export function clientIp(request: Request): string {
  * and spot repeat senders without ever storing the address itself, and it
  * cannot be turned back into the address without the site's secret.
  */
+/**
+ * Waits until at least `ms` have passed since `started`, so a page answers in
+ * the same time whether or not an email was sent (a faster "no account" answer
+ * would reveal which addresses have accounts). Waiting uses no CPU time.
+ */
+export async function evenResponseTime(started: number, ms = 2500): Promise<void> {
+  if (import.meta.env.MODE === "test") return;
+  const left = ms - (Date.now() - started);
+  if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
+}
+
 export async function ipHash(request: Request): Promise<string> {
-  return (await hmacHex(`ip:${clientIp(request)}`)).slice(0, 32);
+  return (await hmacHex(`ip:${networkOf(clientIp(request))}`)).slice(0, 32);
+}
+
+/**
+ * The address rate limits count by. One IPv6 connection usually controls a
+ * whole /64 (18 quintillion addresses), so IPv6 is counted by its /64 network;
+ * otherwise rotating addresses would get around every per-visitor limit.
+ */
+export function networkOf(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  const [head, tail = ""] = ip.toLowerCase().split("%")[0].split("::");
+  const left = head ? head.split(":") : [];
+  const right = ip.includes("::") && tail ? tail.split(":") : [];
+  const groups = ip.includes("::") ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right] : left;
+  return `${groups.slice(0, 4).map((g) => (g || "0").replace(/^0+(?=.)/, "")).join(":")}::/64`;
 }
 
 // ── Passwords ────────────────────────────────────────────────────────────────

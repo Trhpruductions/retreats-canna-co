@@ -19,7 +19,7 @@
 // sessions and one-time codes, and the monitoring logs. A data-only backup
 // leaves the stored file contents as they are.
 
-import { assertCan, recordActivity, type AdminUser } from "~/lib/auth.server";
+import { assertCan, can, recordActivity, type AdminUser } from "~/lib/auth.server";
 import { all, database, first, migrationStatus, nowIso, run } from "~/lib/db.server";
 import { buildInfo } from "~/lib/health.server";
 import { sha256Hex } from "~/lib/security.server";
@@ -482,9 +482,22 @@ export async function exportModule(request: Request, actor: AdminUser, module: s
   if (!m) return null;
   const present = await existingTables();
   const out: Record<string, Record<string, unknown>[]> = {};
+  // Restricted documents and owners-only journal entries (and their notes and
+  // files) stay out of the export for anyone who cannot open them in the admin.
+  const seesRestricted = can(actor, "documents.restricted");
+  const HIDDEN_DOCS = "SELECT id FROM documents WHERE restricted = 1";
+  const HIDDEN_JOURNAL = "SELECT id FROM journal_entries WHERE visibility <> 'team'";
+  const hiddenEntity = `((entity_type = 'document' AND entity_id IN (${HIDDEN_DOCS})) OR (entity_type = 'journal' AND entity_id IN (${HIDDEN_JOURNAL})))`;
+  const LIMITED: Record<string, string> = {
+    documents: "SELECT * FROM documents WHERE restricted = 0",
+    journal_entries: "SELECT * FROM journal_entries WHERE visibility = 'team'",
+    record_notes: `SELECT * FROM record_notes WHERE NOT ${hiddenEntity}`,
+    attachments: `SELECT * FROM attachments WHERE NOT ${hiddenEntity}`,
+    private_files: `SELECT * FROM private_files WHERE id NOT IN (SELECT file_id FROM attachments WHERE ${hiddenEntity})`,
+  };
   for (const t of m.tables) {
     if (!present.has(t)) continue;
-    const rows = await all<Record<string, unknown>>(`SELECT * FROM ${t}`);
+    const rows = await all<Record<string, unknown>>(!seesRestricted && LIMITED[t] ? LIMITED[t] : `SELECT * FROM ${t}`);
     out[t] = rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !SECRET_COLUMNS.has(k))));
   }
   await recordActivity(request, actor, "exported", "module", module, `Exported ${m.label}.`);

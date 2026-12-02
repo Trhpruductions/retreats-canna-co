@@ -343,7 +343,7 @@ export function newInquiryMessage(
   return {
     kind: "inquiry",
     to,
-    replyTo: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.senderEmail) ? input.senderEmail : undefined,
+    replyTo: (input.senderEmail.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.senderEmail)) ? input.senderEmail : undefined,
     subject: oneLine(`New ${input.formTitle.toLowerCase()}${name ? ` from ${name}` : ""}`),
     ...layout(
       input.formTitle,
