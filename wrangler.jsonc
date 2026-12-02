@@ -41,6 +41,10 @@
   // with Workers Paid it reaches anyone. Refusals fall back to Gmail.
   "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["no-reply@retreatscannaco.com"] }],
   "observability": { "enabled": true },
+  // Workers AI for the AI Intelligence Center (admin only). Only the free
+  // daily allowance is used: the site estimates every request's cost and
+  // stops at 7,000 of the 10,000 free Neurons per day (app/lib/admin/ai.server.ts).
+  "ai": { "binding": "AI" },
   // Daily automatic backup of the company records at 09:00 UTC (03:00 in
   // Texas). The last 7 are kept; see Admin → Backups.
   "triggers": { "crons": ["0 9 * * *"] }

@@ -109,6 +109,7 @@ const ADMIN_PAGES = [
   ["/admin/legal/authorities/new", "operations.write"],
   ["/admin/legal/research/new", "operations.write"],
   ["/admin/executive", null],
+  ["/admin/ai", null],
   ["/admin/company", null],
   ["/admin/company/contracts", "documents.read"],
   ["/admin/company/contracts/new", "documents.write"],

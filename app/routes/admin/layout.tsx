@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Gauge,
   Crown,
+  Sparkles,
   Building2,
   Scale,
   AlertTriangle,
@@ -89,6 +90,7 @@ const NAV: { group: string; items: NavEntry[] }[] = [
     items: [
       { to: "/admin", label: "Dashboard", icon: LayoutDashboard, needs: "content.read", end: true },
       { to: "/admin/executive", label: "Executive Command Center", icon: Crown, needs: "content.read" },
+      { to: "/admin/ai", label: "AI Intelligence Center", icon: Sparkles, needs: "content.read" },
     ],
   },
   {

@@ -118,6 +118,7 @@ export default [
     route("operations/export/:file", "routes/admin/operations-export.ts"),
     route("compliance-center", "routes/admin/compliance-center.tsx"),
     route("executive", "routes/admin/executive.tsx"),
+    route("ai", "routes/admin/ai.tsx"),
     route("company", "routes/admin/company.tsx"),
     route("company/:kind", "routes/admin/register-list.tsx"),
     route("company/:kind/new", "routes/admin/register-edit.tsx", { id: "admin-register-new" }),

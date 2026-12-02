@@ -1551,15 +1551,64 @@ const MIGRATIONS: Migration[] = [
       )`),
     ],
   },
+  {
+    id: 20,
+    name: "AI intelligence center: conversation log and daily usage meter",
+    statements: [
+      // Every question asked of an assistant, its answer and what it cost.
+      s(`CREATE TABLE ai_conversations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        user_name TEXT NOT NULL,
+        assistant TEXT NOT NULL,
+        question TEXT NOT NULL,
+        answer TEXT NOT NULL DEFAULT '',
+        citations TEXT NOT NULL DEFAULT '',
+        context_refs TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL CHECK (status IN ('answered','no_source','refused','limit','error','disabled')),
+        model TEXT NOT NULL DEFAULT '',
+        input_tokens INTEGER NOT NULL DEFAULT 0,
+        output_tokens INTEGER NOT NULL DEFAULT 0,
+        neurons REAL NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX ai_conversations_user ON ai_conversations(user_id, created_at)`),
+      // Estimated Workers AI use per UTC day (Cloudflare's free allowance resets at 00:00 UTC).
+      s(`CREATE TABLE ai_usage (
+        day TEXT PRIMARY KEY,
+        neurons REAL NOT NULL DEFAULT 0,
+        requests INTEGER NOT NULL DEFAULT 0
+      )`),
+      { sql: "INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('ai_enabled', 'true', ?)", args: [new Date(0).toISOString()] },
+    ],
+  },
 ];
 
 // ── Access ───────────────────────────────────────────────────────────────────
 
 let ready: Promise<void> | null = null;
 
+/**
+ * D1 reports brief connection drops ("Network connection lost", storage
+ * resets) that Cloudflare advises retrying. Used for reads and for the
+ * schema update, which are safe to repeat; never for writes, which might
+ * already have been applied.
+ */
+const TRANSIENT = /Network connection lost|storage (operation|caused object)|reset because|Internal error|temporarily unavailable|timed out/i;
+export async function withRetry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (i >= attempts || !TRANSIENT.test(String((error as Error)?.message ?? error))) throw error;
+      await new Promise((r) => setTimeout(r, 150 * 2 ** i));
+    }
+  }
+}
+
 /** The database, guaranteed to have every table. Await this before any query. */
 export async function database(): Promise<D1Database> {
-  ready ??= migrate().catch(async (error) => {
+  ready ??= withRetry(migrate).catch(async (error) => {
     ready = null;
     const { captureError } = await import("~/lib/log.server");
     await captureError(error, { severity: "critical", category: "migration" });
@@ -1628,7 +1677,7 @@ export const nowIso = (): string => new Date().toISOString();
 export async function all<T>(sql: string, ...args: unknown[]): Promise<T[]> {
   const db = await database();
   try {
-    const { results } = await db.prepare(sql).bind(...args).all<T>();
+    const { results } = await withRetry(() => db.prepare(sql).bind(...args).all<T>());
     return results;
   } catch (error) {
     return failedQuery(error, sql);
@@ -1639,7 +1688,7 @@ export async function all<T>(sql: string, ...args: unknown[]): Promise<T[]> {
 export async function first<T>(sql: string, ...args: unknown[]): Promise<T | null> {
   const db = await database();
   try {
-    return await db.prepare(sql).bind(...args).first<T>();
+    return await withRetry(() => db.prepare(sql).bind(...args).first<T>());
   } catch (error) {
     return failedQuery(error, sql);
   }

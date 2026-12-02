@@ -88,6 +88,7 @@ const DATA_TABLES = [
   "production_plans",
   "tax_filings",
   "vendor_verifications",
+  "ai_conversations",
 ] as const;
 /** The bytes of uploaded files: included only in a complete backup. */
 const FILE_TABLES = ["media_chunks", "private_file_chunks"] as const;

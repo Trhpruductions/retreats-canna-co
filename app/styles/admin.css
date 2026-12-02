@@ -1584,3 +1584,50 @@ select.adm-input option {
 .adm-count--green {
   color: #00e676;
 }
+
+/* AI Intelligence Center */
+.adm-assistants {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.6rem;
+}
+.adm-assistant {
+  display: grid;
+  gap: 0.25rem;
+  border: 1px solid var(--adm-line, rgba(255, 255, 255, 0.12));
+  border-radius: 12px;
+  padding: 0.7rem 0.8rem;
+  cursor: pointer;
+}
+.adm-assistant input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.adm-assistant--on,
+.adm-assistant:focus-within {
+  border-color: #00e676;
+  box-shadow: 0 0 0 1px #00e676 inset;
+}
+.adm-ai-answer {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--adm-line, rgba(255, 255, 255, 0.12));
+  padding-top: 1rem;
+}
+.adm-ai-answer__text {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  margin: 0.5rem 0;
+}
+.adm-meter {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-bottom: 0.6rem;
+}
+.adm-meter span {
+  display: block;
+  height: 100%;
+  background: #00e676;
+}

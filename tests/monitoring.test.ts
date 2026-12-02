@@ -129,3 +129,25 @@ describe("health checks", () => {
     expect(row).toEqual({ account_type: "member", event: "login", outcome: "fail" });
   });
 });
+
+describe("database retries", () => {
+  it("retries a brief D1 connection drop on reads, but not other errors", async () => {
+    const { withRetry } = await import("~/lib/db.server");
+    let n = 0;
+    const flaky = () => {
+      n += 1;
+      if (n < 2) throw new Error("D1_ERROR: Network connection lost.");
+      return Promise.resolve("ok");
+    };
+    expect(await withRetry(flaky)).toBe("ok");
+    expect(n).toBe(2);
+    let m = 0;
+    await expect(
+      withRetry(() => {
+        m += 1;
+        throw new Error("no such table: nope");
+      }),
+    ).rejects.toThrow(/no such table/);
+    expect(m).toBe(1);
+  });
+});
