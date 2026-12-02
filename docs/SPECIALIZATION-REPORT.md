@@ -77,7 +77,7 @@ point; the local deploy before it does.
 - **Passwords may be any length** (owner decision); only an empty password,
   one that is a common word, or one containing the email name is refused.
 - **Owner account #2 was deleted** at the owner's request, after a restore
-  point. A new setup code is in `D:etreats-canna-co-backups\SETUP-CODE.txt`;
+  point. A new setup code is in `D:etreats-canna-co-backupsSETUP-CODE.txt`;
   the owner creates the new account at `/admin/setup`, then the code is removed.
 
 ## For the owner
