@@ -9,7 +9,7 @@
 // Status: green = working, yellow = working with a warning, red = broken.
 
 import { first, migrationStatus } from "~/lib/db.server";
-import { checkSmtpConnection, emailTransport, smtpConfig } from "~/lib/email.server";
+import { checkSmtpConnection, emailTransport, FALLBACK_PREFIX, smtpConfig } from "~/lib/email.server";
 import { env } from "~/lib/env.server";
 import { environment } from "~/lib/log.server";
 import { hashPassword, verifyPassword } from "~/lib/security.server";
@@ -49,12 +49,14 @@ export function checkDatabase(): Promise<CheckResult> {
 export function checkEmail(live: boolean): Promise<CheckResult> {
   return timed("email", async () => {
     const transport = emailTransport();
-    const failed = await first<{ n: number }>("SELECT COUNT(*) n FROM email_events WHERE status = 'failed' AND created_at > ?", since(24));
+    const failed = await first<{ n: number }>("SELECT COUNT(*) n FROM email_events WHERE status = 'failed' AND error_code NOT LIKE ? AND created_at > ?", `${FALLBACK_PREFIX}%`, since(24));
+    const fellBack = await first<{ n: number }>("SELECT COUNT(*) n FROM email_events WHERE error_code LIKE ? AND created_at > ?", `${FALLBACK_PREFIX}%`, since(24));
     const sent = await first<{ n: number }>("SELECT COUNT(*) n FROM email_events WHERE status = 'sent' AND created_at > ?", since(24));
-    const last = await first<{ status: string; created_at: string; error_code: string }>("SELECT status, created_at, error_code FROM email_events ORDER BY id DESC LIMIT 1");
+    const last = await first<{ status: string; created_at: string; error_code: string }>("SELECT status, created_at, error_code FROM email_events WHERE error_code NOT LIKE ? ORDER BY id DESC LIMIT 1", `${FALLBACK_PREFIX}%`);
     const details = [
       `Transport: ${transport}`,
       `Sent in 24 h: ${sent?.n ?? 0}, failed: ${failed?.n ?? 0}`,
+      ...(transport === "cloudflare" ? [`Refused by Cloudflare and sent by the Gmail backup in 24 h: ${fellBack?.n ?? 0}`] : []),
       last ? `Last attempt: ${last.status}${last.error_code ? ` (${last.error_code})` : ""} at ${last.created_at}` : "No email attempted yet",
     ];
     if (transport === "none") return { status: "red", summary: "No way to send email is configured", details };
@@ -68,7 +70,11 @@ export function checkEmail(live: boolean): Promise<CheckResult> {
       if (live) return { status: "yellow", summary: "Mail server reachable again; the most recent email had failed", details };
       return { status: "red", summary: "The most recent email failed to send", details };
     }
-    if (transport === "cloudflare") return { status: "yellow", summary: "Cloudflare free plan delivers only to verified addresses", details };
+    if (transport === "cloudflare") {
+      if (!smtpConfig()) return { status: "yellow", summary: "Cloudflare only, no Gmail backup: on the free plan it delivers only to verified addresses", details };
+      if ((fellBack?.n ?? 0) > 0) return { status: "yellow", summary: "Sending through Cloudflare; some emails needed the Gmail backup (Workers Free plan)", details };
+      return { status: "green", summary: "Sending through Cloudflare (Gmail as backup)", details };
+    }
     return { status: (failed?.n ?? 0) > 0 ? "yellow" : "green", summary: live ? "Mail server login OK" : "Configured", details };
   });
 }

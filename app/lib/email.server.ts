@@ -1,11 +1,16 @@
-// Outgoing email. Three ways out, chosen in this order:
+// Outgoing email. The ways out, chosen in this order:
 //
-//   1. SMTP_USER + SMTP_PASS set (production: the company Gmail with an app
-//      password) → that mailbox, over SMTP. Gmail allows about 500 a day.
-//   2. Running in development (npm run dev / the dev stack) → Mailpit on this
+//   1. Production with EMAIL_PROVIDER = "cloudflare" (wrangler.jsonc) → the
+//      Cloudflare Email Service binding (EMAIL), sent from
+//      no-reply@retreatscannaco.com. If Cloudflare refuses a message (on the
+//      Workers Free plan it delivers only to addresses verified in the
+//      Cloudflare account) and SMTP_USER/SMTP_PASS are set, the same message
+//      goes out through the company Gmail instead, so nothing is lost.
+//   2. SMTP_USER + SMTP_PASS set → that mailbox over SMTP (Gmail: ~500 a day).
+//   3. Running in development (npm run dev / the dev stack) → Mailpit on this
 //      computer (127.0.0.1:1025, inbox at http://localhost:8025). Nothing
 //      leaves the machine, so no test email can reach a real person.
-//   3. Otherwise the Cloudflare EMAIL binding (free plan: verified addresses only).
+//   4. Otherwise the Cloudflare EMAIL binding on its own.
 //
 // Every attempt is recorded (email_events) and every failure is captured with
 // its cause (error_events), so a broken mailbox shows up on the monitoring
@@ -25,6 +30,15 @@ export type SendOutcome = { sent: true } | { sent: false; code: string };
 export type SmtpConfig = { host: string; port: number; user: string; pass: string; from: string; transport: "smtp" | "mailpit" };
 
 const isDevelopment = () => import.meta.env.MODE === "development";
+
+/** Error codes for a Cloudflare refusal that the Gmail backup then delivered. */
+export const FALLBACK_PREFIX = "FALLBACK_";
+
+/** Cloudflare first? Never in development, where email must stay on this computer. */
+export function cloudflareIsPrimary(): boolean {
+  const vars = env as unknown as Record<string, unknown>;
+  return !isDevelopment() && vars.EMAIL_PROVIDER === "cloudflare" && Boolean(vars.EMAIL);
+}
 
 /** The SMTP server to use, if any (see the order above). */
 export function smtpConfig(): SmtpConfig | null {
@@ -53,11 +67,12 @@ export function smtpConfig(): SmtpConfig | null {
 
 export type EmailTransport = "smtp" | "mailpit" | "cloudflare" | "none";
 export function emailTransport(): EmailTransport {
+  if (cloudflareIsPrimary()) return "cloudflare";
   const smtp = smtpConfig();
   if (smtp) return smtp.transport;
   return (env as unknown as { EMAIL?: unknown }).EMAIL ? "cloudflare" : "none";
 }
-export const emailDeliveryMode = (): "own-mailbox" | "cloudflare" => (smtpConfig() ? "own-mailbox" : "cloudflare");
+export const emailDeliveryMode = (): "own-mailbox" | "cloudflare" => (cloudflareIsPrimary() || !smtpConfig() ? "cloudflare" : "own-mailbox");
 
 function mailerOptions(config: SmtpConfig) {
   const secure = config.port === 465;
@@ -100,6 +115,20 @@ async function sendWithSmtp(config: SmtpConfig, message: OutgoingEmail): Promise
 export async function checkSmtpConnection(): Promise<{ ok: boolean; transport: EmailTransport; detail: string }> {
   const config = smtpConfig();
   const transport = emailTransport();
+  if (transport === "cloudflare" && config) {
+    // Cloudflare cannot be tested without sending; check the Gmail backup can log in.
+    try {
+      const { WorkerMailer } = await import("worker-mailer");
+      const mailer = await WorkerMailer.connect(mailerOptions(config));
+      await mailer.close();
+      return { ok: true, transport, detail: `Cloudflare Email Service binding present; Gmail backup logged in to ${config.host}:${config.port}` };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      await captureError(error, { severity: "error", category: "smtp", context: { check: "health", transport: "smtp-backup", host: config.host, port: config.port } });
+      // Cloudflare still sends; only the backup is down.
+      return { ok: true, transport, detail: `Cloudflare Email Service binding present; Gmail BACKUP login failed: ${message.slice(0, 200)}` };
+    }
+  }
   if (!config) return { ok: transport === "cloudflare", transport, detail: transport === "cloudflare" ? "Cloudflare EMAIL binding (verified addresses only on the free plan)" : "No email transport configured" };
   try {
     const { WorkerMailer } = await import("worker-mailer");
@@ -113,45 +142,76 @@ export async function checkSmtpConnection(): Promise<{ ok: boolean; transport: E
   }
 }
 
+async function sendWithCloudflare(binding: SendEmail, message: OutgoingEmail): Promise<SendOutcome & { error?: unknown }> {
+  try {
+    await binding.send({
+      from: { email: FROM_ADDRESS, name: SITE.name },
+      to: message.to,
+      ...(message.replyTo ? { replyTo: message.replyTo } : {}),
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    });
+    return { sent: true };
+  } catch (error) {
+    return { sent: false, code: String((error as { code?: string }).code ?? "E_CLOUDFLARE"), error };
+  }
+}
+
 export async function sendEmail(message: OutgoingEmail): Promise<SendOutcome> {
   const kind = message.kind ?? "other";
+  const binding = (env as unknown as { EMAIL?: SendEmail }).EMAIL;
   const smtp = smtpConfig();
-  let outcome: SendOutcome;
-  let transport: EmailTransport;
-  if (smtp) {
-    transport = smtp.transport;
-    outcome = await sendWithSmtp(smtp, message);
-  } else {
-    transport = "cloudflare";
-    const binding = (env as unknown as { EMAIL?: SendEmail }).EMAIL;
-    if (!binding) {
-      transport = "none";
-      outcome = { sent: false, code: "E_NO_TRANSPORT" };
-      await captureError(new Error("No email transport is configured (no SMTP_USER/SMTP_PASS and no EMAIL binding)"), {
-        severity: "critical",
-        category: "config",
-        rootCause: "Set SMTP_USER and SMTP_PASS (Gmail app password) as Worker secrets, or run the dev stack so Mailpit is used.",
-      });
-    } else {
-      try {
-        await binding.send({
-          from: { email: FROM_ADDRESS, name: SITE.name },
-          to: message.to,
-          ...(message.replyTo ? { replyTo: message.replyTo } : {}),
-          subject: message.subject,
-          text: message.text,
-          html: message.html,
-        });
-        outcome = { sent: true };
-      } catch (error) {
-        const code = (error as { code?: string }).code ?? "E_UNKNOWN";
-        await captureError(error, { severity: "critical", category: "email", context: { transport: "cloudflare", kind, errorCode: code } });
-        outcome = { sent: false, code };
-      }
+
+  // 1. Cloudflare first, Gmail as the backup.
+  if (cloudflareIsPrimary() && binding) {
+    const cf = await sendWithCloudflare(binding, message);
+    if (cf.sent) {
+      await recordEmailEvent({ kind, to: message.to, transport: "cloudflare", sent: true });
+      return { sent: true };
     }
+    const detail = cf.error instanceof Error ? cf.error.message : String(cf.error ?? "");
+    if (smtp && smtp.transport === "smtp") {
+      const backup = await sendWithSmtp(smtp, message);
+      await recordEmailEvent({ kind, to: message.to, transport: "cloudflare", sent: false, code: `${FALLBACK_PREFIX}${cf.code}`, detail });
+      await captureError(cf.error, {
+        severity: backup.sent ? "warning" : "critical",
+        category: "email",
+        rootCause: backup.sent
+          ? "Cloudflare refused this recipient (the Workers Free plan delivers only to verified addresses); the Gmail backup sent it."
+          : "Cloudflare refused the message and the Gmail backup failed too.",
+        context: { transport: "cloudflare", kind, errorCode: cf.code },
+      });
+      await recordEmailEvent({ kind, to: message.to, transport: smtp.transport, sent: backup.sent, code: backup.sent ? undefined : backup.code });
+      return backup;
+    }
+    await captureError(cf.error, { severity: "critical", category: "email", context: { transport: "cloudflare", kind, errorCode: cf.code } });
+    await recordEmailEvent({ kind, to: message.to, transport: "cloudflare", sent: false, code: cf.code, detail });
+    return { sent: false, code: cf.code };
   }
-  await recordEmailEvent({ kind, to: message.to, transport, sent: outcome.sent, code: outcome.sent ? undefined : outcome.code });
-  return outcome;
+
+  // 2/3. SMTP (Gmail, or Mailpit in development).
+  if (smtp) {
+    const outcome = await sendWithSmtp(smtp, message);
+    await recordEmailEvent({ kind, to: message.to, transport: smtp.transport, sent: outcome.sent, code: outcome.sent ? undefined : outcome.code });
+    return outcome;
+  }
+
+  // 4. Cloudflare on its own.
+  if (binding) {
+    const cf = await sendWithCloudflare(binding, message);
+    if (!cf.sent) await captureError(cf.error, { severity: "critical", category: "email", context: { transport: "cloudflare", kind, errorCode: cf.code } });
+    await recordEmailEvent({ kind, to: message.to, transport: "cloudflare", sent: cf.sent, code: cf.sent ? undefined : cf.code });
+    return cf.sent ? { sent: true } : { sent: false, code: cf.code };
+  }
+
+  await captureError(new Error("No email transport is configured (no SMTP_USER/SMTP_PASS and no EMAIL binding)"), {
+    severity: "critical",
+    category: "config",
+    rootCause: "Set EMAIL_PROVIDER and the EMAIL binding in wrangler.jsonc, or SMTP_USER and SMTP_PASS as Worker secrets, or run the dev stack so Mailpit is used.",
+  });
+  await recordEmailEvent({ kind, to: message.to, transport: "none", sent: false, code: "E_NO_TRANSPORT" });
+  return { sent: false, code: "E_NO_TRANSPORT" };
 }
 
 // ── Templates ────────────────────────────────────────────────────────────────
