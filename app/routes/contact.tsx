@@ -10,6 +10,7 @@ import { PageHero } from "~/components/blocks";
 import { InquiryForm } from "~/components/InquiryForm";
 import { getPublicSettings } from "~/lib/data.server";
 import { pageMeta } from "~/lib/meta";
+import { SITE } from "~/lib/site";
 
 import "~/styles/pages/contact.css";
 
@@ -19,7 +20,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const type = new URL(request.url).searchParams.get("type") ?? "";
   const defaultInquiryType = (PRESELECTABLE as readonly string[]).includes(type) ? type : "";
   const settings = await getPublicSettings();
-  return { defaultInquiryType, contactEmail: settings.contactEmail, social: settings.social };
+  return { defaultInquiryType, contactEmail: settings.contactEmail, social: [{ label: "Discord", url: settings.discordUrl ?? SITE.discord }, ...settings.social] };
 }
 
 export function meta({ matches }: Route.MetaArgs) {

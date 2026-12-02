@@ -176,7 +176,14 @@ const LINK_LIFETIME: Record<Purpose, number> = { verify: 24 * 60 * 60 * 1000, re
 async function issueLink(request: Request, memberId: number, purpose: Purpose): Promise<string> {
   const token = randomToken(32);
   const now = Date.now();
-  await run("DELETE FROM member_tokens WHERE member_id = ? AND purpose = ?", memberId, purpose);
+  if (purpose === "verify") {
+    // Every confirmation link sent stays good until it expires or the email is
+    // confirmed: people often open an older email, and that must still work.
+    await run("DELETE FROM member_tokens WHERE member_id = ? AND purpose = ? AND expires_at <= ?", memberId, purpose, new Date(now).toISOString());
+  } else {
+    // A password-reset link is replaced by the newest one.
+    await run("DELETE FROM member_tokens WHERE member_id = ? AND purpose = ?", memberId, purpose);
+  }
   await run(
     "INSERT INTO member_tokens (token_hash, member_id, purpose, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
     await sha256Hex(token),
@@ -212,6 +219,8 @@ async function consumeLink(token: string, purpose: Purpose): Promise<number | nu
   if (!row) return null;
   const removed = await run("DELETE FROM member_tokens WHERE token_hash = ?", tokenHash);
   if (!removed.changes || row.expires_at <= nowIso()) return null;
+  // Confirming uses up all of the member's other confirmation links too.
+  if (purpose === "verify") await run("DELETE FROM member_tokens WHERE member_id = ? AND purpose = 'verify'", row.member_id);
   return row.member_id;
 }
 

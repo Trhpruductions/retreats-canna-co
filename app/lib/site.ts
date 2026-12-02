@@ -30,6 +30,8 @@ export const SITE = {
   },
   description:
     "Retreats Canna Co. is a hemp and cannabis brand in development, built around community, wellness, creativity and a growing vision. 51 planned products. One vision. One growing family.",
+  /** The Retreats community Discord (permanent invite). Admin → Settings can override it. */
+  discord: "https://discord.gg/retreatscommunity",
   /** The wider Retreats brand this company belongs to. */
   sister: {
     name: "Retreats",

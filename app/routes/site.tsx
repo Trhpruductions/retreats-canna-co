@@ -9,6 +9,7 @@ import { NavigationProgress, RevealOnScroll } from "~/components/motion";
 import { SiteFooter } from "~/components/SiteFooter";
 import { SiteHeader } from "~/components/SiteHeader";
 import { loadSiteChrome } from "~/lib/chrome.server";
+import { SITE } from "~/lib/site";
 
 /**
  * The frame around every public page: header, footer, the age check for
@@ -24,7 +25,7 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
 }
 
 export default function SiteLayout({ loaderData }: Route.ComponentProps) {
-  const { ageVerified, contactEmail, social, announcement, status, memberName, preview } = loaderData;
+  const { ageVerified, contactEmail, social, discordUrl, announcement, status, memberName, preview } = loaderData;
 
   return (
     <>
@@ -45,7 +46,7 @@ export default function SiteLayout({ loaderData }: Route.ComponentProps) {
           <Outlet />
         </main>
         <StatusStrip status={status} />
-        <SiteFooter contactEmail={contactEmail} social={social} />
+        <SiteFooter contactEmail={contactEmail} social={[{ label: "Discord", url: discordUrl ?? SITE.discord }, ...social]} />
         {announcement ? <AnnouncementBar announcement={announcement} /> : null}
       </div>
 

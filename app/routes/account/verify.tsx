@@ -27,16 +27,20 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export function meta() {
-  return [{ title: `Confirm your email | ${SITE.name}` }, { name: "robots", content: "noindex" }, { name: "referrer", content: "no-referrer" }];
+  return [{ title: `Confirm your email | ${SITE.name}` }, { name: "robots", content: "noindex" }, { name: "referrer", content: "same-origin" }];
 }
 
 export default function Verify({ loaderData, actionData }: Route.ComponentProps) {
   const busy = useNavigation().state === "submitting";
   if (!loaderData.valid || actionData?.failed) {
     return (
-      <AccountShell title="This link has expired">
-        <Status kind="error">
-          The confirmation link is out of date or was already used. Sign in and choose “send the link again” for a new one.
+      <AccountShell title="This link has already been used or has expired">
+        <Status kind="info" title="Already confirmed?">
+          If you pressed “Confirm my email” before, your account is ready: just sign in.
+        </Status>
+        <Status kind="error" title="Not confirmed yet?">
+          Sign in with your email and password, then choose “Send the confirmation link again”. The new link arrives in a
+          minute; check Spam and Promotions too.
         </Status>
         <p className="acct__links">
           <Link to="/account/sign-in">Sign in</Link>

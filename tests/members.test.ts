@@ -7,6 +7,7 @@ import { getUser } from "~/lib/auth.server";
 import {
   changeMemberPassword,
   confirmEmail,
+  resendConfirmation,
   deleteOwnAccount,
   exportOwnData,
   getMember,
@@ -111,6 +112,19 @@ describe("email confirmation", () => {
 
     const after = await signInMember(siteRequest("/account/sign-in", { method: "POST" }), "jordan@example.com", PASSWORD);
     expect(after.ok).toBe(true);
+  });
+
+  it("an older confirmation email still works after a new one is sent, and confirming ends them all", async () => {
+    await signUp(siteRequest("/account/sign-up", { method: "POST" }), await input());
+    const first = linkFrom(outbox[0].text, "/account/verify");
+    expect((await resendConfirmation(siteRequest("/account/sign-in", { method: "POST" }), "jordan@example.com")).ok).toBe(true);
+    const second = linkFrom(outbox.at(-1)!.text, "/account/verify");
+    expect(second).not.toBe(first);
+    expect(await linkIsValid(first, "verify")).toBe(true);
+    expect(await linkIsValid(second, "verify")).toBe(true);
+    expect((await confirmEmail(siteRequest("/account/verify", { method: "POST" }), first)).ok).toBe(true);
+    expect(await linkIsValid(second, "verify")).toBe(false);
+    expect((await signInMember(siteRequest("/account/sign-in", { method: "POST" }), "jordan@example.com", PASSWORD)).ok).toBe(true);
   });
 
   it("does not reveal 'unconfirmed' to someone with the wrong password", async () => {

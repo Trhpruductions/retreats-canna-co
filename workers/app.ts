@@ -67,8 +67,31 @@ export default {
       let response: Response;
       // Refuse form posts and other writes that did not start on this site.
       const refused = crossSiteWriteRefusal(request);
+      const isProbe = (request.headers.get("User-Agent") ?? "").startsWith("retreats-security-probe/");
       if (refused) {
         response = refused;
+        if (!isProbe) {
+          // What the browser sent, so a refused real visitor can be told apart from a forged post.
+          const hostOf = (v: string | null) => {
+            try {
+              return v ? new URL(v).host : v;
+            } catch {
+              return "unreadable";
+            }
+          };
+          await captureError(new Error(`Cross-site check refused ${request.method} ${url.pathname}`), {
+            severity: "warning",
+            category: "http",
+            status: 403,
+            context: {
+              origin: request.headers.get("Origin"),
+              secFetchSite: request.headers.get("Sec-Fetch-Site"),
+              refererHost: hostOf(request.headers.get("Referer")),
+              host: request.headers.get("Host"),
+              userAgent: (request.headers.get("User-Agent") ?? "").slice(0, 160),
+            },
+          });
+        }
       } else {
         try {
           response = await requestHandler(request);
@@ -81,7 +104,12 @@ export default {
       const ms = Date.now() - started;
       if (status >= 500) {
         await captureError(new Error(`HTTP ${status} on ${request.method} ${url.pathname}`), { severity: "critical", category: "http", status });
-      } else if (status === 401 || status === 403 || status === 409 || status === 422 || status === 429) {
+      } else if (
+        !refused &&
+        // The release check's own security probe expects these refusals; they are not visitor problems.
+        !isProbe &&
+        (status === 401 || status === 403 || status === 409 || status === 422 || status === 429)
+      ) {
         await captureError(new Error(`HTTP ${status} on ${request.method} ${url.pathname}`), { severity: "warning", category: "http", status });
       }
       if (!/^\/(assets|brand|media|fonts)\//.test(url.pathname) && url.pathname !== "/favicon.ico") {

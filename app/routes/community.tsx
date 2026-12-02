@@ -15,7 +15,7 @@ import { SITE } from "~/lib/site";
 import "~/styles/pages/news.css";
 import "~/styles/pages/community.css";
 
-const DEFAULT_DISCORD = "https://retreatscommunity.com/discord";
+const DEFAULT_DISCORD = SITE.discord;
 
 export async function loader() {
   const [settings, announcements, news] = await Promise.all([
