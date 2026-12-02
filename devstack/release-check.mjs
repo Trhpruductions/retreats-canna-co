@@ -105,6 +105,7 @@ step("6-7", "Unit, integration and migration tests");
 if (quick) {
   report.add("8. Sign-in end-to-end", "Skipped (--quick)", "WARNING");
   report.add("9. Email end-to-end", "Skipped (--quick)", "WARNING");
+  report.add("9b. Quality end-to-end", "Skipped (--quick)", "WARNING");
 } else {
   step(8, "Sign-in end-to-end (real app + Mailpit)");
   const { runAuthTests } = await import("./test-auth.mjs");
@@ -114,6 +115,10 @@ if (quick) {
   const { runEmailTests } = await import("./test-email.mjs");
   const e = await runEmailTests({ save: true });
   e.ok ? pass("9. Email end-to-end", `${e.counts.PASS} checks passed`, e.file) : fail("9. Email end-to-end", `${e.counts.FAIL} checks failed`, e.file);
+  step("9b", "Quality end-to-end: pages, links, forms, roles, security");
+  const { runQaTests } = await import("./test-qa.mjs");
+  const q = await runQaTests({ save: true });
+  q.ok ? pass("9b. Quality end-to-end", `${q.counts.PASS} checks passed`, q.file) : fail("9b. Quality end-to-end", `${q.counts.FAIL} checks failed`, q.file);
 }
 
 // 10 ── Security

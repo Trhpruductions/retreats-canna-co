@@ -12,6 +12,10 @@ import { buildInfoDefine } from "./devstack/build-info";
 
 export default defineConfig({
   define: buildInfoDefine(),
+  // Its own dependency cache: sharing node_modules/.vite with a dev server
+  // that is already running (npm run dev, port 4700) let one re-optimise the
+  // cache under the other, which stalled or dropped the test app mid-run.
+  cacheDir: ".devstack/vite-e2e-cache",
   plugins: [
     cloudflare({
       viteEnvironment: { name: "ssr" },

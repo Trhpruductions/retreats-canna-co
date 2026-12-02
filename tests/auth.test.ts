@@ -79,6 +79,17 @@ describe("first-time setup", () => {
     expect(again.ok).toBe(false);
     expect(one<{ n: number }>("SELECT COUNT(*) n FROM users").n).toBe(1);
   });
+
+  it("over HTTPS the session cookie is __Host-, HttpOnly, Secure and SameSite", async () => {
+    const result = await createFirstOwner(siteRequest("/admin/setup", { method: "POST" }), { ...OWNER, setupCode: SETUP_CODE });
+    if (!result.ok) throw new Error("setup");
+    expect(result.cookie).toMatch(/^__Host-rcc_session=/);
+    expect(result.cookie).toMatch(/; HttpOnly/);
+    expect(result.cookie).toMatch(/; Secure/);
+    expect(result.cookie).toMatch(/SameSite=(Lax|Strict)/);
+    expect(result.cookie).toMatch(/Path=\//);
+    expect(result.cookie).not.toMatch(/Domain=/i);
+  });
 });
 
 describe("sign-in", () => {

@@ -9,7 +9,7 @@ import { complianceWarnings, idOrNull, str } from "~/lib/admin/forms";
 import { can } from "~/lib/admin/labels";
 import { listMedia } from "~/lib/admin/media.server";
 import { deleteNewsPost, getNewsAdmin, saveNewsPost } from "~/lib/admin/publishing.server";
-import { actorFrom } from "~/lib/auth.server";
+import { actorFrom, assertCan } from "~/lib/auth.server";
 import { SeoPanel } from "~/components/admin/SeoPanel";
 import { getSeo, lastChange, saveSeo } from "~/lib/admin/content-workflow.server";
 import { NEWS_CATEGORIES, NEWS_CATEGORY_LABELS } from "~/lib/types";
@@ -17,6 +17,8 @@ import { NEWS_CATEGORIES, NEWS_CATEGORY_LABELS } from "~/lib/types";
 export async function loader({ params, context }: Route.LoaderArgs) {
   const user = actorFrom(context);
   const isNew = params.id === undefined;
+  // Only people who can publish may open an empty "new" form.
+  if (isNew) assertCan(user, "content.write");
   const id = isNew ? null : idOrNull(params.id);
   const post = id ? await getNewsAdmin(user, id) : null;
   if (!isNew && !post) throw data(null, { status: 404 });

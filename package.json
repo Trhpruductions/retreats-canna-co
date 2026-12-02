@@ -20,9 +20,10 @@
     "dev:health": "node devstack/cli.mjs health",
     "dev:logs": "node devstack/cli.mjs logs",
     "dev:reset": "node devstack/cli.mjs reset",
-    "dev:test": "vitest run && node devstack/test-auth.mjs && node devstack/test-email.mjs",
+    "dev:test": "vitest run && node devstack/test-auth.mjs && node devstack/test-email.mjs && node devstack/test-qa.mjs",
     "dev:test:auth": "node devstack/test-auth.mjs",
     "dev:test:email": "node devstack/test-email.mjs",
+    "dev:test:qa": "node devstack/test-qa.mjs",
     "env:check": "node devstack/env-check.mjs",
     "env:check:prod": "node devstack/env-check.mjs --prod",
     "release:check": "node devstack/release-check.mjs"

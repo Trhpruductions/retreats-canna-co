@@ -19,6 +19,21 @@ const REDIRECT_HOSTS = new Set([
 ]);
 
 export default {
+  /** The daily automatic backup (wrangler.jsonc "triggers"). */
+  async scheduled(controller, _env, ctx) {
+    ctx.waitUntil(
+      runWithRequest({ requestId: `cron-${controller.scheduledTime}`, method: "CRON", path: controller.cron }, async () => {
+        try {
+          const { createBackup } = await import("../app/lib/admin/backup.server");
+          const b = await createBackup(null, "automatic");
+          log("info", "automatic backup made", { backupId: b.id, rows: Object.values(b.counts).reduce((a, n) => a + n, 0), bytes: b.compressedBytes });
+        } catch (error) {
+          await captureError(error, { severity: "critical", category: "server", rootCause: "The daily automatic backup failed. Make a manual backup on the Backups page and check the error." });
+        }
+      }),
+    );
+  },
+
   async fetch(request) {
     // One address for everyone: every other name the company owns (www., the
     // .online domain) is sent permanently to retreatscannaco.com, keeping the path.

@@ -10,7 +10,7 @@ import { can } from "~/lib/admin/labels";
 import { deleteProduct, getProductAdmin, listCategoriesAdmin, saveProduct } from "~/lib/admin/catalog.server";
 import { listMedia } from "~/lib/admin/media.server";
 import { getSettings } from "~/lib/admin/settings.server";
-import { actorFrom } from "~/lib/auth.server";
+import { actorFrom, assertCan } from "~/lib/auth.server";
 import { SeoPanel } from "~/components/admin/SeoPanel";
 import { getSeo, lastChange, saveSeo } from "~/lib/admin/content-workflow.server";
 import { AVAILABILITIES, AVAILABILITY_LABELS, DEV_STATUS_LABELS, DEV_STATUS_NOTES, DEV_STATUSES, STRAIN_TYPE_LABELS, STRAIN_TYPES } from "~/lib/types";
@@ -18,6 +18,8 @@ import { AVAILABILITIES, AVAILABILITY_LABELS, DEV_STATUS_LABELS, DEV_STATUS_NOTE
 export async function loader({ params, context }: Route.LoaderArgs) {
   const user = actorFrom(context);
   const isNew = params.id === undefined;
+  // Only people who can publish may open an empty "new" form.
+  if (isNew) assertCan(user, "content.write");
   const id = isNew ? null : idOrNull(params.id);
   const product = id ? await getProductAdmin(user, id) : null;
   if (!isNew && !product) throw data(null, { status: 404 });
