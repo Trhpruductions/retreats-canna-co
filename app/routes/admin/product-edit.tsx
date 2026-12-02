@@ -106,6 +106,8 @@ export default function ProductEdit({ loaderData, actionData }: Route.ComponentP
               </>
             )}
             {" · "}
+            <Link to={`/admin/products/${product.id}/compliance`}>Compliance file</Link>
+            {" · "}
             <Link to={`/admin/history?type=product&key=${product.id}`}>History</Link>
             {last ? ` · last ${last.action} by ${last.userName}, ${new Date(last.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}` : ""}
           </>
@@ -192,7 +194,11 @@ export default function ProductEdit({ loaderData, actionData }: Route.ComponentP
                   label: AVAILABILITY_LABELS[a],
                 }))}
                 errors={errors}
-                help={salesAuthorized ? undefined : "“Available” stays locked until an owner confirms sales authorization in Settings."}
+                help={
+                  salesAuthorized
+                    ? "“Available” also needs every area of this product's compliance file approved."
+                    : "“Available” stays locked until an owner confirms sales authorization in Settings and every area of this product's compliance file is approved."
+                }
               />
               <SelectField name="categoryId" label="Category" defaultValue={product?.categoryId} options={categories} emptyLabel="No category" errors={errors} />
               <TextField name="sortOrder" label="Order in the catalog" type="number" defaultValue={product?.sortOrder ?? 0} errors={errors} help="Lower numbers come first." />

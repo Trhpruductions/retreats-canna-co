@@ -35,6 +35,8 @@ export type ProductRow = {
   dev_status: DevStatus;
   availability: Product["availability"];
   sort_order: number;
+  /** 1 only while every area of the product's compliance file is approved. */
+  compliance_cleared?: number;
   published: number;
   updated_at: string;
   product_format: string;
@@ -47,7 +49,7 @@ export type ProductRow = {
 export const PRODUCT_SELECT = `
   SELECT p.id, p.slug, p.name, p.category_id, c.name AS category_name, c.slug AS category_slug,
          p.summary, p.description, p.additional_info, m.public_id AS image_public_id, p.image_alt,
-         p.dev_status, p.availability, p.sort_order, p.published, p.updated_at,
+         p.dev_status, p.availability, p.sort_order, p.published, p.updated_at, p.compliance_cleared,
          p.product_format, p.net_quantity, p.strain_type, coa.public_id AS coa_public_id, p.coa_label
   FROM products p
   LEFT JOIN categories c ON c.id = p.category_id
@@ -72,8 +74,9 @@ export function toProduct(row: ProductRow, salesAuthorized: boolean): Product {
     imageAlt: row.image_alt,
     devStatus: row.dev_status,
     // A product can only ever be shown as available once the owner has
-    // confirmed the business is authorized to offer products.
-    availability: row.availability === "available" && !salesAuthorized ? "not_available" : row.availability,
+    // confirmed the business is authorized to offer products AND the
+    // product's own compliance file is fully approved.
+    availability: row.availability === "available" && !(salesAuthorized && row.compliance_cleared === 1) ? "not_available" : row.availability,
     sortOrder: row.sort_order,
     published: row.published === 1,
     updatedAt: row.updated_at,

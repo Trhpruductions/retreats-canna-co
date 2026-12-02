@@ -58,6 +58,7 @@ export default [
     route("products/import", "routes/admin/product-import.tsx"),
     route("products/new", "routes/admin/product-edit.tsx", { id: "admin-product-new" }),
     route("products/:id", "routes/admin/product-edit.tsx", { id: "admin-product-edit" }),
+    route("products/:id/compliance", "routes/admin/product-compliance.tsx"),
     route("categories", "routes/admin/categories.tsx"),
     route("news", "routes/admin/news.tsx"),
     route("news/new", "routes/admin/news-edit.tsx", { id: "admin-news-new" }),

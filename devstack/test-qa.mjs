@@ -58,6 +58,7 @@ const ADMIN_PAGES = [
   ["/admin/products", "content.read"],
   ["/admin/products/new", "content.write"],
   ["/admin/products/import", "content.write"],
+  ["/admin/products/1/compliance", "content.read"],
   ["/admin/categories", "content.read"],
   ["/admin/news", "content.read"],
   ["/admin/news/new", "content.write"],
@@ -367,6 +368,7 @@ async function roles(owner, app) {
       ["/admin/news/new", "content.write", { title: "Role news check", slug: "", category: "business", excerpt: "x", body: "A body long enough to save as a draft article.", status: "draft", intent: "save" }],
       ["/admin/settings", "settings.manage", { contactEmail: "attacker@example.test" }],
       ["/admin/backups", "export", { intent: "create", label: "not allowed" }],
+      ["/admin/products/1/compliance", "compliance.manage", { intent: "review", area: "classification", decision: "rejected", notes: "role check" }],
     ];
     const leaks = [];
     for (const [path, cap, form] of writes) {

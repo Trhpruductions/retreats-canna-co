@@ -3,6 +3,7 @@
 
 import { recordRevision } from "~/lib/admin/content-workflow.server";
 import { complianceWarnings, required, tooLong, type FormErrors, type SaveResult } from "~/lib/admin/forms";
+import { deleteAttachmentsOf } from "~/lib/admin/records.server";
 import { assertCan, recordActivity, type AdminUser } from "~/lib/auth.server";
 import { PRODUCT_SELECT, toProduct, type ProductRow } from "~/lib/data.server";
 import { all, first, nowIso, run, type Statement } from "~/lib/db.server";
@@ -176,10 +177,18 @@ export async function saveProduct(
   if (!slug) errors.slug = "The web address needs at least one letter or number.";
 
   // A product may be called "available" only after the owner has confirmed,
-  // in Settings, that the business is authorized to offer products.
+  // in Settings, that the business is authorized to offer products, AND every
+  // area of this product's compliance file has been approved. Clicking
+  // Publish never makes anything available.
   if (input.availability === "available" && !errors.availability && !(await salesAuthorized())) {
     errors.availability =
       "Products cannot be marked Available yet. An owner must first confirm sales authorization in Settings → Compliance.";
+  }
+  if (input.availability === "available" && !errors.availability) {
+    const cleared = id ? await first<{ compliance_cleared: number }>("SELECT compliance_cleared FROM products WHERE id = ?", id) : null;
+    if (cleared?.compliance_cleared !== 1) {
+      errors.availability = "This product cannot be marked Available until every area of its compliance file is approved (Compliance file, on this product).";
+    }
   }
 
   if (input.categoryId !== null) {
@@ -231,6 +240,7 @@ export async function deleteProduct(request: Request, actor: AdminUser, id: numb
   const row = await first<{ name: string }>("SELECT name FROM products WHERE id = ?", id);
   if (!row) return false;
   await recordRevision(actor, "product", String(id), "deleted");
+  await deleteAttachmentsOf("product", id);
   await run("DELETE FROM products WHERE id = ?", id);
   await recordActivity(request, actor, "deleted", "product", String(id), `Deleted product “${row.name}”.`);
   return true;

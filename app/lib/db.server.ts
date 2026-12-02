@@ -1184,6 +1184,74 @@ const MIGRATIONS: Migration[] = [
       )`),
     ],
   },
+  {
+    id: 16,
+    name: "product compliance files and the per-product approval chain",
+    statements: [
+      // One compliance file per product. Files (label artwork, certificates
+      // of analysis) are private files attached to the product.
+      s(`CREATE TABLE product_compliance (
+        product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+        classification TEXT NOT NULL DEFAULT 'undetermined'
+          CHECK (classification IN ('undetermined','hemp_cbd','hemp_thc','hemp_food','marijuana','accessory')),
+        classification_basis TEXT NOT NULL DEFAULT '',
+        intended_use TEXT NOT NULL DEFAULT '',
+        formulation TEXT NOT NULL DEFAULT '',
+        manufacturer_vendor_id INTEGER REFERENCES vendors(id) ON DELETE SET NULL,
+        supplier_vendor_id INTEGER REFERENCES vendors(id) ON DELETE SET NULL,
+        sourcing_notes TEXT NOT NULL DEFAULT '',
+        label_file_id INTEGER REFERENCES private_files(id) ON DELETE SET NULL,
+        label_statements TEXT NOT NULL DEFAULT '',
+        packaging_notes TEXT NOT NULL DEFAULT '',
+        child_resistant TEXT NOT NULL DEFAULT 'unknown' CHECK (child_resistant IN ('unknown','yes','no','not_applicable')),
+        legal_notes TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL,
+        updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+      )`),
+      s(`CREATE TABLE product_ingredients (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'other' CHECK (role IN ('active','carrier','flavor','preservative','packaging_contact','other')),
+        amount TEXT NOT NULL DEFAULT '',
+        supplier_vendor_id INTEGER REFERENCES vendors(id) ON DELETE SET NULL,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX product_ingredients_product ON product_ingredients(product_id)`),
+      s(`CREATE TABLE product_tests (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        lab_name TEXT NOT NULL,
+        lab_accreditation TEXT NOT NULL DEFAULT '',
+        batch_ref TEXT NOT NULL DEFAULT '',
+        test_types TEXT NOT NULL DEFAULT '',
+        tested_on TEXT,
+        result TEXT NOT NULL DEFAULT 'pending' CHECK (result IN ('pending','pass','fail')),
+        key_results TEXT NOT NULL DEFAULT '',
+        coa_file_id INTEGER REFERENCES private_files(id) ON DELETE SET NULL,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX product_tests_product ON product_tests(product_id)`),
+      // The approval history: every decision is a new row, never an edit.
+      // An area's current state is its latest row.
+      s(`CREATE TABLE product_reviews (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        area TEXT NOT NULL CHECK (area IN ('classification','formulation','sourcing','testing','labeling','legal')),
+        decision TEXT NOT NULL CHECK (decision IN ('approved','rejected','reopened')),
+        notes TEXT NOT NULL DEFAULT '',
+        reviewer_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        reviewer_name TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX product_reviews_product ON product_reviews(product_id, area, id)`),
+      // 1 only while every area's latest decision is "approved". Needed (with
+      // the company-wide sales switch) before a product can be "Available".
+      s(`ALTER TABLE products ADD COLUMN compliance_cleared INTEGER NOT NULL DEFAULT 0`),
+    ],
+  },
 ];
 
 // ── Access ───────────────────────────────────────────────────────────────────

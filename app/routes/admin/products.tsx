@@ -9,6 +9,7 @@ import { ActionButton, AdminPage, Badge, EmptyState, Flash } from "~/components/
 import { idOrNull } from "~/lib/admin/forms";
 import { can } from "~/lib/admin/labels";
 import { deleteProduct, listCategoriesAdmin, listProductsAdmin, setProductPublished } from "~/lib/admin/catalog.server";
+import { complianceProgress } from "~/lib/admin/product-compliance.server";
 import { actorFrom } from "~/lib/auth.server";
 import { SITE } from "~/lib/site";
 import { AVAILABILITY_LABELS, DEV_STATUS_LABELS, DEV_STATUSES } from "~/lib/types";
@@ -22,12 +23,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     category: url.searchParams.get("category") ?? "",
     visibility: url.searchParams.get("visibility") ?? "",
   };
-  const [products, categories, everything] = await Promise.all([
+  const [products, categories, everything, progress] = await Promise.all([
     listProductsAdmin(user, filter),
     listCategoriesAdmin(user),
     listProductsAdmin(user),
+    complianceProgress(user),
   ]);
-  return { products, categories, total: everything.length, filter, canWrite: can(user, "content.write") };
+  return { products, categories, total: everything.length, filter, progress, canWrite: can(user, "content.write") };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -44,7 +46,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function AdminProducts({ loaderData, actionData }: Route.ComponentProps) {
-  const { products, categories, total, filter, canWrite } = loaderData;
+  const { products, categories, total, filter, progress, canWrite } = loaderData;
   const [params] = useSearchParams();
   const saved = params.get("deleted") === "1";
   const imported = Number.parseInt(params.get("imported") ?? "", 10);
@@ -115,6 +117,7 @@ export default function AdminProducts({ loaderData, actionData }: Route.Componen
                 <th scope="col">Category</th>
                 <th scope="col">Development</th>
                 <th scope="col">Visibility</th>
+                <th scope="col">Compliance file</th>
                 {canWrite ? <th scope="col"><span className="visually-hidden">Actions</span></th> : null}
               </tr>
             </thead>
@@ -131,6 +134,11 @@ export default function AdminProducts({ loaderData, actionData }: Route.Componen
                     <span className="adm-sub">{AVAILABILITY_LABELS[p.availability]}</span>
                   </td>
                   <td>{p.published ? <Badge tone="green">Published</Badge> : <Badge>Hidden</Badge>}</td>
+                  <td>
+                    <Link to={`/admin/products/${p.id}/compliance`}>
+                      <Badge tone={(progress[p.id] ?? 0) === 6 ? "green" : (progress[p.id] ?? 0) > 0 ? "gold" : "neutral"}>{progress[p.id] ?? 0}/6 approved</Badge>
+                    </Link>
+                  </td>
                   {canWrite ? (
                     <td>
                       <div className="adm-row-actions">

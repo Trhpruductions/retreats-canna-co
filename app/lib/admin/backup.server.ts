@@ -64,6 +64,10 @@ const DATA_TABLES = [
   "calendar_events",
   "risks",
   "incidents",
+  "product_compliance",
+  "product_ingredients",
+  "product_tests",
+  "product_reviews",
 ] as const;
 /** The bytes of uploaded files: included only in a complete backup. */
 const FILE_TABLES = ["media_chunks", "private_file_chunks"] as const;
@@ -439,7 +443,7 @@ export async function restoreBackup(request: Request, actor: AdminUser, id: numb
 // ── Module exports (readable JSON, no secrets) ───────────────────────────────
 
 export const MODULES: Record<string, { label: string; tables: string[] }> = {
-  content: { label: "Website content (products, news, FAQs, announcements, page text, SEO)", tables: ["categories", "products", "news_posts", "announcements", "faqs", "content_overrides", "content_drafts", "seo_overrides", "media"] },
+  content: { label: "Website content (products and their compliance files, news, FAQs, announcements, page text, SEO)", tables: ["categories", "products", "product_compliance", "product_ingredients", "product_tests", "product_reviews", "news_posts", "announcements", "faqs", "content_overrides", "content_drafts", "seo_overrides", "media"] },
   company: { label: "Company records (tasks, journal, documents, contacts, vendors, notes)", tables: ["tasks", "task_events", "journal_entries", "documents", "contacts", "vendors", "record_notes", "attachments", "private_files"] },
   inquiries: { label: "Inquiries and launch list", tables: ["inquiries", "launch_signups"] },
   finance: { label: "Finance (expenses, budget, contributions)", tables: ["expenses", "budget_items", "contributions"] },
