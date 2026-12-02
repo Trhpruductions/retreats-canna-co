@@ -25,7 +25,7 @@ import { SITE } from "~/lib/site";
 
 export const FROM_ADDRESS = SITE.email.noReply;
 
-export type EmailKind = "verify" | "already-registered" | "reset" | "password-changed" | "account-deleted" | "inquiry" | "test" | "other";
+export type EmailKind = "launch-confirm" | "verify" | "already-registered" | "reset" | "password-changed" | "account-deleted" | "inquiry" | "test" | "other";
 export type OutgoingEmail = { to: string; subject: string; text: string; html: string; replyTo?: string; kind?: EmailKind };
 
 export type SendOutcome = { sent: true } | { sent: false; code: string };
@@ -270,6 +270,23 @@ export function verifyEmailMessage(to: string, name: string, url: string): Outgo
       ["Thanks for creating an account. Confirm this is your email address to finish setting it up.", "The link works for 24 hours."],
       { label: "Confirm my email", url },
       "If you did not create an account, you can ignore this email; nothing will happen.",
+    ),
+  };
+}
+
+export function launchConfirmMessage(to: string, url: string): OutgoingEmail {
+  return {
+    kind: "launch-confirm",
+    to,
+    subject: `Confirm your place on the ${SITE.name} launch list`,
+    ...layout(
+      "One click to join the launch list",
+      [
+        "Someone, hopefully you, asked to hear from us about the launch and the topics they picked. Confirm it was you and we will add this address.",
+        "The link works for 7 days.",
+      ],
+      { label: "Yes, add me to the list", url },
+      "If this was not you, ignore this email: the address is not added and we will not write again.",
     ),
   };
 }

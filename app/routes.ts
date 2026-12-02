@@ -22,6 +22,7 @@ export default [
     route("inquiry/:kind", "routes/inquiry.tsx"),
     route("press", "routes/press.tsx"),
     route("launch-list", "routes/launch-list.tsx"),
+    route("launch-list/confirm", "routes/launch-confirm.tsx"),
     ...prefix("account", [
       index("routes/account/index.tsx"),
       route("sign-up", "routes/account/sign-up.tsx"),

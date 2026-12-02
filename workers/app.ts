@@ -52,6 +52,13 @@ export default {
         } catch (error) {
           await captureError(error, { severity: "warning", category: "server", rootCause: "Removing old unconfirmed sign-ups failed; they will be tried again tomorrow." });
         }
+        // Remove launch-list addresses never confirmed within 7 days.
+        try {
+          const { purgeUnconfirmedLaunchSignups } = await import("../app/lib/launch.server");
+          await purgeUnconfirmedLaunchSignups();
+        } catch (error) {
+          await captureError(error, { severity: "warning", category: "server", rootCause: "Removing unconfirmed launch-list addresses failed; tried again tomorrow." });
+        }
         // Re-read the official sources of the legal library and flag changed pages.
         try {
           const { monitorSources } = await import("../app/lib/admin/legal.server");

@@ -17,7 +17,7 @@ import { randomBytes } from "node:crypto";
 
 import { Browser, code, field, localSetupCode, pause, setupKey } from "./browser.mjs";
 import { E2E_BASE, startE2eApp } from "./e2e-app.mjs";
-import { bold, incident, Report, writeIncident } from "./lib.mjs";
+import { bold, incident, mailpit, Report, writeIncident } from "./lib.mjs";
 
 const report = new Report("Phase 8 quality check");
 const S = (section) => (name, ok, detail) => report.check(section, name, ok, detail);
@@ -288,8 +288,22 @@ async function publicForms(app) {
   const noConsent = await ll.post("/launch-list", { formToken: field(llPage.text, "formToken"), fax_number: "", email: "qa-list@example.test" });
   f("Launch list: refused without the 21+ consent box", noConsent.status === 400 && /21/.test(noConsent.text), `HTTP ${noConsent.status}`);
   await pause(3200);
+  const sentAt = Date.now();
   const joined = await ll.post("/launch-list", { formToken: field(llPage.text, "formToken"), fax_number: "", email: "qa-list@example.test", consent: "yes" });
-  f("Launch list: joins with consent", joined.status === 200 && app.sql("SELECT COUNT(*) n FROM launch_signups WHERE email = 'qa-list@example.test'")[0]?.n === 1, `HTTP ${joined.status}`);
+  const pending = app.sql("SELECT confirmed_at FROM launch_signups WHERE email = 'qa-list@example.test'")[0];
+  f("Launch list: with consent, the address waits for email confirmation", joined.status === 200 && pending && pending.confirmed_at === null, `HTTP ${joined.status}`);
+  const mail = await mailpit.waitFor("qa-list@example.test", { subject: "launch list", after: sentAt - 1000 });
+  const link = (mail?.Text ?? "").match(/https?:\/\/[^\s]+\/launch-list\/confirm\?token=([A-Za-z0-9_%-]+)/);
+  f("Launch list: a confirmation email with a link is sent", Boolean(link), mail ? "no link in the email" : "no email");
+  if (link) {
+    const token = decodeURIComponent(link[1]);
+    const page = await ll.get(`/launch-list/confirm?token=${encodeURIComponent(token)}`);
+    f("Launch list: opening the link only shows a button", page.status === 200 && /add me to the list/i.test(page.text) && app.sql("SELECT confirmed_at FROM launch_signups WHERE email = 'qa-list@example.test'")[0]?.confirmed_at === null);
+    const done = await ll.post(`/launch-list/confirm?token=${encodeURIComponent(token)}`, { token });
+    f("Launch list: pressing the button confirms the address", done.status === 200 && Boolean(app.sql("SELECT confirmed_at FROM launch_signups WHERE email = 'qa-list@example.test'")[0]?.confirmed_at), `HTTP ${done.status}`);
+    const again = await ll.post(`/launch-list/confirm?token=${encodeURIComponent(token)}`, { token });
+    f("Launch list: the link works only once", again.status === 400, `HTTP ${again.status}`);
+  }
 }
 
 // ═════════════════════════════════════════════════════════════════════════════

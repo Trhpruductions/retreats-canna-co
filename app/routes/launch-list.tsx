@@ -35,7 +35,7 @@ export default function LaunchListPage({ actionData }: Route.ComponentProps) {
           <h1 id="launch-page-title" className="display-xl launch-page__title">
             {joined ? (
               <>
-                You are <span className="spray">on the list.</span>
+                Check your <span className="spray">email.</span>
               </>
             ) : failed ? (
               <>
@@ -49,7 +49,7 @@ export default function LaunchListPage({ actionData }: Route.ComponentProps) {
           </h1>
           <p className="lead launch-page__lede">
             {joined
-              ? "Thank you. We will email you only about the topics you chose. Ask to be removed at any time."
+              ? "We sent a link to confirm it is you. Click it and you are on the list; until then your address is not added. Nothing arrives? Look in Spam and Promotions."
               : failed
                 ? "Your address has not been added yet. The note in the form says what to change."
                 : "Pick your topics and confirm you are 21 or older. We will write only about those."}

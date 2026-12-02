@@ -1582,6 +1582,18 @@ const MIGRATIONS: Migration[] = [
       { sql: "INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('ai_enabled', 'true', ?)", args: [new Date(0).toISOString()] },
     ],
   },
+  {
+    id: 21,
+    name: "launch list double opt-in: an address joins only after its owner confirms by email",
+    statements: [
+      s(`ALTER TABLE launch_signups ADD COLUMN confirmed_at TEXT`),
+      s(`ALTER TABLE launch_signups ADD COLUMN confirm_token_hash TEXT`),
+      s(`ALTER TABLE launch_signups ADD COLUMN confirm_expires_at TEXT`),
+      // Addresses that were on the list before confirmation existed stay on it.
+      s(`UPDATE launch_signups SET confirmed_at = created_at WHERE confirmed_at IS NULL`),
+      s(`CREATE INDEX launch_confirm_token ON launch_signups(confirm_token_hash)`),
+    ],
+  },
 ];
 
 // ── Access ───────────────────────────────────────────────────────────────────

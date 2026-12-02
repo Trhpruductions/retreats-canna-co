@@ -89,9 +89,9 @@ export function LaunchSignup({
         <div ref={statusRef} tabIndex={-1} className="form-status form-status--ok launch__done" role="status">
           <CircleCheck aria-hidden="true" />
           <div>
-            <strong>You are on the list</strong>
-            Thank you. We will email you only about the topics you chose. To be removed at any time,{" "}
-            <Link to="/contact">send us a note</Link>.
+            <strong>Check your email</strong>
+            We sent a link to confirm it is you. Click it and you are on the list. Nothing arrives? Look in Spam and
+            Promotions. To be removed at any time, <Link to="/contact">send us a note</Link>.
           </div>
         </div>
       ) : (

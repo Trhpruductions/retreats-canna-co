@@ -18,8 +18,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const url = new URL(request.url);
 
   const q = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
-  const { signups, total } = await listLaunchSignups(user, q);
-  return { signups, total, q, canWrite: can(user, "inquiries.write"), canExport: can(user, "export") };
+  const { signups, total, pending } = await listLaunchSignups(user, q);
+  return { signups, total, pending, q, canWrite: can(user, "inquiries.write"), canExport: can(user, "export") };
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -45,7 +45,7 @@ function DownloadButton() {
 const topicLabel = (value: string) => LAUNCH_INTERESTS.find((i) => i.value === value)?.label ?? value;
 
 export default function AdminLaunch({ loaderData, actionData }: Route.ComponentProps) {
-  const { signups, total, q, canWrite, canExport } = loaderData;
+  const { signups, total, pending, q, canWrite, canExport } = loaderData;
   const [params] = useSearchParams();
 
   return (
@@ -63,7 +63,12 @@ export default function AdminLaunch({ loaderData, actionData }: Route.ComponentP
 
       <Panel>
         <p className="adm-count">{total}</p>
-        <p className="adm-sub">{total === 1 ? "address on the list" : "addresses on the list"}. These are private: only people with access to inquiries can see them.</p>
+        <p className="adm-sub">
+          {total === 1 ? "confirmed address on the list" : "confirmed addresses on the list"}. An address joins only after its
+          owner clicks the link in our confirmation email
+          {pending ? ` (${pending} waiting for that click; removed after 7 days if never confirmed)` : ""}. These are private:
+          only people with access to inquiries can see them.
+        </p>
       </Panel>
 
       <Form method="get" className="adm-search" role="search">

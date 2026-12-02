@@ -5,8 +5,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { exportModule } from "~/lib/admin/backup.server";
 import { createUser } from "~/lib/admin/people.server";
 import { createFirstOwner, getUser, type AdminUser } from "~/lib/auth.server";
+import { confirmLaunchSignup, purgeUnconfirmedLaunchSignups } from "~/lib/launch.server";
 import { purgeUnconfirmedMembers } from "~/lib/members.server";
-import { networkOf } from "~/lib/security.server";
+import { networkOf, sha256Hex } from "~/lib/security.server";
 import type { TestD1 } from "./d1";
 import { freshDatabase, siteRequest } from "./setup-db";
 
@@ -65,5 +66,24 @@ describe("unconfirmed sign-ups", () => {
     expect(await purgeUnconfirmedMembers()).toBe(1);
     const left = (db.db.prepare("SELECT email FROM members ORDER BY email").all() as { email: string }[]).map((r) => r.email);
     expect(left).toEqual(["new@example.com", "ok@example.com"]);
+  });
+});
+
+describe("launch list double opt-in", () => {
+  it("a confirm link works once and before it expires; unconfirmed addresses go after 7 days", async () => {
+    const now = Date.now();
+    const iso = (ms: number) => new Date(ms).toISOString();
+    const insert = db.db.prepare("INSERT INTO launch_signups (email, interests, consent_text, created_at, confirm_token_hash, confirm_expires_at, confirmed_at) VALUES (?, '', 'x', ?, ?, ?, ?)");
+    const good = "g".repeat(40);
+    const late = "l".repeat(40);
+    insert.run("good@example.com", iso(now), await sha256Hex(good), iso(now + 86400000), null);
+    insert.run("late@example.com", iso(now - 8 * 86400000), await sha256Hex(late), iso(now - 86400000), null);
+    insert.run("kept@example.com", iso(now - 30 * 86400000), null, null, iso(now - 30 * 86400000));
+    expect(await confirmLaunchSignup(late)).toBe(false);
+    expect(await confirmLaunchSignup(good)).toBe(true);
+    expect(await confirmLaunchSignup(good)).toBe(false);
+    expect(await purgeUnconfirmedLaunchSignups()).toBe(1);
+    const left = (db.db.prepare("SELECT email FROM launch_signups ORDER BY email").all() as { email: string }[]).map((r) => r.email);
+    expect(left).toEqual(["good@example.com", "kept@example.com"]);
   });
 });
