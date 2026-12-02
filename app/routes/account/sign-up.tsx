@@ -49,10 +49,18 @@ export default function SignUp({ loaderData, actionData }: Route.ComponentProps)
     return (
       <AccountShell title="Check your email">
         {actionData.emailSent ? (
+          <>
           <Status kind="ok" title="Almost there">
             We sent a confirmation link to <strong>{actionData.email}</strong>. Open it within 24 hours to finish creating
-            your account. If it is not in your inbox, check spam or promotions.
+            your account.
           </Status>
+          <Status kind="info" title="Not in your inbox?">
+            Look in <strong>Spam</strong> and <strong>Promotions</strong> for “Confirm your email for {SITE.name}” from{" "}
+            <strong>{SITE.email.noReply}</strong>. If it is there, mark it “Not spam” so the next one arrives normally. Still
+            nothing after a few minutes? <Link to="/account/sign-in">Sign in</Link> and choose “Send the confirmation link
+            again”; there is no need to sign up again.
+          </Status>
+          </>
         ) : (
           <Status kind="error" title="We could not send the email right now">
             Your details were saved, but the confirmation email did not go out. Try{" "}

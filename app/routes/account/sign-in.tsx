@@ -47,7 +47,10 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
       {params.get("reset") === "1" ? <Status kind="ok" title="Password changed">You are signed out everywhere else.</Status> : null}
       {params.get("deleted") === "1" ? <Status kind="ok" title="Account deleted">Everything stored with it has been removed.</Status> : null}
       {result?.resent ? (
-        <Status kind="ok" title="Check your email">If that email has an unconfirmed account, a new link is on its way.</Status>
+        <Status kind="ok" title="Check your email">
+          If that email has an unconfirmed account, a new link is on its way from <strong>{SITE.email.noReply}</strong>. Check
+          Spam and Promotions too, and mark it “Not spam” if it lands there.
+        </Status>
       ) : result?.message ? (
         <Status kind="error">{result.message}</Status>
       ) : null}

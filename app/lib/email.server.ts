@@ -20,7 +20,7 @@ import { env } from "~/lib/env.server";
 import { captureError, recordEmailEvent } from "~/lib/log.server";
 import { SITE } from "~/lib/site";
 
-export const FROM_ADDRESS = "no-reply@retreatscannaco.com";
+export const FROM_ADDRESS = SITE.email.noReply;
 
 export type EmailKind = "verify" | "already-registered" | "reset" | "password-changed" | "account-deleted" | "inquiry" | "test" | "other";
 export type OutgoingEmail = { to: string; subject: string; text: string; html: string; replyTo?: string; kind?: EmailKind };

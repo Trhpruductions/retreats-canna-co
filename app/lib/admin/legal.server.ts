@@ -127,7 +127,7 @@ const AUTHORITY_SELECT = `SELECT a.*, (SELECT group_concat(product_id) FROM auth
 
 const toAuthority = (r: AuthorityRow, today: string): Authority => {
   const stale = !r.last_verified_on || r.last_verified_on < addDays(today, -REVERIFY_AFTER_DAYS);
-  const changedSince = Boolean(r.source_changed_at && (!r.last_verified_on || r.source_changed_at.slice(0, 10) > r.last_verified_on));
+  const changedSince = Boolean(r.source_changed_at && (!r.last_verified_on || r.source_changed_at.slice(0, 10) >= r.last_verified_on));
   return {
     id: r.id,
     code: authorityCode(r.id),

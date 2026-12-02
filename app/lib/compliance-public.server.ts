@@ -22,7 +22,7 @@ export async function getCompliancePublic(): Promise<CompliancePublic> {
               COUNT(DISTINCT jurisdiction) AS jurisdictions,
               COALESCE(SUM(attorney_status = 'reviewed'), 0) AS reviewed,
               MAX(last_verified_on) AS last,
-              COALESCE(SUM(source_changed_at IS NOT NULL AND (last_verified_on IS NULL OR substr(source_changed_at, 1, 10) > last_verified_on)), 0) AS stale
+              COALESCE(SUM(source_changed_at IS NOT NULL AND (last_verified_on IS NULL OR substr(source_changed_at, 1, 10) >= last_verified_on)), 0) AS stale
        FROM legal_authorities WHERE status IN ('current', 'pending', 'proposed')`,
     ),
   ]);

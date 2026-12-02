@@ -25,6 +25,8 @@ export const SITE = {
     investors: "investors@retreatscannaco.com",
     press: "press@retreatscannaco.com",
     careers: "careers@retreatscannaco.com",
+    /** The address the site's own emails come from (sign-up confirmations, resets). */
+    noReply: "no-reply@retreatscannaco.com",
   },
   description:
     "Retreats Canna Co. is a hemp and cannabis brand in development, built around community, wellness, creativity and a growing vision. 51 planned products. One vision. One growing family.",
