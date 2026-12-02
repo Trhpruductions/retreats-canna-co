@@ -42,7 +42,7 @@ Release gate: **READY**: 39 pass, 0 fail, 3 warnings (listed below).
 
 ## Open items (not defects)
 
-- **HEALTH_TOKEN is not set.** Optional. Setting it lets the release gate run the detailed live checks (SMTP login, database) against production.
+- ~~HEALTH_TOKEN~~: set on 2026-12-02 (Worker secret + git-ignored `.dev.vars`); the release gate now runs the detailed live checks.
 - **No linter is configured.** TypeScript strict mode is the static check.
 - **First manual backup.** Make a complete backup in Admin → Backups and download it somewhere off the site.
 - **Product names that make health claims.** Rename them before products are published (noted earlier).

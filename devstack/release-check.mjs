@@ -20,7 +20,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { checkEnvironment } from "./env-check.mjs";
+import { checkEnvironment, devVars } from "./env-check.mjs";
 import { bold, green, incident, red, Report, ROOT, runCommand, writeIncident, yellow } from "./lib.mjs";
 
 const quick = process.argv.includes("--quick");
@@ -175,16 +175,19 @@ step(12, "Production health");
   } catch (e) {
     warn(S, "Production /health not reachable from here (the current release may predate it)", e.message);
   }
-  if (process.env.HEALTH_TOKEN) {
+  // The token comes from the shell, or from .dev.vars (git-ignored) so it need not be typed each time.
+  const healthToken = process.env.HEALTH_TOKEN || devVars()?.HEALTH_TOKEN || "";
+  if (healthToken) {
     try {
-      const r = await fetch("https://retreatscannaco.com/health/all", { headers: { Authorization: `Bearer ${process.env.HEALTH_TOKEN}` }, signal: AbortSignal.timeout(30000) });
+      const r = await fetch("https://retreatscannaco.com/health/all", { headers: { Authorization: `Bearer ${healthToken}` }, signal: AbortSignal.timeout(30000) });
+      if (r.status === 403) throw new Error("HEALTH_TOKEN was refused: the value in .dev.vars does not match the Worker secret");
       const h = await r.json();
       for (const c of h.checks ?? []) report.add(S, `production ${c.name}: ${c.summary}`, c.status === "red" ? "FAIL" : c.status === "yellow" ? "WARNING" : "PASS", c.details.join("; "));
       if (h.status === "red") critical.add(S);
     } catch (e) {
       warn(S, "Detailed production health failed", e.message);
     }
-  } else warn(S, "Detailed production checks skipped", "Set HEALTH_TOKEN (same value as the Worker secret) to include live SMTP/database checks of production");
+  } else warn(S, "Detailed production checks skipped", "Set HEALTH_TOKEN in .dev.vars (same value as the Worker secret) to include live SMTP/database checks of production");
 }
 
 // ── Verdict

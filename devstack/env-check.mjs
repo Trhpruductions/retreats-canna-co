@@ -14,7 +14,7 @@ function readJsonc(file) {
   return JSON.parse(text);
 }
 
-function devVars() {
+export function devVars() {
   const file = join(ROOT, ".dev.vars");
   if (!existsSync(file)) return null;
   const out = {};
