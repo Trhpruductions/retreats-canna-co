@@ -68,6 +68,7 @@ const TONE: Record<CalendarSource, "neutral" | "green" | "gold" | "red" | "blue"
   asset: "neutral",
   risk: "red",
   incident: "red",
+  regulatory: "gold",
 };
 
 function Item({ i, compact }: { i: CalendarItem; compact?: boolean }) {

@@ -13,6 +13,7 @@ import {
   Calculator,
   CalendarDays,
   ShieldCheck,
+  Gauge,
   AlertTriangle,
   HandCoins,
   PiggyBank,
@@ -126,7 +127,8 @@ const NAV: { group: string; items: NavEntry[] }[] = [
     items: [
       { to: "/admin/calendar", label: "Calendar", icon: CalendarDays, needs: "tasks.read" },
       { to: "/admin/assets", label: "Assets", icon: Boxes, needs: "operations.read" },
-      { to: "/admin/compliance", label: "Compliance", icon: ShieldCheck, needs: "operations.read" },
+      { to: "/admin/compliance-center", label: "Command Center", icon: Gauge, needs: "operations.read" },
+      { to: "/admin/compliance", label: "Compliance tracker", icon: ShieldCheck, needs: "operations.read" },
       { to: "/admin/risks", label: "Risks & incidents", icon: AlertTriangle, needs: "operations.read" },
     ],
   },

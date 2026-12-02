@@ -175,6 +175,9 @@ export async function calendarItems(actor: AdminUser, from: string, to: string):
       to,
     );
     for (const i of inc) push({ date: i.follow_up_date, time: null, title: i.title, source: "incident", label: "Incident follow-up", href: `/admin/incidents/${i.id}`, repeats: false, done: i.status === "resolved" || i.status === "closed" });
+    // Licenses, inspections, corrective actions and regulatory changes (Compliance Command Center).
+    const { complianceDeadlines } = await import("~/lib/admin/compliance-center.server");
+    for (const d of await complianceDeadlines(actor, from, to)) push({ date: d.date, time: null, title: d.title, source: "regulatory", label: d.kind, href: d.href, repeats: false, done: !d.overdue && d.date < today });
   }
 
   return items.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "99").localeCompare(b.time ?? "99") || a.title.localeCompare(b.title));

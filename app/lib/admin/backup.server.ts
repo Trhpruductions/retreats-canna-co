@@ -68,6 +68,12 @@ const DATA_TABLES = [
   "product_ingredients",
   "product_tests",
   "product_reviews",
+  "licenses",
+  "license_products",
+  "inspections",
+  "corrective_actions",
+  "regulatory_alerts",
+  "alert_products",
 ] as const;
 /** The bytes of uploaded files: included only in a complete backup. */
 const FILE_TABLES = ["media_chunks", "private_file_chunks"] as const;
@@ -447,7 +453,7 @@ export const MODULES: Record<string, { label: string; tables: string[] }> = {
   company: { label: "Company records (tasks, journal, documents, contacts, vendors, notes)", tables: ["tasks", "task_events", "journal_entries", "documents", "contacts", "vendors", "record_notes", "attachments", "private_files"] },
   inquiries: { label: "Inquiries and launch list", tables: ["inquiries", "launch_signups"] },
   finance: { label: "Finance (expenses, budget, contributions)", tables: ["expenses", "budget_items", "contributions"] },
-  operations: { label: "Operations (assets, compliance, calendar, risks, incidents)", tables: ["assets", "asset_maintenance", "compliance_items", "calendar_events", "risks", "incidents"] },
+  operations: { label: "Operations (assets, compliance, licenses, inspections, corrective actions, regulatory alerts, calendar, risks, incidents)", tables: ["assets", "asset_maintenance", "compliance_items", "calendar_events", "risks", "incidents", "licenses", "license_products", "inspections", "corrective_actions", "regulatory_alerts", "alert_products"] },
   people: { label: "Team accounts and members (no passwords or codes)", tables: ["users", "members", "member_saved_products"] },
 };
 const SECRET_COLUMNS = new Set(["password_hash", "totp_secret", "recovery_codes", "totp_last_step", "phone"]);

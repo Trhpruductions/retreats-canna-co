@@ -1252,6 +1252,93 @@ const MIGRATIONS: Migration[] = [
       s(`ALTER TABLE products ADD COLUMN compliance_cleared INTEGER NOT NULL DEFAULT 0`),
     ],
   },
+  {
+    id: 17,
+    name: "compliance command center: licenses, inspections, corrective actions, regulatory alerts",
+    statements: [
+      s(`CREATE TABLE licenses (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'other',
+        jurisdiction TEXT NOT NULL DEFAULT 'texas' CHECK (jurisdiction IN ('federal','texas','county','city','other_state')),
+        agency TEXT NOT NULL DEFAULT '',
+        license_number TEXT NOT NULL DEFAULT '',
+        holder TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'researching'
+          CHECK (status IN ('researching','not_required','planned','applying','submitted','active','expired','suspended','revoked','denied')),
+        applied_on TEXT,
+        issued_on TEXT,
+        expires_on TEXT,
+        renewal_lead_days INTEGER NOT NULL DEFAULT 60,
+        responsible_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        scope TEXT NOT NULL DEFAULT '',
+        source_url TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`),
+      s(`CREATE TABLE license_products (
+        license_id INTEGER NOT NULL REFERENCES licenses(id) ON DELETE CASCADE,
+        product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        PRIMARY KEY (license_id, product_id)
+      )`),
+      s(`CREATE TABLE inspections (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        license_id INTEGER REFERENCES licenses(id) ON DELETE SET NULL,
+        agency TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'routine' CHECK (kind IN ('routine','pre_license','complaint','follow_up','self_audit','other')),
+        scheduled_on TEXT,
+        completed_on TEXT,
+        inspector TEXT NOT NULL DEFAULT '',
+        result TEXT NOT NULL DEFAULT 'scheduled' CHECK (result IN ('scheduled','passed','passed_with_findings','failed','cancelled')),
+        findings TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`),
+      s(`CREATE TABLE corrective_actions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        source_type TEXT NOT NULL DEFAULT 'other' CHECK (source_type IN ('inspection','incident','compliance','product','audit','other')),
+        source_id INTEGER,
+        description TEXT NOT NULL DEFAULT '',
+        root_cause TEXT NOT NULL DEFAULT '',
+        action_plan TEXT NOT NULL DEFAULT '',
+        owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        due_on TEXT,
+        status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','in_progress','completed','verified','cancelled')),
+        completed_on TEXT,
+        verified_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        verified_on TEXT,
+        verification_notes TEXT NOT NULL DEFAULT '',
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`),
+      s(`CREATE INDEX corrective_actions_source ON corrective_actions(source_type, source_id)`),
+      s(`CREATE TABLE regulatory_alerts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        jurisdiction TEXT NOT NULL DEFAULT 'texas' CHECK (jurisdiction IN ('federal','texas','county','city','other_state')),
+        source_url TEXT NOT NULL,
+        published_on TEXT,
+        effective_on TEXT,
+        summary TEXT NOT NULL DEFAULT '',
+        impact_assessment TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','reviewing','action_needed','actioned','no_impact')),
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`),
+      s(`CREATE TABLE alert_products (
+        alert_id INTEGER NOT NULL REFERENCES regulatory_alerts(id) ON DELETE CASCADE,
+        product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        PRIMARY KEY (alert_id, product_id)
+      )`),
+    ],
+  },
 ];
 
 // ── Access ───────────────────────────────────────────────────────────────────
